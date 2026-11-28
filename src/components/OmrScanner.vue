@@ -101,6 +101,7 @@ import {
   drawMarkerOverlays,
 } from "@/components/functions/omr/imageProcessor.js";
 import { setCv } from "@/components/functions/omr/omrState.js";
+import { isCameraAvailable, CAMERA_UNAVAILABLE_MESSAGE } from "@/utils/cameraCapability";
 
 // Promise wrapper for OpenCV's initialization
 function waitForOpenCv(cvModule) {
@@ -294,6 +295,17 @@ export default {
     };
 
     const startCamera = async () => {
+      if (!isCameraAvailable()) {
+        isLoading.value = false;
+        const alert = await alertController.create({
+          header: "Opción no disponible en este equipo",
+          message: CAMERA_UNAVAILABLE_MESSAGE,
+          buttons: ["Entendido"],
+        });
+        await alert.present();
+        emit("scan-cancelled");
+        return;
+      }
       try {
         if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
           stream = await navigator.mediaDevices.getUserMedia({
@@ -311,12 +323,14 @@ export default {
           throw new Error("La API de cámara no está disponible.");
         }
       } catch (error) {
+        isLoading.value = false;
         const alert = await alertController.create({
-          header: "Error de Cámara",
-          message: `No se pudo acceder a la cámara. Asegúrate de haber dado los permisos necesarios. Error: ${error.message}`,
-          buttons: ["OK"],
+          header: "Opción no disponible en este equipo",
+          message: CAMERA_UNAVAILABLE_MESSAGE,
+          buttons: ["Entendido"],
         });
         await alert.present();
+        emit("scan-cancelled");
       }
     };
 

@@ -18,7 +18,75 @@
         <span>Cargando plantilla...</span>
       </div>
 
-      <div class="editor-layout" v-else>
+      <!-- Pantalla de advertencia cuando el tamaño de pantalla es insuficiente -->
+      <div v-show="!isLoading && !isScreenSupported" class="unsupported-screen-wrapper">
+        <!-- CASO 1: Es una Tablet (o pantalla que al rotar a horizontal alcanza las dimensiones) -->
+        <div v-if="canRotateToSupport" class="unsupported-screen-card rotate-card">
+          <div class="screen-icon-wrap rotate-icon-wrap">
+            <ion-icon
+              :icon="tabletLandscapeOutline"
+              class="screen-main-icon rotate-pulse"
+            ></ion-icon>
+          </div>
+
+          <h2 class="unsupported-title">Gira tu tablet a posición horizontal</h2>
+
+          <p class="unsupported-desc">
+            Tu dispositivo cuenta con el tamaño perfecto para diseñar, pero necesitas colocarlo en <strong>modo horizontal (paisaje)</strong> para que quepan holgadamente el lienzo A4 y los paneles de propiedades.
+          </p>
+
+          <div class="rotate-hint-box">
+            <ion-icon :icon="refreshOutline" class="rotate-spin-icon"></ion-icon>
+            <span>Al girar la pantalla, el editor se activará automáticamente</span>
+          </div>
+
+          <button type="button" class="qz-btn-back-action" @click="goBack">
+            <ion-icon :icon="arrowBackOutline"></ion-icon>
+            <span>Volver a Plantillas</span>
+          </button>
+        </div>
+
+        <!-- CASO 2: Es un Celular o pantalla chica (no alcanza ni rotándola) -->
+        <div v-else class="unsupported-screen-card">
+          <div class="screen-icon-wrap">
+            <ion-icon :icon="desktopOutline" class="screen-main-icon"></ion-icon>
+          </div>
+
+          <h2 class="unsupported-title">Se requiere una pantalla más grande</h2>
+
+          <p class="unsupported-desc">
+            El <strong>Editor de Plantillas OMR</strong> está diseñado para edición gráfica y calibración milimétrica sobre hojas A4. Por ergonomía y precisión de diseño, esta herramienta no está disponible en celulares.
+          </p>
+
+          <div class="network-access-card">
+            <div class="network-badge">
+              <ion-icon :icon="wifiOutline"></ion-icon>
+              <span>Edición desde computador en red local</span>
+            </div>
+            <p class="network-text">
+              Puedes abrir y editar esta misma plantilla conectando tu computador a la misma red Wi-Fi e ingresando desde el navegador a:
+            </p>
+            <div class="url-box" @click="copyUrl">
+              <span class="url-text">{{ networkAccessUrl }}</span>
+              <button
+                type="button"
+                class="copy-url-btn"
+                :title="copied ? 'Copiado al portapapeles' : 'Copiar URL'"
+              >
+                <ion-icon :icon="copied ? checkmarkOutline : copyOutline"></ion-icon>
+                <span>{{ copied ? 'Copiado' : 'Copiar' }}</span>
+              </button>
+            </div>
+          </div>
+
+          <button type="button" class="qz-btn-back-action" @click="goBack">
+            <ion-icon :icon="arrowBackOutline"></ion-icon>
+            <span>Volver a Plantillas</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="editor-layout" v-show="!isLoading && isScreenSupported">
         <!-- ===== PANEL IZQUIERDO: FORMULARIOS Y PROPIEDADES ===== -->
         <aside class="left-panel">
           <SheetConfigCard
@@ -83,8 +151,17 @@
 </template>
 
 <script>
-import { IonPage, IonContent, IonSpinner } from "@ionic/vue";
-import { ref, onMounted, nextTick } from "vue";
+import { IonPage, IonContent, IonSpinner, IonIcon } from "@ionic/vue";
+import {
+  desktopOutline,
+  tabletLandscapeOutline,
+  refreshOutline,
+  wifiOutline,
+  arrowBackOutline,
+  copyOutline,
+  checkmarkOutline,
+} from "ionicons/icons";
+import { ref, computed, onMounted, onUnmounted, nextTick } from "vue";
 import { useRouter, useRoute } from "vue-router";
 
 import EditorToolbar from "@/components/omr/editor/EditorToolbar.vue";
@@ -96,12 +173,17 @@ import CanvasViewport from "@/components/omr/editor/CanvasViewport.vue";
 import { useOmrEditorState } from "@/components/omr/editor/composables/useOmrEditorState.js";
 import { useCanvasInteraction } from "@/components/omr/editor/composables/useCanvasInteraction.js";
 
+// Dimensiones mínimas lógicas requeridas para operar el editor ergonómicamente
+const MIN_SCREEN_WIDTH = 960;
+const MIN_SCREEN_HEIGHT = 550;
+
 export default {
   name: "OmrTemplateEditor",
   components: {
     IonPage,
     IonContent,
     IonSpinner,
+    IonIcon,
     EditorToolbar,
     SheetConfigCard,
     SectionListCard,
@@ -112,6 +194,70 @@ export default {
     const router = useRouter();
     const route = useRoute();
     const viewportRef = ref(null);
+
+    // Detección reactiva de tamaño de pantalla en píxeles lógicos
+    const isScreenSupported = ref(
+      typeof window !== "undefined"
+        ? window.innerWidth >= MIN_SCREEN_WIDTH &&
+            window.innerHeight >= MIN_SCREEN_HEIGHT
+        : true
+    );
+
+    const checkScreenSize = async () => {
+      if (typeof window !== "undefined") {
+        const nowSupported =
+          window.innerWidth >= MIN_SCREEN_WIDTH &&
+          window.innerHeight >= MIN_SCREEN_HEIGHT;
+        isScreenSupported.value = nowSupported;
+
+        if (nowSupported) {
+          await nextTick();
+          if (viewportRef.value && viewportRef.value.canvasRef) {
+            editorState.setCanvasRef(viewportRef.value.canvasRef);
+            canvasInteraction.canvasRef.value = viewportRef.value.canvasRef;
+            canvasInteraction.scrollContainer.value =
+              viewportRef.value.scrollContainer;
+          }
+          await canvasInteraction.fitZoom();
+          await editorState.drawPreview();
+        }
+      }
+    };
+
+    // Determina si el dispositivo es una tablet (o pantalla grande en vertical)
+    // que al rotarse a horizontal cumplirá holgadamente las dimensiones mínimas
+    const canRotateToSupport = computed(() => {
+      if (isScreenSupported.value) return false;
+      if (typeof window === "undefined") return false;
+      const maxDim = Math.max(window.innerWidth, window.innerHeight);
+      const minDim = Math.min(window.innerWidth, window.innerHeight);
+      return (
+        maxDim >= MIN_SCREEN_WIDTH &&
+        minDim >= MIN_SCREEN_HEIGHT &&
+        window.innerHeight > window.innerWidth
+      );
+    });
+
+    const copied = ref(false);
+
+    // URL accesible desde otro equipo en la misma red local
+    const networkAccessUrl = computed(() => {
+      if (typeof window === "undefined") return "";
+      const currentPath = route.fullPath || "/admin/plantillas-encuestas";
+      return `${window.location.origin}${currentPath}`;
+    });
+
+    const copyUrl = async () => {
+      try {
+        await navigator.clipboard.writeText(networkAccessUrl.value);
+        copied.value = true;
+        setTimeout(() => {
+          copied.value = false;
+        }, 2500);
+      } catch (err) {
+        console.warn("No se pudo copiar automáticamente:", err);
+      }
+    };
 
     // 1. Estado del editor y la plantilla
     const editorState = useOmrEditorState();
@@ -156,19 +302,33 @@ export default {
     };
 
     onMounted(async () => {
+      window.addEventListener("resize", checkScreenSize);
+      window.addEventListener("orientationchange", checkScreenSize);
+      document.addEventListener("fullscreenchange", checkScreenSize);
+      document.addEventListener("webkitfullscreenchange", checkScreenSize);
+      checkScreenSize();
+
       await nextTick();
       const tplId = route.params.templateId;
       if (tplId) {
         await editorState.loadTemplate(tplId);
       }
 
-      if (viewportRef.value) {
+      if (viewportRef.value && viewportRef.value.canvasRef) {
         editorState.setCanvasRef(viewportRef.value.canvasRef);
         canvasInteraction.canvasRef.value = viewportRef.value.canvasRef;
-        canvasInteraction.scrollContainer.value = viewportRef.value.scrollContainer;
+        canvasInteraction.scrollContainer.value =
+          viewportRef.value.scrollContainer;
       }
       await canvasInteraction.fitZoom();
       await editorState.drawPreview();
+    });
+
+    onUnmounted(() => {
+      window.removeEventListener("resize", checkScreenSize);
+      window.removeEventListener("orientationchange", checkScreenSize);
+      document.removeEventListener("fullscreenchange", checkScreenSize);
+      document.removeEventListener("webkitfullscreenchange", checkScreenSize);
     });
 
     return {
@@ -176,6 +336,18 @@ export default {
       goBack,
       onSave,
       goToScannerSession,
+      isScreenSupported,
+      canRotateToSupport,
+      networkAccessUrl,
+      copied,
+      copyUrl,
+      desktopOutline,
+      tabletLandscapeOutline,
+      refreshOutline,
+      wifiOutline,
+      arrowBackOutline,
+      copyOutline,
+      checkmarkOutline,
       ...editorState,
       ...canvasInteraction,
     };
@@ -184,6 +356,260 @@ export default {
 </script>
 
 <style scoped>
+/* Pantalla de bloqueo para pantallas pequeñas */
+.unsupported-screen-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  padding: 24px 16px;
+  background: var(--qz-color-bg, #efeefc);
+  overflow-y: auto;
+}
+
+.unsupported-screen-card {
+  max-width: 480px;
+  width: 100%;
+  background: #ffffff;
+  border-radius: 20px;
+  border: 1px solid rgba(106, 90, 224, 0.12);
+  padding: 32px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  box-shadow: 0 10px 30px rgba(106, 90, 224, 0.08);
+}
+
+.screen-icon-wrap {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: rgba(106, 90, 224, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 18px;
+}
+
+.screen-main-icon {
+  font-size: 38px;
+  color: #6a5ae0;
+}
+
+.unsupported-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #1c1739;
+  margin: 0 0 12px 0;
+  line-height: 1.3;
+}
+
+.unsupported-desc {
+  font-size: 13.5px;
+  color: #64748b;
+  line-height: 1.55;
+  margin: 0 0 20px 0;
+}
+
+.network-access-card {
+  width: 100%;
+  background: rgba(106, 90, 224, 0.05);
+  border: 1px solid rgba(106, 90, 224, 0.16);
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 22px;
+  text-align: left;
+}
+
+.network-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #6a5ae0;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin-bottom: 8px;
+}
+
+.network-text {
+  font-size: 12.5px;
+  color: #475569;
+  line-height: 1.45;
+  margin: 0 0 12px 0;
+}
+
+.url-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 7px 10px;
+  gap: 8px;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.url-box:hover {
+  border-color: #6a5ae0;
+}
+
+.url-text {
+  font-family: monospace;
+  font-size: 12px;
+  color: #1e293b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.copy-url-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #6a5ae0;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: opacity 0.15s ease;
+}
+
+.copy-url-btn:hover {
+  opacity: 0.9;
+}
+
+.qz-btn-back-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  background: #6a5ae0;
+  color: #ffffff;
+  border: none;
+  border-radius: 12px;
+  padding: 12px 20px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(106, 90, 224, 0.28);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.qz-btn-back-action:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(106, 90, 224, 0.35);
+}
+
+.rotate-hint-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: rgba(106, 90, 224, 0.08);
+  border: 1px dashed rgba(106, 90, 224, 0.35);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 24px;
+  color: #6a5ae0;
+  font-size: 13px;
+  font-weight: 600;
+  width: 100%;
+  line-height: 1.4;
+}
+
+.rotate-spin-icon {
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+@keyframes rotateDevice {
+  0%, 15% {
+    transform: rotate(0deg);
+  }
+  45%, 65% {
+    transform: rotate(90deg);
+  }
+  95%, 100% {
+    transform: rotate(0deg);
+  }
+}
+
+.rotate-pulse {
+  animation: rotateDevice 3s ease-in-out infinite;
+  display: inline-block;
+}
+
+/* Dark mode */
+body.dark .unsupported-screen-wrapper,
+html.dark .unsupported-screen-wrapper,
+.dark .unsupported-screen-wrapper {
+  background: #110d26;
+}
+
+body.dark .unsupported-screen-card,
+html.dark .unsupported-screen-card,
+.dark .unsupported-screen-card {
+  background: #1c1739;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+body.dark .unsupported-title,
+html.dark .unsupported-title,
+.dark .unsupported-title {
+  color: #f1f0fb;
+}
+
+body.dark .unsupported-desc,
+html.dark .unsupported-desc,
+.dark .unsupported-desc {
+  color: #94a3b8;
+}
+
+body.dark .network-access-card,
+html.dark .network-access-card,
+.dark .network-access-card {
+  background: rgba(106, 90, 224, 0.12);
+  border-color: rgba(106, 90, 224, 0.25);
+}
+
+body.dark .network-text,
+html.dark .network-text,
+.dark .network-text {
+  color: #cbd5e1;
+}
+
+body.dark .url-box,
+html.dark .url-box,
+.dark .url-box {
+  background: #110d26;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+body.dark .url-text,
+html.dark .url-text,
+.dark .url-text {
+  color: #e2e8f0;
+}
+
+body.dark .rotate-hint-box,
+html.dark .rotate-hint-box,
+.dark .rotate-hint-box {
+  background: rgba(106, 90, 224, 0.15);
+  border-color: rgba(106, 90, 224, 0.35);
+  color: #a39bf0;
+}
 .loading-overlay {
   display: flex;
   flex-direction: column;

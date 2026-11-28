@@ -107,7 +107,9 @@
                     <span class="qz-seg-label-short">Grupales</span>
                     <span
                       class="qz-segment-count"
-                      :class="{ 'qz-segment-count--zero': allGroups.length === 0 }"
+                      :class="{
+                        'qz-segment-count--zero': allGroups.length === 0,
+                      }"
                     >
                       {{ allGroups.length }}
                     </span>
@@ -159,8 +161,15 @@
                   type="button"
                   class="qz-tool-pill qz-tool-pill--secondary"
                   @click="assignRandomly"
-                  :title="selectedTab === 'grupos' && allGroups.length === 1 ? 'Requiere mínimo 2 grupos con entrega' : 'Asignación circular cruzada aleatoria'"
-                  :class="{ 'qz-tool-pill--disabled': selectedTab === 'grupos' && allGroups.length === 1 }"
+                  :title="
+                    selectedTab === 'grupos' && allGroups.length === 1
+                      ? 'Requiere mínimo 2 grupos para co-evaluación cruzada'
+                      : 'Asignación circular cruzada aleatoria'
+                  "
+                  :class="{
+                    'qz-tool-pill--disabled':
+                      selectedTab === 'grupos' && allGroups.length === 1,
+                  }"
                 >
                   <ion-icon :icon="shuffleOutline"></ion-icon>
                   <span>Aleatorio Cruzado</span>
@@ -188,14 +197,19 @@
 
             <!-- CONTENIDO PESTAÑA: PERMISOS GRUPALES -->
             <div v-else-if="selectedTab === 'grupos'" class="qz-tab-content">
-              <!-- Estado Vacío: Sin Grupos con Entrega -->
+              <!-- Estado Vacío: Sin Grupos en el Curso ni Actividad -->
               <div v-if="allGroups.length === 0" class="qz-empty-card">
                 <div class="qz-empty-icon-box qz-empty-icon-box--warning">
                   <ion-icon :icon="alertCircleOutline"></ion-icon>
                 </div>
-                <h3 class="qz-empty-title">Sin entregas en grupo en esta actividad</h3>
+                <h3 class="qz-empty-title">
+                  Sin equipos de trabajo en este curso
+                </h3>
                 <p class="qz-empty-desc">
-                  Esta actividad no tiene entregas grupales registradas. No se pueden otorgar permisos grupales porque no podemos calificar grupalmente ni otorgar permisos grupales a entregas sin grupo.
+                  Este curso no tiene equipos de trabajo registrados ni se
+                  detectaron entregas grupales en esta actividad. Puedes
+                  configurar permisos individuales o registrar equipos en la
+                  gestión del curso.
                 </p>
                 <button
                   type="button"
@@ -206,17 +220,24 @@
                 </button>
               </div>
 
-              <!-- Lista de Grupos con Entrega Registrada -->
+              <!-- Lista de Grupos Disponibles -->
               <div v-else class="qz-groups-section">
-                <!-- Alerta visual si solo hay 1 grupo con entrega -->
-                <div v-if="allGroups.length === 1" class="qz-alert-banner qz-alert-banner--warning">
+                <!-- Alerta visual si solo hay 1 grupo -->
+                <div
+                  v-if="allGroups.length === 1"
+                  class="qz-alert-banner qz-alert-banner--warning"
+                >
                   <div class="qz-alert-icon">
                     <ion-icon :icon="warningOutline"></ion-icon>
                   </div>
                   <div class="qz-alert-content">
-                    <strong>Solo hay 1 grupo con entrega registrada</strong>
+                    <strong>Solo hay 1 equipo disponible</strong>
                     <p>
-                      Para que un grupo evalúe a otro se requieren mínimo 2 grupos con entrega en la actividad. Con 1 solo grupo no es posible asignar co-evaluación entre pares, pero sí puedes habilitarle <strong>Autoevaluación</strong> para que sus integrantes califiquen su trabajo.
+                      Para que un grupo evalúe a otro se requieren mínimo 2
+                      grupos en el curso o actividad. Con 1 solo grupo no es
+                      posible asignar co-evaluación entre pares, pero sí puedes
+                      habilitarle <strong>Autoevaluación</strong> para que sus
+                      integrantes califiquen su trabajo.
                     </p>
                   </div>
                 </div>
@@ -626,9 +647,9 @@ export default {
     const alertSingleGroup = async () => {
       const alert = await alertController.create({
         header: "Atención: Co-evaluación no disponible",
-        subHeader: "Solo 1 grupo con entrega",
+        subHeader: "Solo 1 grupo disponible",
         message:
-          "Para que un grupo evalúe a otro se requieren mínimo 2 grupos con entrega en la actividad. Con un solo grupo no es posible asignar co-evaluación entre pares, pero sí puedes habilitarle autoevaluación a sus integrantes.",
+          "Para que un grupo evalúe a otro se requieren mínimo 2 grupos en el curso o actividad. Con un solo grupo no es posible asignar co-evaluación entre pares, pero sí puedes habilitarle autoevaluación a sus integrantes.",
         buttons: ["Entendido"],
       });
       await alert.present();
@@ -795,7 +816,6 @@ export default {
           });
 
         // 2. Agrupaciones de la actividad (Grupos que efectivamente entregaron juntos)
-        const usedCourseGroups = [];
         const detectedFreeGroups = [];
         try {
           const evResponse = await axios.get(
@@ -853,22 +873,11 @@ export default {
             }
 
             if (matchedCourseGroup) {
-              // Solo incluir los equipos del curso que REALMENTE entregaron en esta actividad
-              if (
-                !usedCourseGroups.some(
-                  (cg) => Number(cg.id) === Number(matchedCourseGroup.id),
-                )
-              ) {
-                usedCourseGroups.push({
-                  ...matchedCourseGroup,
-                  pdfUrl,
-                });
-              }
+              // Asignar evidencia vinculada al equipo del curso
+              matchedCourseGroup.pdfUrl = pdfUrl;
             } else if (studentIds.length >= 2) {
               const groupMembers = studentIds.map((sId) => {
-                const found = students.value.find(
-                  (s) => Number(s.id) === sId,
-                );
+                const found = students.value.find((s) => Number(s.id) === sId);
                 return (
                   found || {
                     id: sId,
@@ -900,12 +909,13 @@ export default {
           );
         }
 
-        // Si solo se usaron algunos equipos del curso se muestran solo los usados
-        courseGroups.value = usedCourseGroups;
+        // Todos los equipos del curso están disponibles para evaluación y autoevaluación,
+        // complementados con cualquier grupo libre detectado a partir de entregas conjuntas
+        courseGroups.value = validCourseGroups;
         freeGroups.value = detectedFreeGroups;
-        allGroups.value = [...usedCourseGroups, ...detectedFreeGroups];
+        allGroups.value = [...validCourseGroups, ...detectedFreeGroups];
 
-        // Si una actividad no tiene entregas en grupo no se hacen permisos grupales (ir a individuales)
+        // Si una actividad no tiene equipos en el curso ni grupos libres, ir a individuales
         if (allGroups.value.length === 0) {
           selectedTab.value = "individuales";
         }
@@ -1056,9 +1066,9 @@ export default {
       if (selectedTab.value === "grupos") {
         if (allGroups.value.length === 0) {
           const noGroupsAlert = await alertController.create({
-            header: "Sin grupos con entrega",
+            header: "Sin equipos disponibles",
             message:
-              "Esta actividad no tiene entregas grupales registradas para asignar co-evaluación.",
+              "No hay equipos de trabajo en este curso ni entregas grupales para asignar co-evaluación.",
             buttons: ["OK"],
           });
           await noGroupsAlert.present();
@@ -1067,9 +1077,9 @@ export default {
         if (allGroups.value.length === 1) {
           const singleAlert = await alertController.create({
             header: "Co-evaluación no posible",
-            subHeader: "Solo 1 grupo con entrega",
+            subHeader: "Solo 1 grupo disponible",
             message:
-              "Para que un grupo evalúe a otro se requieren mínimo 2 grupos con entrega en la actividad. Con 1 solo grupo únicamente es posible asignar autoevaluación.",
+              "Para que un grupo evalúe a otro se requieren mínimo 2 grupos en el curso o actividad. Con 1 solo grupo únicamente es posible asignar autoevaluación.",
             buttons: ["OK"],
           });
           await singleAlert.present();
@@ -1114,7 +1124,7 @@ export default {
             const noGroupsAlert = await alertController.create({
               header: "Atención",
               message:
-                "No se pueden guardar permisos grupales porque no hay grupos con entrega registrada en esta actividad.",
+                "No se pueden guardar permisos grupales porque no hay equipos de trabajo en este curso ni entregas grupales.",
               buttons: ["OK"],
             });
             await noGroupsAlert.present();

@@ -202,20 +202,33 @@
             </div>
 
             <!-- BOTÓN PRINCIPAL PARA ESCANEAR SI NO HAY VISTA PREVIA -->
-            <div v-else class="qz-hero-scan-box">
-              <button class="qz-hero-scan-btn" @click="startScan">
-                <div class="qz-hero-icon-circle">
+            <div v-else class="qz-survey-preview-section">
+              <div v-if="!canUseCamera" class="qz-unsupported-camera-box">
+                <div class="qz-unsupported-icon-wrap">
                   <ion-icon :icon="cameraOutline"></ion-icon>
                 </div>
-                <div class="qz-hero-content">
-                  <span class="qz-hero-headline"
-                    >Escanear Hoja de Encuesta</span
-                  >
-                  <span class="qz-hero-subheadline">
-                    Alinee los 4 marcadores y el código QR/matriz en el visor
-                  </span>
-                </div>
-              </button>
+                <h4>Módulo de Escaneo Óptico</h4>
+                <p>Esta opción solo está disponible desde el dispositivo principal o desde la app móvil.</p>
+                <button type="button" class="qz-btn qz-btn-secondary" @click="goBack" style="margin: 0 auto;">
+                  <ion-icon :icon="arrowBackOutline"></ion-icon>
+                  <span>Volver</span>
+                </button>
+              </div>
+              <div v-else class="qz-hero-scan-box">
+                <button class="qz-hero-scan-btn" @click="startScan">
+                  <div class="qz-hero-icon-circle">
+                    <ion-icon :icon="cameraOutline"></ion-icon>
+                  </div>
+                  <div class="qz-hero-content">
+                    <span class="qz-hero-headline"
+                      >Escanear Hoja de Encuesta</span
+                    >
+                    <span class="qz-hero-subheadline">
+                      Alinee los 4 marcadores y el código QR/matriz en el visor
+                    </span>
+                  </div>
+                </button>
+              </div>
             </div>
 
             <!-- PANEL DE EXPORTACIÓN Y REPORTES UNIFICADO -->
@@ -394,6 +407,7 @@ import {
 import { ref, nextTick } from "vue";
 import OmrScanner from "@/components/OmrScanner.vue";
 import { useRouter } from "vue-router";
+import { isCameraAvailable, CAMERA_UNAVAILABLE_MESSAGE } from "@/utils/cameraCapability";
 import { FileSharer } from "@byteowls/capacitor-filesharer";
 import { Capacitor } from "@capacitor/core";
 import axios from "axios";
@@ -431,6 +445,7 @@ export default {
   setup() {
     const router = useRouter();
     const isScanning = ref(false);
+    const canUseCamera = ref(isCameraAvailable());
     const scannerComponent = ref(null);
     const currentResult = ref(null);
     const responses = ref([]);
@@ -600,6 +615,15 @@ export default {
     const goBack = () => router.back();
 
     const startScan = async () => {
+      if (!canUseCamera.value) {
+        const alert = await alertController.create({
+          header: "Opción no disponible en este equipo",
+          message: CAMERA_UNAVAILABLE_MESSAGE,
+          buttons: ["Entendido"],
+        });
+        await alert.present();
+        return;
+      }
       currentResult.value = null;
       isScanning.value = true;
       await nextTick();
@@ -913,6 +937,7 @@ export default {
     };
 
     return {
+      canUseCamera,
       isScanning,
       currentResult,
       responses,
@@ -1537,6 +1562,43 @@ export default {
   background: var(--qz-color-purple-light, #efeefc);
   color: var(--qz-color-purple-primary, #6a5ae0);
   border: 1px solid rgba(106, 90, 224, 0.15);
+}
+
+.qz-unsupported-camera-box {
+  padding: 32px 16px;
+  text-align: center;
+  background: #ffffff;
+  border-radius: 24px;
+  border: 1px solid rgba(106, 90, 224, 0.12);
+  margin: 10px 0;
+}
+
+.qz-unsupported-icon-wrap {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #efeefc;
+  color: #6a5ae0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  margin: 0 auto 12px;
+}
+
+.qz-unsupported-camera-box h4 {
+  font-size: 16px;
+  font-weight: 700;
+  color: #0c092a;
+  margin: 0 0 6px;
+}
+
+.qz-unsupported-camera-box p {
+  font-size: 13.5px;
+  color: #858494;
+  margin: 0 auto 16px;
+  max-width: 380px;
+  line-height: 1.4;
 }
 
 /* HERO SCAN STARTER */

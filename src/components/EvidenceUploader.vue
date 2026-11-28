@@ -32,13 +32,17 @@
 
     <!-- Physical delivery state -->
     <div
-      v-else-if="evidence && evidence.pdfUrl && evidence.pdfUrl.startsWith('PHYSICAL')"
+      v-else-if="
+        evidence && evidence.pdfUrl && evidence.pdfUrl.startsWith('PHYSICAL')
+      "
       class="evidence-actions physical-delivery-actions"
     >
       <span
         v-if="sharedStudentNames && sharedStudentNames.length > 1"
         class="qz-mini-chip qz-mini-chip--shared-physical"
-        :title="'Entrega física en equipo con: ' + sharedStudentNames.join(', ')"
+        :title="
+          'Entrega física en equipo con: ' + sharedStudentNames.join(', ')
+        "
       >
         <ion-icon :icon="peopleOutline"></ion-icon>
         <span>Físico en Equipo ({{ sharedStudentNames.length }})</span>
@@ -81,7 +85,11 @@
         <span>Equipo ({{ sharedStudentNames.length }})</span>
       </span>
       <!-- Single digital evidence chip -->
-      <span v-else :class="['qz-mini-chip', fileBadgeInfo.class]" :title="evidence.filename || 'Archivo anexo'">
+      <span
+        v-else
+        :class="['qz-mini-chip', fileBadgeInfo.class]"
+        :title="evidence.filename || 'Archivo anexo'"
+      >
         <ion-icon :icon="fileBadgeInfo.icon"></ion-icon>
         <span>{{ fileBadgeInfo.label }}</span>
       </span>
@@ -91,47 +99,92 @@
           type="button"
           class="qz-mini-btn qz-mini-btn--primary"
           @click="viewEvidence"
-          :title="isPdf ? 'Ver PDF en nueva pestaña' : 'Descargar o abrir archivo anexo'"
+          :title="
+            isPdf
+              ? 'Ver PDF en nueva pestaña'
+              : 'Descargar o abrir archivo anexo'
+          "
         >
           <ion-icon :icon="isPdf ? eyeOutline : downloadOutline"></ion-icon>
-          <span>{{ isPdf ? 'Ver' : 'Abrir' }}</span>
+          <span>{{ isPdf ? "Ver" : "Abrir" }}</span>
         </button>
-        <button
-          v-if="!readOnly"
-          type="button"
-          class="qz-mini-btn qz-mini-btn--warning"
-          @click="presentUploadOptions"
-          title="Reemplazar archivo"
-        >
-          <ion-icon :icon="cloudUploadOutline"></ion-icon>
-          <span>Cambiar</span>
-        </button>
-        <button
-          v-if="!readOnly"
-          type="button"
-          class="qz-mini-btn qz-mini-btn--danger"
-          @click="confirmDelete"
-          title="Eliminar evidencia"
-        >
-          <ion-icon :icon="trashOutline"></ion-icon>
-        </button>
+
+        <template v-if="!readOnly">
+          <span
+            v-if="resolvedIsClosed && !isStaff"
+            class="qz-mini-chip qz-mini-chip--locked"
+            title="Actividad cerrada por el docente. No se permiten cambios."
+          >
+            <ion-icon :icon="lockClosedOutline"></ion-icon>
+            <span>Cerrada</span>
+          </span>
+          <template v-else>
+            <button
+              type="button"
+              class="qz-mini-btn qz-mini-btn--warning"
+              @click="presentUploadOptions"
+              :title="
+                resolvedHasGrade && !isStaff
+                  ? 'Requiere autorización del docente para corregir'
+                  : 'Reemplazar archivo'
+              "
+            >
+              <ion-icon
+                :icon="
+                  resolvedHasGrade && !isStaff ? keyOutline : cloudUploadOutline
+                "
+              ></ion-icon>
+              <span>{{
+                resolvedHasGrade && !isStaff ? "Corregir" : "Cambiar"
+              }}</span>
+            </button>
+            <button
+              type="button"
+              class="qz-mini-btn qz-mini-btn--danger"
+              @click="confirmDelete"
+              title="Eliminar evidencia"
+            >
+              <ion-icon :icon="trashOutline"></ion-icon>
+            </button>
+          </template>
+        </template>
       </div>
     </div>
 
     <!-- Empty state (No evidence yet) -->
     <div v-else-if="!readOnly" class="upload-state">
+      <div v-if="resolvedIsClosed && !isStaff" class="qz-closed-state">
+        <span class="qz-closed-notice">
+          <ion-icon :icon="lockClosedOutline"></ion-icon>
+          <span>Entregas cerradas por el docente</span>
+        </span>
+      </div>
       <button
+        v-else
         type="button"
         class="qz-mini-upload-btn"
+        :class="{ 'qz-mini-upload-btn--auth': resolvedHasGrade && !isStaff }"
         @click="presentUploadOptions"
-        title="Subir fotos o documentos para este estudiante"
+        :title="
+          resolvedHasGrade && !isStaff
+            ? 'Requiere autorización del docente para subir corrección'
+            : 'Subir fotos o documentos para este estudiante'
+        "
       >
-        <ion-icon :icon="cloudUploadOutline"></ion-icon>
-        <span>Adjuntar evidencia</span>
+        <ion-icon
+          :icon="resolvedHasGrade && !isStaff ? keyOutline : cloudUploadOutline"
+        ></ion-icon>
+        <span>{{
+          resolvedHasGrade && !isStaff
+            ? "Adjuntar corrección"
+            : "Adjuntar evidencia"
+        }}</span>
       </button>
     </div>
     <div v-else class="empty-readonly-state">
-      <ion-note color="medium" class="no-evidence-note">Sin archivo anexo</ion-note>
+      <ion-note color="medium" class="no-evidence-note"
+        >Sin archivo anexo</ion-note
+      >
     </div>
 
     <!-- ── MODAL DE ENTREGA GRUPAL / INDIVIDUAL (QUEEZY UI) ── -->
@@ -149,7 +202,11 @@
               Entrega para: <strong>{{ studentFullName }}</strong>
             </p>
           </div>
-          <button type="button" class="qz-modal-close-btn" @click="cancelTeamModal">
+          <button
+            type="button"
+            class="qz-modal-close-btn"
+            @click="cancelTeamModal"
+          >
             <ion-icon :icon="closeOutline"></ion-icon>
           </button>
         </div>
@@ -157,21 +214,31 @@
         <!-- Files info pill -->
         <div class="qz-team-files-summary">
           <ion-icon :icon="documentAttachOutline"></ion-icon>
-          <span>{{ pendingFiles.length }} archivo(s) listo(s) para convertir a PDF</span>
+          <span
+            >{{ pendingFiles.length }} archivo(s) listo(s) para convertir a
+            PDF</span
+          >
         </div>
 
         <!-- Delivery mode selector -->
         <div class="qz-team-delivery-options">
-          <span class="qz-team-options-label">¿CÓMO ENTREGARON ESTE TRABAJO?</span>
+          <span class="qz-team-options-label"
+            >¿CÓMO ENTREGARON ESTE TRABAJO?</span
+          >
 
           <!-- 1. Opción por defecto: Entrega Individual -->
           <div
             class="qz-delivery-card"
-            :class="{ 'qz-delivery-card--active': deliveryMode === 'individual' }"
+            :class="{
+              'qz-delivery-card--active': deliveryMode === 'individual',
+            }"
             @click="setDeliveryMode('individual')"
           >
             <div class="qz-delivery-card-radio">
-              <span class="qz-radio-dot" v-if="deliveryMode === 'individual'"></span>
+              <span
+                class="qz-radio-dot"
+                v-if="deliveryMode === 'individual'"
+              ></span>
             </div>
             <div class="qz-delivery-card-info">
               <div class="qz-delivery-card-title-row">
@@ -202,7 +269,7 @@
               </div>
               <p class="qz-delivery-card-desc">
                 Integrantes ({{ defaultGroupMembers.length }}):
-                {{ defaultGroupMemberNames.join(', ') }}
+                {{ defaultGroupMemberNames.join(", ") }}
               </p>
             </div>
           </div>
@@ -214,7 +281,10 @@
             @click="setDeliveryMode('custom')"
           >
             <div class="qz-delivery-card-radio">
-              <span class="qz-radio-dot" v-if="deliveryMode === 'custom'"></span>
+              <span
+                class="qz-radio-dot"
+                v-if="deliveryMode === 'custom'"
+              ></span>
             </div>
             <div class="qz-delivery-card-info">
               <div class="qz-delivery-card-title-row">
@@ -260,8 +330,10 @@
                 @change="toggleCustomStudent(st.id)"
               />
               <span class="qz-member-name">
-                {{ st.lastName || '' }} {{ st.name || '' }}
-                <small v-if="st.id === studentId" class="qz-self-badge">(Entrega actual)</small>
+                {{ st.lastName || "" }} {{ st.name || "" }}
+                <small v-if="st.id === studentId" class="qz-self-badge"
+                  >(Entrega actual)</small
+                >
               </span>
             </div>
           </div>
@@ -279,7 +351,7 @@
             <span>
               {{
                 targetStudentIds.length === 1
-                  ? 'Subir para 1 estudiante'
+                  ? "Subir para 1 estudiante"
                   : `Subir para ${targetStudentIds.length} estudiantes del equipo`
               }}
             </span>
@@ -312,10 +384,16 @@
             </div>
             <div>
               <h3 class="qz-photo-title">Ajustar Fotos de Evidencia</h3>
-              <p class="qz-photo-sub">Gira las fotos para que queden derechas antes de crear el PDF</p>
+              <p class="qz-photo-sub">
+                Gira las fotos para que queden derechas antes de crear el PDF
+              </p>
             </div>
           </div>
-          <button type="button" class="qz-modal-close-btn" @click="closePhotoModal">
+          <button
+            type="button"
+            class="qz-modal-close-btn"
+            @click="closePhotoModal"
+          >
             <ion-icon :icon="closeOutline"></ion-icon>
           </button>
         </div>
@@ -379,7 +457,10 @@
               @click="addAnotherPhoto"
             >
               <ion-icon :icon="cameraOutline"></ion-icon>
-              <span>+ Tomar otra foto (Página {{ photoReviewItems.length + 1 }})</span>
+              <span
+                >+ Tomar otra foto (Página
+                {{ photoReviewItems.length + 1 }})</span
+              >
             </button>
           </div>
         </div>
@@ -400,13 +481,17 @@
             @click="finishAndProcessPhotos"
             :disabled="isRotatingOrProcessing || photoReviewItems.length === 0"
           >
-            <ion-spinner v-if="isRotatingOrProcessing" name="crescent" class="qz-btn-spinner"></ion-spinner>
+            <ion-spinner
+              v-if="isRotatingOrProcessing"
+              name="crescent"
+              class="qz-btn-spinner"
+            ></ion-spinner>
             <template v-else>
               <ion-icon :icon="documentTextOutline"></ion-icon>
               <span>
                 {{
                   photoReviewItems.length === 1
-                    ? 'Generar PDF (1 página)'
+                    ? "Generar PDF (1 página)"
                     : `Generar PDF (${photoReviewItems.length} páginas)`
                 }}
               </span>
@@ -421,7 +506,12 @@
 <script>
 import { ref, computed, onMounted, watch } from "vue";
 import axios from "axios";
-import { basedeURL, tokenHeader, usuarioGet } from "../globalService";
+import {
+  basedeURL,
+  tokenHeader,
+  usuarioGet,
+  adminOprofesor,
+} from "../globalService";
 import {
   IonSpinner,
   IonLabel,
@@ -447,6 +537,9 @@ import {
   downloadOutline,
   gridOutline,
   easelOutline,
+  lockClosedOutline,
+  lockOpenOutline,
+  keyOutline,
 } from "ionicons/icons";
 
 export default {
@@ -470,6 +563,22 @@ export default {
     activityId: {
       type: [Number, String],
       required: true,
+    },
+    activity: {
+      type: Object,
+      default: null,
+    },
+    activityType: {
+      type: String,
+      default: null,
+    },
+    isClosed: {
+      type: Boolean,
+      default: null,
+    },
+    hasGrade: {
+      type: Boolean,
+      default: null,
     },
     instituteId: {
       type: [Number, String],
@@ -499,6 +608,8 @@ export default {
     const isLoading = ref(false);
     const evidence = ref(null);
     const capturedPhotos = ref([]);
+    const currentAuthCode = ref("");
+    const statusData = ref(null);
 
     // Team delivery modal state
     const isTeamModalOpen = ref(false);
@@ -511,6 +622,34 @@ export default {
     const photoReviewItems = ref([]);
     const isPhotoModalOpen = ref(false);
     const isRotatingOrProcessing = ref(false);
+
+    const isStaff = computed(() => {
+      return adminOprofesor();
+    });
+
+    const resolvedIsClosed = computed(() => {
+      if (props.isClosed !== null && props.isClosed !== undefined) {
+        return props.isClosed;
+      }
+      if (props.activity && props.activity.isClosed !== undefined) {
+        return props.activity.isClosed;
+      }
+      return statusData.value?.isClosed ?? false;
+    });
+
+    const resolvedHasGrade = computed(() => {
+      if (props.hasGrade !== null && props.hasGrade !== undefined) {
+        return props.hasGrade;
+      }
+      return statusData.value?.hasGrade ?? false;
+    });
+
+    const resolvedActivityType = computed(() => {
+      if (props.activityType) return props.activityType;
+      if (props.activity && props.activity.activityType)
+        return props.activity.activityType;
+      return statusData.value?.activityType || "individual";
+    });
 
     const getBaseUrl = () => {
       let url = basedeURL() || "";
@@ -586,23 +725,32 @@ export default {
     });
 
     const defaultGroupMembers = computed(() => {
-      if (!props.defaultGroup || !props.defaultGroup.usersToGroup) return [];
-      return props.defaultGroup.usersToGroup
-        .filter((utg) => {
-          const isActive =
-            utg.active === true ||
-            utg.active === 1 ||
-            utg.active === "true" ||
-            utg.active === "1";
-          return isActive && utg.user;
-        })
-        .map((utg) => utg.user)
-        .filter(Boolean);
+      if (props.defaultGroup && props.defaultGroup.usersToGroup) {
+        return props.defaultGroup.usersToGroup
+          .filter((utg) => {
+            const isActive =
+              utg.active === true ||
+              utg.active === 1 ||
+              utg.active === "true" ||
+              utg.active === "1";
+            return isActive && utg.user;
+          })
+          .map((utg) => utg.user)
+          .filter(Boolean);
+      }
+      if (
+        statusData.value?.groupMembers &&
+        statusData.value.groupMembers.length > 0
+      ) {
+        return statusData.value.groupMembers;
+      }
+      return [];
     });
 
     const defaultGroupMemberNames = computed(() => {
       return defaultGroupMembers.value.map(
-        (u) => `${u.name || ""} ${u.lastName || ""}`.trim() || `Usuario #${u.id}`
+        (u) =>
+          `${u.name || ""} ${u.lastName || ""}`.trim() || `Usuario #${u.id}`,
       );
     });
 
@@ -611,14 +759,19 @@ export default {
       const q = (searchQuery.value || "").trim().toLowerCase();
       if (!q) return list;
       return list.filter((st) => {
-        const full = `${st.name || ""} ${st.lastName || ""} ${st.code || ""}`.toLowerCase();
+        const full = `${st.name || ""} ${st.lastName || ""} ${
+          st.code || ""
+        }`.toLowerCase();
         return full.includes(q);
       });
     });
 
     const targetStudentIds = computed(() => {
       const currentId = Number(props.studentId);
-      if (deliveryMode.value === "group" && props.defaultGroup) {
+      if (
+        deliveryMode.value === "group" &&
+        (props.defaultGroup || defaultGroupMembers.value.length > 0)
+      ) {
         const ids = defaultGroupMembers.value.map((u) => Number(u.id));
         if (!ids.includes(currentId)) ids.push(currentId);
         return ids;
@@ -632,15 +785,33 @@ export default {
       return [currentId];
     });
 
+    const fetchStatus = async () => {
+      if (!props.activityId) return;
+      try {
+        const response = await axios.get(
+          `/activity-evidences/status/${props.activityId}`,
+          tokenHeader(),
+        );
+        if (response.data) {
+          statusData.value = response.data;
+        }
+      } catch (error) {
+        // status check fallback
+      }
+    };
+
     const fetchEvidence = async () => {
       if (!props.studentId || !props.activityId) return;
       tokenHeader();
       try {
-        const response = await axios.get(
-          `/activity-evidences/activity/${props.activityId}/student/${props.studentId}`
-        );
-        if (response.data && response.data.pdfUrl) {
-          evidence.value = response.data;
+        const [evidenceRes] = await Promise.all([
+          axios.get(
+            `/activity-evidences/activity/${props.activityId}/student/${props.studentId}`,
+          ),
+          fetchStatus(),
+        ]);
+        if (evidenceRes.data && evidenceRes.data.pdfUrl) {
+          evidence.value = evidenceRes.data;
         } else {
           evidence.value = null;
         }
@@ -663,10 +834,133 @@ export default {
       () => [props.studentId, props.activityId],
       () => {
         fetchEvidence();
-      }
+      },
     );
 
+    const requestAuthorizationCode = async () => {
+      const alert = await alertController.create({
+        header: "Autorización Requerida",
+        subHeader: "Actividad con calificación registrada",
+        message:
+          "Esta actividad ya cuenta con nota para tu entrega. Si el docente te autorizó para hacer correcciones o resubir evidencia, ingresa el código de autorización:",
+        inputs: [
+          {
+            name: "authCode",
+            type: "text",
+            placeholder: "Código de autorización",
+            value: currentAuthCode.value || "",
+          },
+        ],
+        buttons: [
+          {
+            text: "Cancelar",
+            role: "cancel",
+          },
+          {
+            text: "Validar Código",
+            handler: async (data) => {
+              const code = (data.authCode || "").trim();
+              if (!code) {
+                const errAlert = await alertController.create({
+                  header: "Error",
+                  message: "Debes ingresar un código de autorización.",
+                  buttons: ["OK"],
+                });
+                await errAlert.present();
+                return false;
+              }
+
+              try {
+                const response = await axios.get(
+                  `/invitations?code=${code}&valid=true&exist=true`,
+                  tokenHeader(),
+                );
+
+                if (response.data && response.data.length > 0) {
+                  currentAuthCode.value = code;
+                  const okAlert = await alertController.create({
+                    header: "Código Validado",
+                    message:
+                      "Autorización confirmada por el docente. Ahora puedes adjuntar tu corrección.",
+                    buttons: [
+                      {
+                        text: "Continuar",
+                        handler: () => {
+                          showUploadActionSheet();
+                        },
+                      },
+                    ],
+                  });
+                  await okAlert.present();
+                } else {
+                  currentAuthCode.value = "";
+                  const errAlert = await alertController.create({
+                    header: "Error de Autorización",
+                    message:
+                      "El código ingresado no es válido o ha expirado. Consulta con tu docente.",
+                    buttons: [
+                      {
+                        text: "Reintentar",
+                        handler: () => {
+                          requestAuthorizationCode();
+                        },
+                      },
+                      { text: "Cerrar" },
+                    ],
+                  });
+                  await errAlert.present();
+                }
+              } catch (error) {
+                console.error("Error validando código:", error);
+                currentAuthCode.value = "";
+                const errAlert = await alertController.create({
+                  header: "Error",
+                  message:
+                    "Ocurrió un error al validar el código. Por favor intenta de nuevo.",
+                  buttons: [
+                    {
+                      text: "Reintentar",
+                      handler: () => {
+                        requestAuthorizationCode();
+                      },
+                    },
+                    { text: "Cerrar" },
+                  ],
+                });
+                await errAlert.present();
+              }
+            },
+          },
+        ],
+      });
+      await alert.present();
+    };
+
     const presentUploadOptions = async () => {
+      // Validaciones para estudiante
+      if (!isStaff.value) {
+        if (resolvedIsClosed.value) {
+          const alert = await alertController.create({
+            header: "Actividad Cerrada",
+            message:
+              "El docente ha cerrado manualmente esta actividad. No se permiten nuevas entregas ni modificaciones.",
+            buttons: ["OK"],
+          });
+          await alert.present();
+          return;
+        }
+
+        // Si la actividad ya tiene calificación, siempre solicitamos o confirmamos el código
+        if (resolvedHasGrade.value) {
+          await requestAuthorizationCode();
+          return;
+        }
+      }
+
+      await showUploadActionSheet();
+    };
+
+    const showUploadActionSheet = async () => {
       capturedPhotos.value = [];
       const actionSheet = await actionSheetController.create({
         header: "Opción de Evidencia",
@@ -689,6 +983,12 @@ export default {
             text: "Cancelar",
             role: "cancel",
             icon: closeOutline,
+            handler: () => {
+              // Si el estudiante cancela sin haber seleccionado archivos, reseteamos el código para permitir ingresar uno nuevo la próxima vez
+              if (!isStaff.value && resolvedHasGrade.value) {
+                currentAuthCode.value = "";
+              }
+            },
           },
         ],
       });
@@ -798,7 +1098,7 @@ export default {
           ctx.drawImage(
             img,
             -(img.naturalWidth || img.width) / 2,
-            -(img.naturalHeight || img.height) / 2
+            -(img.naturalHeight || img.height) / 2,
           );
 
           canvas.toBlob(
@@ -814,7 +1114,7 @@ export default {
               resolve(rotatedFile);
             },
             "image/jpeg",
-            0.92
+            0.92,
           );
         };
         img.onerror = () => {
@@ -831,8 +1131,8 @@ export default {
       try {
         const rotatedFiles = await Promise.all(
           photoReviewItems.value.map((item) =>
-            rotateImageFile(item.file, item.rotation)
-          )
+            rotateImageFile(item.file, item.rotation),
+          ),
         );
         closePhotoModal();
         handleSelectedFiles(rotatedFiles);
@@ -847,15 +1147,31 @@ export default {
       if (!filesArray || filesArray.length === 0) return;
       pendingFiles.value = filesArray;
 
-      // If there are multiple students available in the course context, open the delivery modal
+      // Si el usuario es estudiante
+      if (!isStaff.value) {
+        if (resolvedActivityType.value === "group") {
+          const members = defaultGroupMembers.value;
+          if (members && members.length > 0) {
+            const ids = members.map((u) => Number(u.id));
+            if (!ids.includes(Number(props.studentId))) {
+              ids.push(Number(props.studentId));
+            }
+            uploadFilesDirectly(filesArray, ids);
+            return;
+          }
+        }
+        // Modo individual para estudiante
+        uploadFilesDirectly(filesArray, [Number(props.studentId)]);
+        return;
+      }
+
+      // Si es docente / admin: modal de selección si hay lista de estudiantes
       if (props.allStudents && props.allStudents.length > 1) {
-        // Individual delivery is the default mode
         deliveryMode.value = "individual";
         customSelectedIds.value = new Set([Number(props.studentId)]);
         searchQuery.value = "";
         isTeamModalOpen.value = true;
       } else {
-        // Direct individual upload if no student list available
         uploadFilesDirectly(filesArray, [Number(props.studentId)]);
       }
     };
@@ -871,7 +1187,7 @@ export default {
 
     const toggleCustomStudent = (sId) => {
       const numId = Number(sId);
-      if (numId === Number(props.studentId)) return; // Keep current student selected
+      if (numId === Number(props.studentId)) return;
       const next = new Set(customSelectedIds.value);
       if (next.has(numId)) {
         next.delete(numId);
@@ -906,6 +1222,10 @@ export default {
       formData.append("studentId", props.studentId);
       formData.append("activityId", props.activityId);
 
+      if (currentAuthCode.value) {
+        formData.append("authCode", currentAuthCode.value);
+      }
+
       const resolvedInstituteId =
         props.instituteId || usuarioGet()?.institute?.id || 1;
       formData.append("instituteId", resolvedInstituteId);
@@ -915,11 +1235,15 @@ export default {
       }
 
       try {
-        const response = await axios.post("/activity-evidences/upload", formData, {
-          headers: {
-            "Content-Type": "multipart/form-data",
+        const response = await axios.post(
+          "/activity-evidences/upload",
+          formData,
+          {
+            headers: {
+              "Content-Type": "multipart/form-data",
+            },
           },
-        });
+        );
 
         const savedEvidence = response.data.evidence;
         evidence.value = savedEvidence;
@@ -935,14 +1259,50 @@ export default {
             evidence: savedEvidence,
           });
         }
+
+        const successAlert = await alertController.create({
+          header: "Entrega Exitosa",
+          message:
+            studentIds.length > 1
+              ? `Evidencia digital registrada correctamente para el equipo (${studentIds.length} integrantes).`
+              : "Evidencia digital registrada correctamente.",
+          buttons: ["OK"],
+        });
+        await successAlert.present();
       } catch (error) {
         console.error("Error uploading evidence:", error);
+
+        // Si el backend rechazó por código inválido/expirado o nota previa, limpiar el código guardado
+        const errorMsg = error.response?.data?.message || "";
+        const isAuthError =
+          error.response?.status === 400 &&
+          (errorMsg.toLowerCase().includes("código") ||
+            errorMsg.toLowerCase().includes("autorización") ||
+            errorMsg.toLowerCase().includes("calificación") ||
+            errorMsg.toLowerCase().includes("expirado"));
+
+        if (isAuthError) {
+          currentAuthCode.value = "";
+        }
+
         const alert = await alertController.create({
           header: "Error de Subida",
           message:
-            error.response?.data?.message ||
+            errorMsg ||
             "Ocurrió un error al procesar y convertir la evidencia.",
-          buttons: ["OK"],
+          buttons: [
+            ...(isAuthError
+              ? [
+                  {
+                    text: "Ingresar otro código",
+                    handler: () => {
+                      requestAuthorizationCode();
+                    },
+                  },
+                ]
+              : []),
+            { text: "OK" },
+          ],
         });
         await alert.present();
       } finally {
@@ -963,6 +1323,25 @@ export default {
     };
 
     const confirmDelete = async () => {
+      // Verificaciones para estudiante
+      if (!isStaff.value) {
+        if (resolvedIsClosed.value) {
+          const alert = await alertController.create({
+            header: "Actividad Cerrada",
+            message:
+              "No es posible retirar la evidencia porque la actividad ha sido cerrada por el docente.",
+            buttons: ["OK"],
+          });
+          await alert.present();
+          return;
+        }
+
+        if (resolvedHasGrade.value && !currentAuthCode.value) {
+          await requestAuthorizationCode();
+          return;
+        }
+      }
+
       const isPhysical = !!evidence.value?.pdfUrl?.startsWith("PHYSICAL");
       const itemType = isPhysical
         ? "entrega en físico"
@@ -970,11 +1349,16 @@ export default {
         ? "evidencia en PDF"
         : "archivo anexo";
 
-      // Check if this delivery/evidence is shared with teammates
       if (props.sharedStudentNames && props.sharedStudentNames.length > 1) {
         const alert = await alertController.create({
-          header: isPhysical ? "Entrega Física de Equipo" : "Evidencia de Equipo",
-          message: `Esta ${itemType} está compartida con ${props.sharedStudentNames.length} estudiantes:\n\n${props.sharedStudentNames.join(", ")}.\n\n¿Deseas retirarla solo para este estudiante o para todo el equipo?`,
+          header: isPhysical
+            ? "Entrega Física de Equipo"
+            : "Evidencia de Equipo",
+          message: `Esta ${itemType} está compartida con ${
+            props.sharedStudentNames.length
+          } estudiantes:\n\n${props.sharedStudentNames.join(
+            ", ",
+          )}.\n\n¿Deseas retirarla solo para este estudiante o para todo el equipo?`,
           buttons: [
             { text: "Cancelar", role: "cancel" },
             {
@@ -1017,12 +1401,19 @@ export default {
       isLoading.value = true;
       tokenHeader();
       const targetPdfUrl = evidence.value.pdfUrl;
+      const authQuery = currentAuthCode.value
+        ? `&authCode=${encodeURIComponent(currentAuthCode.value)}`
+        : "";
       try {
         await axios.delete(
-          `/activity-evidences/${evidence.value.id}?deleteShared=${deleteShared}`
+          `/activity-evidences/${evidence.value.id}?deleteShared=${deleteShared}${authQuery}`,
         );
 
-        if (deleteShared && props.sharedStudentNames && props.sharedStudentNames.length > 1) {
+        if (
+          deleteShared &&
+          props.sharedStudentNames &&
+          props.sharedStudentNames.length > 1
+        ) {
           emit("evidence-bulk-delete", {
             pdfUrl: targetPdfUrl,
             studentId: props.studentId,
@@ -1036,6 +1427,37 @@ export default {
         }
       } catch (error) {
         console.error("Error deleting evidence:", error);
+
+        const errorMsg = error.response?.data?.message || "";
+        const isAuthError =
+          error.response?.status === 400 &&
+          (errorMsg.toLowerCase().includes("código") ||
+            errorMsg.toLowerCase().includes("autorización") ||
+            errorMsg.toLowerCase().includes("calificación") ||
+            errorMsg.toLowerCase().includes("expirado"));
+
+        if (isAuthError) {
+          currentAuthCode.value = "";
+        }
+
+        const alert = await alertController.create({
+          header: "Error al retirar evidencia",
+          message: errorMsg || "No se pudo retirar la evidencia solicitada.",
+          buttons: [
+            ...(isAuthError
+              ? [
+                  {
+                    text: "Ingresar otro código",
+                    handler: () => {
+                      requestAuthorizationCode();
+                    },
+                  },
+                ]
+              : []),
+            { text: "OK" },
+          ],
+        });
+        await alert.present();
       } finally {
         isLoading.value = false;
       }
@@ -1072,6 +1494,9 @@ export default {
       cameraOutline,
       downloadOutline,
       refreshOutline,
+      lockClosedOutline,
+      lockOpenOutline,
+      keyOutline,
       photoReviewItems,
       isPhotoModalOpen,
       isRotatingOrProcessing,
@@ -1089,6 +1514,11 @@ export default {
       confirmAndUploadBatch,
       viewEvidence,
       confirmDelete,
+      isStaff,
+      resolvedIsClosed,
+      resolvedHasGrade,
+      resolvedActivityType,
+      currentAuthCode,
     };
   },
 };
@@ -1204,6 +1634,51 @@ export default {
   background: var(--qz-color-purple-bg, #efeefc);
   color: var(--ion-color-primary, #6a5ae0);
   border: 1px solid rgba(106, 90, 224, 0.35);
+}
+
+.qz-mini-chip--locked {
+  background: #fbeae8;
+  color: #d32f2f;
+  border: 1px solid rgba(211, 47, 47, 0.25);
+}
+
+.qz-mini-chip--graded {
+  background: #fff8e1;
+  color: #f57f17;
+  border: 1px solid rgba(245, 127, 23, 0.25);
+}
+
+.qz-closed-state {
+  display: inline-flex;
+  align-items: center;
+}
+
+.qz-closed-notice {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #e53935;
+  background: #ffebee;
+  padding: 3px 8px;
+  border-radius: 9999px;
+  border: 1px solid rgba(229, 57, 53, 0.25);
+}
+
+.qz-closed-notice ion-icon {
+  font-size: 12px;
+}
+
+.qz-mini-upload-btn--auth {
+  background: #fff8e1;
+  color: #e65100;
+  border-color: rgba(230, 81, 0, 0.4);
+}
+
+.qz-mini-upload-btn--auth:hover {
+  background: #ffe082;
+  border-color: #e65100;
 }
 
 .qz-mini-btn-group {

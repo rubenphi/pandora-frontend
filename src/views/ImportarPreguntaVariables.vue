@@ -182,13 +182,20 @@
               <div class="qz-form-row">
                 <div class="qz-form-group">
                   <label class="qz-label">Opciones por pregunta</label>
-                  <select v-model.number="wizardData.optionsPerQuestion" class="qz-select">
-                    <option :value="4">4 opciones (A - D, ideal tarjetas/matriz)</option>
-                    <option :value="5">5 opciones (A - E)</option>
-                    <option :value="6">6 opciones (A - F)</option>
-                    <option :value="8">8 opciones (A - H, hoja OMR)</option>
-                    <option :value="10">10 opciones (dispositivos)</option>
-                  </select>
+                  <div class="qz-select-wrapper">
+                    <ion-select
+                      v-model="wizardData.optionsPerQuestion"
+                      interface="popover"
+                      :interface-options="{ cssClass: 'qz-popover-filter' }"
+                      class="qz-compact-select"
+                    >
+                      <ion-select-option :value="4">4 opciones (A - D, ideal tarjetas/matriz)</ion-select-option>
+                      <ion-select-option :value="5">5 opciones (A - E)</ion-select-option>
+                      <ion-select-option :value="6">6 opciones (A - F)</ion-select-option>
+                      <ion-select-option :value="8">8 opciones (A - H, hoja OMR)</ion-select-option>
+                      <ion-select-option :value="10">10 opciones (dispositivos)</ion-select-option>
+                    </ion-select>
+                  </div>
                 </div>
                 <div class="qz-form-group">
                   <label class="qz-label">Puntos por pregunta</label>
@@ -599,6 +606,8 @@ import {
   IonIcon,
   IonModal,
   IonSpinner,
+  IonSelect,
+  IonSelectOption,
 } from "@ionic/vue";
 import {
   arrowBackOutline,
@@ -628,6 +637,8 @@ export default {
     IonModal,
     IonToast,
     IonSpinner,
+    IonSelect,
+    IonSelectOption,
   },
   setup() {
     const route = useRoute();

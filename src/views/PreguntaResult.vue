@@ -26,6 +26,18 @@
 
           <!-- Acciones de la Cabecera -->
           <div class="qz-hero-actions">
+            <!-- Ver Integrantes de Grupos / Monitoreo (Docente/Admin) -->
+            <button
+              v-if="admin"
+              type="button"
+              class="qz-circle-btn"
+              :class="{ 'is-active': isGroupsModalOpen }"
+              title="Ver Integrantes de Grupos y quién falta por responder"
+              @click="openGroupsModal"
+            >
+              <ion-icon :icon="peopleOutline"></ion-icon>
+            </button>
+
             <!-- Ver Enunciado de la Pregunta -->
             <button
               type="button"
@@ -101,6 +113,17 @@
             <span class="qz-stat-value">{{ countIncorrectas }}</span>
             <span class="qz-stat-label">Fallos</span>
           </div>
+
+          <!-- Si es admin y hay grupos, mostrar cuántos faltan por responder -->
+          <div
+            v-if="admin && courseGroups.length > 0"
+            class="qz-stat-box qz-stat--warning qz-stat--clickable"
+            title="Clic para ver qué grupos e integrantes faltan por responder"
+            @click="openGroupsModal"
+          >
+            <span class="qz-stat-value">{{ pendingGroups.length }}</span>
+            <span class="qz-stat-label">Faltan responder</span>
+          </div>
         </div>
       </div>
 
@@ -163,6 +186,34 @@
                   <!-- Badge de Orden (#1, #2...) -->
                   <span class="qz-order-pill">
                     #{{ index + 1 }}
+                  </span>
+                </div>
+
+                <!-- Integrantes del grupo para Docente / Admin -->
+                <div
+                  v-if="admin && getGroupMembersForAnswer(respuesta).length > 0"
+                  class="qz-response-members-box"
+                >
+                  <span class="qz-response-members-label">Integrantes:</span>
+                  <div class="qz-response-members-tags">
+                    <span
+                      v-for="m in getGroupMembersForAnswer(respuesta)"
+                      :key="m.id"
+                      class="qz-response-member-tag"
+                    >
+                      {{ getFullName(m) }}
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Grupo del estudiante si es respuesta individual -->
+                <div
+                  v-else-if="admin && getUserGroupName(respuesta.user)"
+                  class="qz-response-user-group"
+                >
+                  <span class="qz-user-group-badge">
+                    <ion-icon :icon="peopleOutline"></ion-icon>
+                    {{ getUserGroupName(respuesta.user) }}
                   </span>
                 </div>
 
@@ -334,6 +385,239 @@
           </button>
         </div>
       </div>
+
+      <!-- 4. MODAL DE INTEGRANTES DE GRUPOS / MONITOREO DE PARTICIPACIÓN -->
+      <ion-modal
+        :is-open="isGroupsModalOpen"
+        @didDismiss="closeGroupsModal"
+        :breakpoints="[0.5, 0.75, 0.95]"
+        :initial-breakpoint="0.75"
+        class="qz-modal-modern"
+      >
+        <div class="qz-modal-container">
+          <!-- Cabecera del Modal -->
+          <div class="qz-modal-header">
+            <div>
+              <span class="qz-modal-tag">MONITOREO DE PARTICIPACIÓN</span>
+              <h3 class="qz-modal-title">Integrantes de Grupos</h3>
+            </div>
+            <button
+              class="qz-modal-close-btn"
+              @click="closeGroupsModal"
+              title="Cerrar"
+            >
+              <ion-icon :icon="closeOutline"></ion-icon>
+            </button>
+          </div>
+
+          <!-- Buscador y Métricas Rápidas -->
+          <div class="qz-modal-top-bar">
+            <!-- Barra de Búsqueda -->
+            <div class="qz-group-search-box">
+              <ion-icon :icon="searchOutline" class="qz-field-icon"></ion-icon>
+              <input
+                v-model="groupSearchQuery"
+                type="text"
+                class="qz-search-input"
+                placeholder="Buscar por estudiante o grupo..."
+              />
+            </div>
+
+            <!-- Resumen de estado -->
+            <div class="qz-modal-summary-row">
+              <div class="qz-summary-pill qz-summary--total">
+                <span class="qz-summary-num">{{ courseGroups.length }}</span>
+                <span class="qz-summary-lbl">Grupos</span>
+              </div>
+              <div class="qz-summary-pill qz-summary--done">
+                <span class="qz-summary-num">{{ answeredGroups.length }}</span>
+                <span class="qz-summary-lbl">Respondieron</span>
+              </div>
+              <div class="qz-summary-pill qz-summary--pending">
+                <span class="qz-summary-num">{{ pendingGroups.length }}</span>
+                <span class="qz-summary-lbl">Faltan</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Cuerpo con Lista de Grupos -->
+          <div class="qz-modal-body qz-groups-modal-scroll">
+            <!-- Caso: No hay grupos en el curso -->
+            <div
+              v-if="courseGroups.length === 0"
+              class="qz-empty-card"
+              style="margin: 20px 0;"
+            >
+              <div class="qz-empty-icon-wrap">
+                <ion-icon :icon="peopleOutline"></ion-icon>
+              </div>
+              <h4 class="qz-empty-title">Sin grupos configurados</h4>
+              <p class="qz-empty-text">
+                Este curso no tiene grupos activos registrados en este año lectivo.
+              </p>
+            </div>
+
+            <template v-else>
+              <!-- 1. SECCIÓN: GRUPOS QUE FALTAN POR RESPONDER -->
+              <div
+                v-if="filteredPendingGroups.length > 0"
+                class="qz-modal-group-section"
+              >
+                <div class="qz-group-section-header qz-header--pending">
+                  <div class="qz-section-title-wrap">
+                    <ion-icon :icon="alertCircleOutline"></ion-icon>
+                    <span>Faltan por responder ({{ filteredPendingGroups.length }})</span>
+                  </div>
+                  <span class="qz-section-badge-hint">Pendientes de envío</span>
+                </div>
+
+                <div class="qz-groups-cards-grid">
+                  <div
+                    v-for="grupo in filteredPendingGroups"
+                    :key="grupo.id"
+                    class="qz-group-monitor-card is-pending"
+                  >
+                    <div class="qz-group-card-top">
+                      <div class="qz-group-card-title-wrap">
+                        <div class="qz-group-avatar-mini">
+                          {{ getGroupInitials(grupo.name) }}
+                        </div>
+                        <div>
+                          <h4 class="qz-group-card-name">Grupo {{ grupo.name }}</h4>
+                          <span class="qz-group-members-count">
+                            {{ getMembersFromGroup(grupo).length }} integrantes
+                          </span>
+                        </div>
+                      </div>
+                      <span class="qz-status-badge qz-status--pending">
+                        Falta responder
+                      </span>
+                    </div>
+
+                    <!-- Lista de integrantes del grupo -->
+                    <div class="qz-group-card-members">
+                      <span class="qz-card-members-label">Integrantes:</span>
+                      <div class="qz-member-chips-wrap">
+                        <span
+                          v-for="m in getMembersFromGroup(grupo)"
+                          :key="m.id"
+                          class="qz-member-chip qz-chip--pending"
+                          :class="{
+                            'is-answered':
+                              hasMemberAnswered(m) &&
+                              pregunta.quiz?.quizType === 'individual',
+                          }"
+                        >
+                          {{ getFullName(m) }}
+                          <ion-icon
+                            v-if="
+                              hasMemberAnswered(m) &&
+                              pregunta.quiz?.quizType === 'individual'
+                            "
+                            :icon="checkmarkCircleOutline"
+                            class="qz-member-answered-icon"
+                          ></ion-icon>
+                        </span>
+                        <span
+                          v-if="getMembersFromGroup(grupo).length === 0"
+                          class="qz-empty-members-hint"
+                        >
+                          Sin integrantes asignados
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 2. SECCIÓN: GRUPOS QUE YA RESPONDIERON -->
+              <div
+                v-if="filteredAnsweredGroups.length > 0"
+                class="qz-modal-group-section"
+              >
+                <div class="qz-group-section-header qz-header--done">
+                  <div class="qz-section-title-wrap">
+                    <ion-icon :icon="checkmarkCircleOutline"></ion-icon>
+                    <span>Ya respondieron ({{ filteredAnsweredGroups.length }})</span>
+                  </div>
+                  <span class="qz-section-badge-hint">Completados</span>
+                </div>
+
+                <div class="qz-groups-cards-grid">
+                  <div
+                    v-for="grupo in filteredAnsweredGroups"
+                    :key="grupo.id"
+                    class="qz-group-monitor-card is-done"
+                  >
+                    <div class="qz-group-card-top">
+                      <div class="qz-group-card-title-wrap">
+                        <div class="qz-group-avatar-mini qz-avatar--done">
+                          {{ getGroupInitials(grupo.name) }}
+                        </div>
+                        <div>
+                          <h4 class="qz-group-card-name">Grupo {{ grupo.name }}</h4>
+                          <span class="qz-group-members-count">
+                            {{ getMembersFromGroup(grupo).length }} integrantes
+                          </span>
+                        </div>
+                      </div>
+                      <span class="qz-status-badge qz-status--done">
+                        Respondió
+                      </span>
+                    </div>
+
+                    <!-- Lista de integrantes del grupo -->
+                    <div class="qz-group-card-members">
+                      <span class="qz-card-members-label">Integrantes:</span>
+                      <div class="qz-member-chips-wrap">
+                        <span
+                          v-for="m in getMembersFromGroup(grupo)"
+                          :key="m.id"
+                          class="qz-member-chip qz-chip--done"
+                        >
+                          {{ getFullName(m) }}
+                        </span>
+                        <span
+                          v-if="getMembersFromGroup(grupo).length === 0"
+                          class="qz-empty-members-hint"
+                        >
+                          Sin integrantes asignados
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Si la búsqueda no arrojó resultados -->
+              <div
+                v-if="
+                  filteredPendingGroups.length === 0 &&
+                  filteredAnsweredGroups.length === 0
+                "
+                class="qz-empty-card"
+                style="margin: 20px 0;"
+              >
+                <h4 class="qz-empty-title">Sin coincidencias</h4>
+                <p class="qz-empty-text">
+                  No se encontraron grupos o integrantes con el criterio "{{ groupSearchQuery }}".
+                </p>
+              </div>
+            </template>
+          </div>
+
+          <!-- Pie del Modal -->
+          <div class="qz-modal-footer">
+            <button
+              type="button"
+              class="qz-modal-btn qz-btn--cancel"
+              @click="closeGroupsModal"
+            >
+              Cerrar
+            </button>
+          </div>
+        </div>
+      </ion-modal>
     </ion-content>
   </ion-page>
 </template>
@@ -343,7 +627,12 @@ import { ref, computed } from "vue";
 import { useRoute } from "vue-router";
 import router from "../router";
 import axios from "axios";
-import { tokenHeader, adminOprofesor, usuarioGet } from "../globalService";
+import {
+  tokenHeader,
+  adminOprofesor,
+  usuarioGet,
+  currentServerYear,
+} from "../globalService";
 
 import {
   arrowBackOutline,
@@ -360,6 +649,10 @@ import {
   paperPlaneOutline,
   gridOutline,
   helpCircleOutline,
+  searchOutline,
+  closeOutline,
+  alertCircleOutline,
+  checkmarkCircleOutline,
 } from "ionicons/icons";
 
 import {
@@ -367,6 +660,7 @@ import {
   IonPage,
   IonContent,
   IonIcon,
+  IonModal,
   alertController,
   toastController,
 } from "@ionic/vue";
@@ -377,6 +671,7 @@ export default {
     IonPage,
     IonContent,
     IonIcon,
+    IonModal,
   },
   setup() {
     const usuario = usuarioGet();
@@ -388,6 +683,153 @@ export default {
     const pregunta = ref({ title: "Cargando...", points: 0 });
     const ordenActual = ref("llegada");
     const isReloading = ref(false);
+
+    // Monitoreo de Grupos e Integrantes
+    const isGroupsModalOpen = ref(false);
+    const groupSearchQuery = ref("");
+    const courseGroups = ref([]);
+
+    const getFullName = (u) => {
+      if (!u) return "";
+      const name = cleanString(u.name);
+      const lastName = cleanString(u.lastName);
+      if (name && lastName) return `${name} ${lastName}`;
+      return name || lastName || u.username || `Estudiante #${u.id}`;
+    };
+
+    const getMembersFromGroup = (group) => {
+      if (!group || !group.usersToGroup) return [];
+      return group.usersToGroup
+        .filter((utg) => utg.active !== false && utg.user)
+        .map((utg) => utg.user);
+    };
+
+    const isGroupAnswered = (group) => {
+      if (!group) return false;
+      if (
+        pregunta.value.quiz?.quizType === "group" ||
+        respuestas.value.some((r) => r.group)
+      ) {
+        return respuestas.value.some((r) => r.group?.id === group.id);
+      }
+      const members = getMembersFromGroup(group);
+      if (members.length === 0) return false;
+      return members.every((m) =>
+        respuestas.value.some((r) => r.user?.id === m.id)
+      );
+    };
+
+    const hasMemberAnswered = (member) => {
+      if (!member) return false;
+      return respuestas.value.some((r) => r.user?.id === member.id);
+    };
+
+    const pendingGroups = computed(() => {
+      if (!courseGroups.value || courseGroups.value.length === 0) return [];
+      return courseGroups.value.filter((g) => !isGroupAnswered(g));
+    });
+
+    const answeredGroups = computed(() => {
+      if (!courseGroups.value || courseGroups.value.length === 0) return [];
+      return courseGroups.value.filter((g) => isGroupAnswered(g));
+    });
+
+    const filteredPendingGroups = computed(() => {
+      const q = groupSearchQuery.value.toLowerCase().trim();
+      if (!q) return pendingGroups.value;
+      return pendingGroups.value.filter((g) => {
+        if (g.name?.toLowerCase().includes(q)) return true;
+        const members = getMembersFromGroup(g);
+        return members.some(
+          (m) =>
+            getFullName(m).toLowerCase().includes(q) ||
+            (m.code && String(m.code).includes(q))
+        );
+      });
+    });
+
+    const filteredAnsweredGroups = computed(() => {
+      const q = groupSearchQuery.value.toLowerCase().trim();
+      if (!q) return answeredGroups.value;
+      return answeredGroups.value.filter((g) => {
+        if (g.name?.toLowerCase().includes(q)) return true;
+        const members = getMembersFromGroup(g);
+        return members.some(
+          (m) =>
+            getFullName(m).toLowerCase().includes(q) ||
+            (m.code && String(m.code).includes(q))
+        );
+      });
+    });
+
+    const getGroupMembersForAnswer = (respuesta) => {
+      if (!respuesta) return [];
+      if (
+        respuesta.group?.usersToGroup &&
+        respuesta.group.usersToGroup.length > 0
+      ) {
+        return respuesta.group.usersToGroup
+          .filter((utg) => utg.active !== false && utg.user)
+          .map((utg) => utg.user);
+      }
+      if (respuesta.group?.id && courseGroups.value.length > 0) {
+        const found = courseGroups.value.find((g) => g.id === respuesta.group.id);
+        if (found) {
+          return getMembersFromGroup(found);
+        }
+      }
+      return [];
+    };
+
+    const getUserGroupName = (user) => {
+      if (!user?.id) return null;
+      if (user.groups && user.groups.length > 0) {
+        const activeG = user.groups.find((g) => g.active !== false && g.group);
+        if (activeG?.group?.name) return `Grupo ${activeG.group.name}`;
+      }
+      if (courseGroups.value.length > 0) {
+        const found = courseGroups.value.find((g) =>
+          g.usersToGroup?.some(
+            (utg) => utg.active !== false && utg.user?.id === user.id
+          )
+        );
+        if (found?.name) return `Grupo ${found.name}`;
+      }
+      return null;
+    };
+
+    const openGroupsModal = () => {
+      isGroupsModalOpen.value = true;
+    };
+
+    const closeGroupsModal = () => {
+      isGroupsModalOpen.value = false;
+      groupSearchQuery.value = "";
+    };
+
+    const fetchCourseGroups = async () => {
+      if (!admin) return;
+      const courseId =
+        pregunta.value.quiz?.lesson?.course?.id ||
+        pregunta.value.quiz?.lesson?.courseId;
+      if (!courseId) return;
+      const year =
+        pregunta.value.quiz?.lesson?.period?.year ||
+        pregunta.value.quiz?.lesson?.year ||
+        currentServerYear();
+      try {
+        const res = await axios.get(
+          `/courses/${courseId}/groups?year=${year}&active=true`,
+          tokenHeader()
+        );
+        courseGroups.value =
+          res.data?.filter(
+            (g) => g.active !== false && g.exist !== false
+          ) || [];
+      } catch (err) {
+        console.warn("No se pudieron cargar grupos del curso:", err);
+      }
+    };
 
     const getQuestionId = () => mroute.params?.id || id;
 
@@ -631,6 +1073,7 @@ export default {
             );
             if (questionResponse.data) {
               pregunta.value = questionResponse.data;
+              await fetchCourseGroups();
             }
           } catch (err) {
             console.warn("No se pudo refrescar detalles de la pregunta:", err);
@@ -781,6 +1224,21 @@ export default {
       goBack,
       goToCuestionario,
       bonus,
+      isGroupsModalOpen,
+      groupSearchQuery,
+      courseGroups,
+      pendingGroups,
+      answeredGroups,
+      filteredPendingGroups,
+      filteredAnsweredGroups,
+      getFullName,
+      getMembersFromGroup,
+      getGroupMembersForAnswer,
+      getUserGroupName,
+      hasMemberAnswered,
+      openGroupsModal,
+      closeGroupsModal,
+      getGroupInitials,
       arrowBackOutline,
       refreshOutline,
       sparklesOutline,
@@ -795,6 +1253,10 @@ export default {
       paperPlaneOutline,
       gridOutline,
       helpCircleOutline,
+      searchOutline,
+      closeOutline,
+      alertCircleOutline,
+      checkmarkCircleOutline,
     };
   },
 };
@@ -1599,5 +2061,535 @@ export default {
   background-color: #28214b;
   color: #a39bf0;
   border-color: rgba(255, 255, 255, 0.1);
+}
+
+/* ==========================================================================
+   MONITOREO DE GRUPOS E INTEGRANTES (/resultado/:id)
+   ========================================================================== */
+.qz-stat--clickable {
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.qz-stat--clickable:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(245, 158, 11, 0.25);
+}
+
+.qz-stat--warning {
+  border-left: 4px solid #f59e0b;
+}
+
+.qz-stat--warning .qz-stat-value {
+  color: #f59e0b;
+}
+
+/* Integrantes en la tarjeta de respuesta */
+.qz-response-members-box {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.qz-response-members-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--qz-color-text-muted, #7c7499);
+  letter-spacing: 0.5px;
+}
+
+.qz-response-members-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.qz-response-member-tag {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--qz-color-purple-bg, #efeefc);
+  color: var(--qz-color-text-main, #0c092a);
+  border: 1px solid rgba(106, 90, 224, 0.12);
+}
+
+.qz-response-user-group {
+  margin-top: 4px;
+}
+
+.qz-user-group-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(106, 90, 224, 0.1);
+  color: var(--qz-color-purple-primary, #6a5ae0);
+}
+
+/* Modal de Integrantes de Grupos */
+.qz-modal-top-bar {
+  padding: 12px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-bottom: 1px solid var(--qz-color-border, rgba(106, 90, 224, 0.1));
+}
+
+.qz-group-search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.qz-group-search-box .qz-field-icon {
+  position: absolute;
+  left: 12px;
+  font-size: 16px;
+  color: #64748b;
+  pointer-events: none;
+}
+
+.qz-group-search-box .qz-search-input {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px 0 36px;
+  border-radius: 10px;
+  border: 1px solid var(--qz-color-border, #e2e8f0);
+  background: var(--qz-color-card-bg, #ffffff);
+  color: var(--qz-color-text-main, #0c092a);
+  font-size: 13px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.qz-group-search-box .qz-search-input:focus {
+  border-color: var(--qz-color-purple-primary, #6a5ae0);
+}
+
+.qz-modal-summary-row {
+  display: flex;
+  gap: 8px;
+}
+
+.qz-summary-pill {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.qz-summary--total {
+  background: var(--qz-color-purple-bg, #efeefc);
+  color: var(--qz-color-purple-primary, #6a5ae0);
+}
+
+.qz-summary--done {
+  background: rgba(16, 185, 129, 0.12);
+  color: #059669;
+}
+
+.qz-summary--pending {
+  background: rgba(245, 158, 11, 0.12);
+  color: #d97706;
+}
+
+.qz-groups-modal-scroll {
+  padding: 14px 18px;
+  overflow-y: auto;
+  max-height: 55vh;
+}
+
+.qz-modal-group-section {
+  margin-bottom: 20px;
+}
+
+.qz-group-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+  margin-bottom: 10px;
+  border-bottom: 1px dashed var(--qz-color-border, rgba(106, 90, 224, 0.15));
+}
+
+.qz-section-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.qz-header--pending .qz-section-title-wrap {
+  color: #d97706;
+}
+
+.qz-header--done .qz-section-title-wrap {
+  color: #059669;
+}
+
+.qz-section-badge-hint {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--qz-color-text-muted, #7c7499);
+}
+
+.qz-groups-cards-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.qz-group-monitor-card {
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: var(--qz-color-card-bg, #ffffff);
+  border: 1px solid var(--qz-color-border, rgba(106, 90, 224, 0.12));
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+  transition: all 0.2s ease;
+}
+
+.qz-group-monitor-card.is-pending {
+  border-left: 4px solid #f59e0b;
+}
+
+.qz-group-monitor-card.is-done {
+  border-left: 4px solid #10b981;
+}
+
+.qz-group-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.qz-group-card-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.qz-group-avatar-mini {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #fef3c7;
+  color: #b45309;
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.qz-avatar--done {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.qz-group-card-name {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--qz-color-text-main, #0c092a);
+}
+
+.qz-group-members-count {
+  font-size: 11px;
+  color: var(--qz-color-text-muted, #7c7499);
+}
+
+.qz-status-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.qz-status--pending {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.qz-status--done {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.qz-group-card-members {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.qz-card-members-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--qz-color-text-muted, #7c7499);
+}
+
+.qz-member-chips-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.qz-member-chip {
+  font-size: 12px;
+  font-weight: 500;
+  padding: 3px 8px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.qz-chip--pending {
+  background: var(--qz-color-purple-bg, #efeefc);
+  color: var(--qz-color-text-main, #0c092a);
+  border: 1px solid rgba(106, 90, 224, 0.1);
+}
+
+.qz-chip--pending.is-answered {
+  background: #d1fae5;
+  color: #065f46;
+  border-color: rgba(16, 185, 129, 0.3);
+}
+
+.qz-chip--done {
+  background: var(--qz-color-purple-bg, #efeefc);
+  color: var(--qz-color-text-main, #0c092a);
+  border: 1px solid rgba(106, 90, 224, 0.1);
+}
+
+.qz-member-answered-icon {
+  font-size: 13px;
+  color: #10b981;
+}
+
+.qz-empty-members-hint {
+  font-size: 12px;
+  font-style: italic;
+  color: var(--qz-color-text-muted, #7c7499);
+}
+
+/* Modal Modern Styles */
+:global(.qz-modal-modern) {
+  --border-radius: 20px;
+}
+
+.qz-modal-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: #ffffff;
+  border-radius: 20px 20px 0 0;
+}
+
+.qz-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px 12px;
+  border-bottom: 1px solid rgba(106, 90, 224, 0.1);
+}
+
+.qz-modal-tag {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: #6a5ae0;
+  display: block;
+  margin-bottom: 2px;
+}
+
+.qz-modal-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: #0c092a;
+}
+
+.qz-modal-close-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #efeefc;
+  color: #4b4566;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.qz-modal-close-btn:hover {
+  background: #e2e0fb;
+  color: #0c092a;
+}
+
+.qz-modal-footer {
+  padding: 12px 18px;
+  display: flex;
+  border-top: 1px solid rgba(106, 90, 224, 0.1);
+}
+
+.qz-modal-btn {
+  flex: 1;
+  padding: 12px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+}
+
+.qz-btn--cancel {
+  background: #efeefc;
+  color: #4b4566;
+}
+
+/* DARK MODE RULES FOR GROUPS MONITOR */
+:global(:root[data-theme="dark"]) .qz-modal-modern,
+:global([data-theme="dark"]) .qz-modal-modern,
+:global(body.dark) .qz-modal-modern,
+:global(html.dark) .qz-modal-modern,
+:global(.dark) .qz-modal-modern,
+:global(body:not(.light)) .qz-modal-modern {
+  --background: #1c1638;
+}
+
+:global(:root[data-theme="dark"]) .qz-modal-container,
+:global([data-theme="dark"]) .qz-modal-container,
+:global(body.dark) .qz-modal-container,
+:global(html.dark) .qz-modal-container,
+:global(.dark) .qz-modal-container,
+:global(body:not(.light)) .qz-modal-container {
+  background: #1c1638;
+}
+
+:global(:root[data-theme="dark"]) .qz-modal-title,
+:global([data-theme="dark"]) .qz-modal-title,
+:global(body.dark) .qz-modal-title,
+:global(html.dark) .qz-modal-title,
+:global(.dark) .qz-modal-title,
+:global(body:not(.light)) .qz-modal-title {
+  color: #f4f3ff;
+}
+
+:global(:root[data-theme="dark"]) .qz-modal-close-btn,
+:global([data-theme="dark"]) .qz-modal-close-btn,
+:global(body.dark) .qz-modal-close-btn,
+:global(html.dark) .qz-modal-close-btn,
+:global(.dark) .qz-modal-close-btn,
+:global(body:not(.light)) .qz-modal-close-btn {
+  background: #251f47;
+  color: #a49fc4;
+}
+
+:global(:root[data-theme="dark"]) .qz-group-monitor-card,
+:global([data-theme="dark"]) .qz-group-monitor-card,
+:global(body.dark) .qz-group-monitor-card,
+:global(html.dark) .qz-group-monitor-card,
+:global(.dark) .qz-group-monitor-card,
+:global(body:not(.light)) .qz-group-monitor-card {
+  background: #241d42;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+:global(:root[data-theme="dark"]) .qz-group-card-name,
+:global([data-theme="dark"]) .qz-group-card-name,
+:global(body.dark) .qz-group-card-name,
+:global(html.dark) .qz-group-card-name,
+:global(.dark) .qz-group-card-name,
+:global(body:not(.light)) .qz-group-card-name {
+  color: #ffffff;
+}
+
+:global(:root[data-theme="dark"]) .qz-response-member-tag,
+:global([data-theme="dark"]) .qz-response-member-tag,
+:global(body.dark) .qz-response-member-tag,
+:global(html.dark) .qz-response-member-tag,
+:global(.dark) .qz-response-member-tag,
+:global(body:not(.light)) .qz-response-member-tag {
+  background: #2b2254;
+  color: #f7f7fd;
+  border-color: rgba(147, 51, 234, 0.25);
+}
+
+:global(:root[data-theme="dark"]) .qz-group-search-box .qz-search-input,
+:global([data-theme="dark"]) .qz-group-search-box .qz-search-input,
+:global(body.dark) .qz-group-search-box .qz-search-input,
+:global(html.dark) .qz-group-search-box .qz-search-input,
+:global(.dark) .qz-group-search-box .qz-search-input,
+:global(body:not(.light)) .qz-group-search-box .qz-search-input {
+  background: #241d42;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+:global(:root[data-theme="dark"]) .qz-group-search-box .qz-field-icon,
+:global([data-theme="dark"]) .qz-group-search-box .qz-field-icon,
+:global(body.dark) .qz-group-search-box .qz-field-icon,
+:global(html.dark) .qz-group-search-box .qz-field-icon,
+:global(.dark) .qz-group-search-box .qz-field-icon,
+:global(body:not(.light)) .qz-group-search-box .qz-field-icon {
+  color: #b5a9ff;
+}
+
+:global(:root[data-theme="dark"]) .qz-chip--pending,
+:global([data-theme="dark"]) .qz-chip--pending,
+:global(body.dark) .qz-chip--pending,
+:global(html.dark) .qz-chip--pending,
+:global(.dark) .qz-chip--pending,
+:global(body:not(.light)) .qz-chip--pending,
+:global(:root[data-theme="dark"]) .qz-chip--done,
+:global([data-theme="dark"]) .qz-chip--done,
+:global(body.dark) .qz-chip--done,
+:global(html.dark) .qz-chip--done,
+:global(.dark) .qz-chip--done,
+:global(body:not(.light)) .qz-chip--done {
+  background: #2b2254;
+  color: #ffffff;
+  border-color: rgba(147, 51, 234, 0.25);
+}
+
+:global(:root[data-theme="dark"]) .qz-group-avatar-mini,
+:global([data-theme="dark"]) .qz-group-avatar-mini,
+:global(body.dark) .qz-group-avatar-mini,
+:global(html.dark) .qz-group-avatar-mini,
+:global(.dark) .qz-group-avatar-mini,
+:global(body:not(.light)) .qz-group-avatar-mini {
+  background: #3c2a1a;
+  color: #fbbf24;
+}
+
+:global(:root[data-theme="dark"]) .qz-avatar--done,
+:global([data-theme="dark"]) .qz-avatar--done,
+:global(body.dark) .qz-avatar--done,
+:global(html.dark) .qz-avatar--done,
+:global(.dark) .qz-avatar--done,
+:global(body:not(.light)) .qz-avatar--done {
+  background: #14352a;
+  color: #34d399;
 }
 </style>

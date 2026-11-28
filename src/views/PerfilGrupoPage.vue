@@ -276,6 +276,7 @@
               <ion-select
                 v-model="periodoSelected"
                 interface="popover"
+                :interface-options="{ cssClass: 'qz-popover-filter' }"
                 class="qz-period-select"
                 placeholder="Seleccione el período"
               >
@@ -787,20 +788,24 @@
           <div class="qz-modal-body">
             <div v-if="grupos && grupos.length > 0" class="qz-modal-field">
               <label class="qz-modal-label">Equipo de destino</label>
-              <ion-select
-                v-model="grupo"
-                placeholder="Seleccione el nuevo equipo"
-                interface="action-sheet"
-                class="qz-modal-select"
-              >
-                <ion-select-option
-                  v-for="grp in grupos"
-                  :key="grp.id"
-                  :value="grp.id"
+              <div class="qz-select-wrapper">
+                <ion-icon :icon="peopleOutline" class="qz-field-icon"></ion-icon>
+                <ion-select
+                  v-model="grupo"
+                  placeholder="Seleccione el nuevo equipo"
+                  interface="popover"
+                  :interface-options="{ cssClass: 'qz-popover-filter' }"
+                  class="qz-compact-select"
                 >
-                  {{ grp.name }}
-                </ion-select-option>
-              </ion-select>
+                  <ion-select-option
+                    v-for="grp in grupos"
+                    :key="grp.id"
+                    :value="grp.id"
+                  >
+                    {{ grp.name }}
+                  </ion-select-option>
+                </ion-select>
+              </div>
             </div>
             <div v-else class="qz-modal-empty-groups">
               <ion-icon :icon="informationCircleOutline"></ion-icon>
@@ -1463,8 +1468,19 @@ export default {
           `/users/${usuario.value.id}/groups`,
           tokenHeader(),
         );
-        grupoUsuario.value =
-          groupResp.data?.filter((g) => g.active)[0]?.group ?? null;
+        const activeAssignments = (groupResp.data || []).filter(
+          (g) =>
+            g.active &&
+            g.group &&
+            (g.group.active === true ||
+              g.group.active === 1 ||
+              g.group.active === "true") &&
+            g.group.exist !== false &&
+            (!year.value ||
+              Number(g.year) === Number(year.value) ||
+              Number(g.group.year) === Number(year.value)),
+        );
+        grupoUsuario.value = activeAssignments[0]?.group ?? null;
       } catch (err) {
         console.warn("No se pudo cargar grupo del usuario:", err);
         grupoUsuario.value = null;

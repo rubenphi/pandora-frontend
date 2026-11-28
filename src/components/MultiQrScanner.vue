@@ -299,6 +299,7 @@ import {
   idFromPattern,
   GRID_SIZE,
 } from "../utils/matrixPattern";
+import { isCameraAvailable, CAMERA_UNAVAILABLE_MESSAGE } from "@/utils/cameraCapability";
 
 // Low-light boost: when the frame is dark or lit unevenly we run an adaptive threshold pass
 const LOW_LIGHT_OTSU = 180;
@@ -800,6 +801,17 @@ export default {
 
     // ─── Camera ───────────────────────────────────────────────────
     const startCamera = async () => {
+      if (!isCameraAvailable()) {
+        isLoading.value = false;
+        const alert = await alertController.create({
+          header: "Opción no disponible en este equipo",
+          message: CAMERA_UNAVAILABLE_MESSAGE,
+          buttons: ["Entendido"],
+        });
+        await alert.present();
+        emit("scan-cancelled");
+        return;
+      }
       try {
         // If the user picked a specific camera, use its deviceId; otherwise fall
         // back to a rear-facing camera (avoids the ultra-wide default on some phones)
@@ -844,13 +856,14 @@ export default {
           await video.value.play();
         }
       } catch (error) {
+        isLoading.value = false;
         const alert = await alertController.create({
-          header: "Error de Cámara",
-          message: `No se pudo acceder a la cámara: ${error.message}`,
-          buttons: ["OK"],
+          header: "Opción no disponible en este equipo",
+          message: CAMERA_UNAVAILABLE_MESSAGE,
+          buttons: ["Entendido"],
         });
         await alert.present();
-        throw error;
+        emit("scan-cancelled");
       }
     };
 

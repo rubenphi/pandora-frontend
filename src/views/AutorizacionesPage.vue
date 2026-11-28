@@ -164,12 +164,7 @@ import { ref } from "vue";
 import { useRouter } from "vue-router";
 
 import { tokenHeader, currentServerDate, usuarioGet } from "../globalService";
-import {
-  onIonViewWillEnter,
-  IonIcon,
-  IonPage,
-  IonContent,
-} from "@ionic/vue";
+import { onIonViewWillEnter, IonIcon, IonPage, IonContent } from "@ionic/vue";
 
 export default {
   name: "AutorizacionesPage",
@@ -213,7 +208,7 @@ export default {
         } catch (err) {
           console.log(
             "Clipboard API falló, intentando método alternativo:",
-            err
+            err,
           );
         }
       }
@@ -259,7 +254,9 @@ export default {
     const eliminarCodigo = async (codigo) => {
       try {
         const usuario = usuarioGet();
-        const instituteId = Number(codigo.institute?.id || usuario?.institute?.id || 1);
+        const instituteId = Number(
+          codigo.institute?.id || usuario?.institute?.id || 1,
+        );
         await axios.patch(`/invitations/${codigo.id}`, {
           expirationDate: codigo.expirationDate,
           code: codigo.code,
@@ -276,20 +273,36 @@ export default {
     const invalidarCodigo = async (codigo) => {
       try {
         const usuario = usuarioGet();
-        const instituteId = Number(codigo.institute?.id || usuario?.institute?.id || 1);
+        const instituteId = Number(
+          codigo.institute?.id || usuario?.institute?.id || 1,
+        );
+        const willBeValid = !codigo.valid;
+
+        // Si se va a reactivar un código que ya expiró, renovamos su expiración para las próximas 24 horas
+        let expirationDate = codigo.expirationDate;
+        if (willBeValid) {
+          const now = currentServerDate();
+          if (!expirationDate || new Date(expirationDate) <= now) {
+            const nuevaExpiracion = new Date(now);
+            nuevaExpiracion.setDate(now.getDate() + 1);
+            expirationDate = nuevaExpiracion.toISOString();
+          }
+        }
+
         await axios.patch(`/invitations/${codigo.id}`, {
-          expirationDate: codigo.expirationDate,
+          expirationDate: expirationDate,
           code: codigo.code,
           instituteId: instituteId,
           exist: codigo.exist,
-          valid: codigo.valid ? false : true,
+          valid: willBeValid,
         });
         const codigoActualizado = codigos.value.find((c) => c.id === codigo.id);
         if (codigoActualizado) {
-          codigoActualizado.valid = !codigo.valid;
+          codigoActualizado.valid = willBeValid;
+          codigoActualizado.expirationDate = expirationDate;
         }
       } catch (error) {
-        console.error("Error al invalidar el código:", error);
+        console.error("Error al invalidar/reactivar el código:", error);
       }
     };
 

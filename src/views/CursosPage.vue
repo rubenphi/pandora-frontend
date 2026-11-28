@@ -29,17 +29,19 @@
             <div class="qz-hero-filters-row">
               <div class="qz-year-pill-container">
                 <span class="qz-year-label">AÑO LECTIVO:</span>
-                <div class="qz-year-select-wrap">
-                  <ion-icon :icon="calendarOutline"></ion-icon>
-                  <select
+                <div class="qz-select-wrapper">
+                  <ion-icon :icon="calendarOutline" class="qz-field-icon"></ion-icon>
+                  <ion-select
                     v-model="selectedYear"
-                    class="qz-year-select"
-                    @change="getCursoUsuario(selectedYear)"
+                    interface="popover"
+                    :interface-options="{ cssClass: 'qz-popover-filter' }"
+                    class="qz-compact-select"
+                    @ionChange="getCursoUsuario(selectedYear)"
                   >
-                    <option v-for="year in years" :key="year" :value="year">
+                    <ion-select-option v-for="year in years" :key="year" :value="year">
                       {{ year }}
-                    </option>
-                  </select>
+                    </ion-select-option>
+                  </ion-select>
                 </div>
               </div>
 
@@ -48,21 +50,23 @@
                 v-if="periodos && periodos.length > 0"
               >
                 <span class="qz-year-label">PERÍODO:</span>
-                <div class="qz-year-select-wrap">
-                  <ion-icon :icon="timeOutline"></ion-icon>
-                  <select
+                <div class="qz-select-wrapper">
+                  <ion-icon :icon="timeOutline" class="qz-field-icon"></ion-icon>
+                  <ion-select
                     v-model="selectedPeriod"
-                    class="qz-year-select"
-                    @change="onPeriodChange"
+                    interface="popover"
+                    :interface-options="{ cssClass: 'qz-popover-filter' }"
+                    class="qz-compact-select"
+                    @ionChange="onPeriodChange"
                   >
-                    <option
+                    <ion-select-option
                       v-for="periodo in periodos"
                       :key="periodo.id"
                       :value="periodo.id"
                     >
                       {{ periodo.name }}
-                    </option>
-                  </select>
+                    </ion-select-option>
+                  </ion-select>
                 </div>
               </div>
             </div>
@@ -248,6 +252,8 @@ import {
   IonContent,
   IonIcon,
   IonSpinner,
+  IonSelect,
+  IonSelectOption,
 } from "@ionic/vue";
 
 export default {
@@ -256,6 +262,8 @@ export default {
     IonContent,
     IonIcon,
     IonSpinner,
+    IonSelect,
+    IonSelectOption,
   },
   setup() {
     const usuario = ref();

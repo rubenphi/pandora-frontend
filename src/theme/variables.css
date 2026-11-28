@@ -2123,6 +2123,107 @@ ion-popover::part(backdrop) {
 }
 
 /* ==========================================================================
+   QUEEZY GLOBAL SELECT WRAPPER & COMPACT SELECT
+   ========================================================================== */
+.qz-select-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: var(--qz-color-purple-bg, #f4f3fd);
+  border: 1.5px solid var(--qz-color-border, rgba(106, 90, 224, 0.15));
+  border-radius: 14px;
+  height: 44px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0 10px 0 40px;
+  box-sizing: border-box;
+  overflow: hidden;
+  transition: all 0.2s ease;
+}
+
+.qz-select-wrapper .qz-field-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  color: var(--qz-color-purple-primary, #6a5ae0);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.qz-compact-select {
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  --padding-start: 0;
+  --padding-end: 0;
+  --padding-top: 0;
+  --padding-bottom: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--qz-color-text-main, #0c092a);
+}
+
+.qz-compact-select::part(container),
+.qz-compact-select::part(text),
+.qz-compact-select::part(icon) {
+  display: flex;
+  align-items: center;
+}
+
+body.dark .qz-select-wrapper,
+html.dark .qz-select-wrapper,
+.dark .qz-select-wrapper {
+  background: #241d42 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+body.dark .qz-select-wrapper .qz-field-icon,
+html.dark .qz-select-wrapper .qz-field-icon,
+.dark .qz-select-wrapper .qz-field-icon {
+  color: #b5a9ff !important;
+}
+
+body.dark .qz-compact-select,
+html.dark .qz-compact-select,
+.dark .qz-compact-select,
+body.dark .qz-compact-select::part(text),
+html.dark .qz-compact-select::part(text),
+.dark .qz-compact-select::part(text) {
+  color: #ffffff !important;
+}
+
+body.dark .qz-compact-select::part(icon),
+html.dark .qz-compact-select::part(icon),
+.dark .qz-compact-select::part(icon) {
+  color: #b5a9ff !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  body:not(.light) .qz-select-wrapper {
+    background: #241d42 !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+  }
+  body:not(.light) .qz-select-wrapper .qz-field-icon {
+    color: #b5a9ff !important;
+  }
+  body:not(.light) .qz-compact-select,
+  body:not(.light) .qz-compact-select::part(text) {
+    color: #ffffff !important;
+  }
+  body:not(.light) .qz-compact-select::part(icon) {
+    color: #b5a9ff !important;
+  }
+}
+
+/* ==========================================================================
    QUEEZY GLOBAL SELECT POPOVER & ALERT STYLING
    ========================================================================== */
 ion-popover .popover-content {

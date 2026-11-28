@@ -2,7 +2,7 @@
   <div class="qz-select-wrapper" :class="{ 'qz-select-wrapper--disabled': disabled }">
     <label v-if="label" class="qz-select-label">{{ label }}</label>
     <div class="qz-select-field">
-      <ion-icon v-if="icon" :icon="icon" class="qz-select-icon"></ion-icon>
+      <ion-icon v-if="icon" :icon="icon" class="qz-field-icon qz-select-icon"></ion-icon>
       <ion-select
         :model-value="modelValue"
         :placeholder="placeholder"
@@ -10,7 +10,7 @@
         :multiple="multiple"
         :interface="interfaceType"
         :interface-options="effectiveInterfaceOptions"
-        class="qz-custom-select"
+        class="qz-compact-select qz-custom-select"
         @ionChange="handleChange"
       >
         <slot>

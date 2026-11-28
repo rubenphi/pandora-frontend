@@ -18,7 +18,7 @@
             <!-- Píldora Central de Modo -->
             <div class="qz-hero-status-pill">
               <ion-icon :icon="cameraOutline"></ion-icon>
-              <span>Lector Óptico OMR</span>
+              <span>{{ canUseCamera ? 'Lector Óptico OMR' : 'Calificador OMR (Manual)' }}</span>
             </div>
 
             <!-- Acciones Rápidas Superior -->
@@ -125,6 +125,7 @@
                 <button
                   type="button"
                   class="qz-action-big-btn qz-btn--scan"
+                  :class="{ 'qz-btn--camera-disabled': !canUseCamera }"
                   :disabled="isSubmitting"
                   @click="startScan"
                 >
@@ -132,9 +133,9 @@
                     <ion-icon :icon="cameraOutline"></ion-icon>
                   </div>
                   <div class="qz-btn-text-wrap">
-                    <span class="qz-btn-main-text">Escanear con Cámara</span>
+                    <span class="qz-btn-main-text">{{ canUseCamera ? 'Escanear con Cámara' : 'Escanear (Dispositivo principal o app)' }}</span>
                     <span class="qz-btn-sub-text">
-                      {{ numberOfSections > 1 ? `Sección ${currentSection} (Preg. ${(currentSection - 1) * 20 + 1} a ${Math.min(currentSection * 20, cuestionario.questions.length)})` : 'Hoja completa de respuestas' }}
+                      {{ canUseCamera ? (numberOfSections > 1 ? `Sección ${currentSection} (Preg. ${(currentSection - 1) * 20 + 1} a ${Math.min(currentSection * 20, cuestionario.questions.length)})` : 'Hoja completa de respuestas') : 'Disponible en el dispositivo principal o en la app móvil' }}
                     </span>
                   </div>
                 </button>
@@ -487,6 +488,7 @@ import {
 } from "ionicons/icons";
 import axios from "axios";
 import { getEffectiveOptions, QUIZ_MODES } from "../utils/quizModeAdapter";
+import { isCameraAvailable, CAMERA_UNAVAILABLE_MESSAGE } from "@/utils/cameraCapability";
 
 export default {
   name: "OmrRead",
@@ -502,6 +504,7 @@ export default {
     const router = useRouter();
     const quizId = route.params.id;
     const cuestionario = ref({ questions: [] });
+    const canUseCamera = ref(isCameraAvailable());
     const isScanning = ref(false);
     const scannerComponent = ref(null);
     const backUrl = ref("/inicio");
@@ -717,6 +720,15 @@ export default {
     };
 
     const startScan = async () => {
+      if (!canUseCamera.value) {
+        const alert = await alertController.create({
+          header: "Opción no disponible en este equipo",
+          message: `${CAMERA_UNAVAILABLE_MESSAGE} Puedes ingresar o editar las respuestas manualmente desde la tabla inferior.`,
+          buttons: ["Entendido"],
+        });
+        await alert.present();
+        return;
+      }
       const sectionIndex = currentSection.value - 1;
       const start = sectionIndex * 20;
       const end = currentSection.value * 20;
@@ -1179,6 +1191,7 @@ export default {
     });
 
     return {
+      canUseCamera,
       isScanning,
       student,
       cuestionario,
@@ -1663,6 +1676,16 @@ export default {
 
 .qz-btn--scan:active:not(:disabled) {
   transform: translateY(0);
+}
+
+.qz-btn--scan.qz-btn--camera-disabled {
+  background: linear-gradient(135deg, #7c76a3 0%, #908aa8 100%);
+  opacity: 0.85;
+}
+
+.qz-btn--scan.qz-btn--camera-disabled:hover:not(:disabled) {
+  transform: none;
+  box-shadow: 0 4px 14px rgba(124, 118, 163, 0.2);
 }
 
 /* Estilo Guardar */

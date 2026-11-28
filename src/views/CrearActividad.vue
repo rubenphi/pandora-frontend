@@ -47,6 +47,32 @@
           </ion-select>
         </ion-item>
 
+        <ion-item>
+          <ion-label position="stacked">Modalidad de Entrega</ion-label>
+          <ion-select
+            v-model="activityForm.activityType"
+            placeholder="Seleccione modalidad"
+            ok-text="Aceptar"
+            cancel-text="Cancelar"
+          >
+            <ion-select-option value="individual"
+              >Individual (Cada estudiante entrega de forma personal)</ion-select-option
+            >
+            <ion-select-option value="group"
+              >Grupal (Cualquier integrante del equipo entrega por el grupo)</ion-select-option
+            >
+          </ion-select>
+        </ion-item>
+
+        <ion-item v-if="activityId">
+          <ion-label>Cerrar recepción de entregas</ion-label>
+          <ion-toggle
+            v-model="activityForm.isClosed"
+            slot="end"
+            color="danger"
+          ></ion-toggle>
+        </ion-item>
+
         <ion-item lines="none">
           <ion-label position="stacked">Instrucciones (Opcional)</ion-label>
         </ion-item>
@@ -85,6 +111,7 @@ import {
   IonIcon,
   IonSelect,
   IonSelectOption,
+  IonToggle,
   alertController,
 } from "@ionic/vue";
 import { tokenHeader, usuarioGet } from "../globalService";
@@ -107,6 +134,7 @@ export default {
     IonIcon,
     IonSelect,
     IonSelectOption,
+    IonToggle,
     TiptapEditor,
   },
   setup() {
@@ -120,6 +148,8 @@ export default {
       title: "",
       instructions: "",
       classifications: ["execution"],
+      activityType: "individual",
+      isClosed: false,
       lessonId: lessonId,
       instituteId: null,
     });
@@ -153,6 +183,8 @@ export default {
           activityForm.value.classifications = activityResponse.data.classifications?.length
             ? activityResponse.data.classifications
             : ["execution"];
+          activityForm.value.activityType = activityResponse.data.activityType || "individual";
+          activityForm.value.isClosed = !!activityResponse.data.isClosed;
           activityForm.value.lessonId = activityResponse.data.lesson.id;
           activityForm.value.instituteId = activityResponse.data.institute.id;
         }

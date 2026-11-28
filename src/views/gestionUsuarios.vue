@@ -43,17 +43,19 @@
             <!-- Selector de Año Lectivo Centralizado -->
             <div class="qz-year-pill-container">
               <span class="qz-year-label">AÑO LECTIVO:</span>
-              <div class="qz-year-select-wrap">
-                <ion-icon :icon="calendarOutline"></ion-icon>
-                <select
+              <div class="qz-select-wrapper">
+                <ion-icon :icon="calendarOutline" class="qz-field-icon"></ion-icon>
+                <ion-select
                   v-model="selectedYear"
-                  class="qz-year-select"
-                  @change="onYearChange"
+                  interface="popover"
+                  :interface-options="{ cssClass: 'qz-popover-filter' }"
+                  class="qz-compact-select"
+                  @ionChange="onYearChange"
                 >
-                  <option v-for="year in years" :key="year" :value="year">
+                  <ion-select-option v-for="year in years" :key="year" :value="year">
                     {{ year }}
-                  </option>
-                </select>
+                  </ion-select-option>
+                </ion-select>
               </div>
             </div>
           </div>
@@ -465,93 +467,103 @@
               <!-- Año de Asignación -->
               <div class="qz-field-group">
                 <label class="qz-field-label">Año Lectivo</label>
-                <div class="qz-native-select-wrapper">
+                <div class="qz-select-wrapper">
                   <ion-icon
                     :icon="calendarOutline"
                     class="qz-field-icon"
                   ></ion-icon>
-                  <select
+                  <ion-select
                     v-model="selectedYearForAssignment"
-                    class="qz-native-select"
+                    interface="popover"
+                    :interface-options="{ cssClass: 'qz-popover-filter' }"
+                    class="qz-compact-select"
                   >
-                    <option v-for="y in years" :key="y" :value="y">
+                    <ion-select-option v-for="y in years" :key="y" :value="y">
                       {{ y }}
-                    </option>
-                  </select>
+                    </ion-select-option>
+                  </ion-select>
                 </div>
               </div>
 
               <!-- Curso Destino -->
               <div class="qz-field-group">
                 <label class="qz-field-label">Curso Destino</label>
-                <div class="qz-native-select-wrapper">
+                <div class="qz-select-wrapper">
                   <ion-icon
                     :icon="schoolOutline"
                     class="qz-field-icon"
                   ></ion-icon>
-                  <select
+                  <ion-select
                     v-model="selectedCourseId"
-                    class="qz-native-select"
-                    @change="getGruposCurso"
+                    interface="popover"
+                    :interface-options="{ cssClass: 'qz-popover-filter' }"
+                    placeholder="Seleccione un curso..."
+                    class="qz-compact-select"
+                    @ionChange="getGruposCurso"
                   >
-                    <option :value="null" disabled>
-                      Seleccione un curso...
-                    </option>
-                    <option
+                    <ion-select-option
                       v-for="curso in availableCourses"
                       :key="curso.id"
                       :value="curso.id"
                     >
                       {{ curso.name }}
-                    </option>
-                  </select>
+                    </ion-select-option>
+                  </ion-select>
                 </div>
               </div>
 
               <!-- Rol en el Curso -->
               <div class="qz-field-group">
                 <label class="qz-field-label">Rol Asignado</label>
-                <div class="qz-native-select-wrapper">
+                <div class="qz-select-wrapper">
                   <ion-icon
                     :icon="peopleOutline"
                     class="qz-field-icon"
                   ></ion-icon>
-                  <select v-model="rolSelected" class="qz-native-select">
-                    <option
+                  <ion-select
+                    v-model="rolSelected"
+                    interface="popover"
+                    :interface-options="{ cssClass: 'qz-popover-filter' }"
+                    class="qz-compact-select"
+                  >
+                    <ion-select-option
                       v-for="rol in availableRoles"
                       :key="rol.rol"
                       :value="rol.rol"
                     >
                       {{ rol.titulo }}
-                    </option>
-                  </select>
+                    </ion-select-option>
+                  </ion-select>
                 </div>
               </div>
 
               <!-- Grupo Destino (Si es estudiante) -->
               <div class="qz-field-group" v-if="rolSelected === 'student'">
                 <label class="qz-field-label">Grupo (Opcional)</label>
-                <div class="qz-native-select-wrapper">
+                <div class="qz-select-wrapper">
                   <ion-icon
                     :icon="layersOutline"
                     class="qz-field-icon"
                   ></ion-icon>
-                  <select
+                  <ion-select
                     v-model="selectedGroupId"
-                    class="qz-native-select"
+                    interface="popover"
+                    :interface-options="{ cssClass: 'qz-popover-filter' }"
+                    placeholder="Sin grupo asignado"
+                    class="qz-compact-select"
                     :disabled="
                       !selectedCourseId || gruposCursoDestino.length === 0
                     "
                   >
-                    <option :value="null">Sin grupo asignado</option>
-                    <option
+                    <ion-select-option :value="null">Sin grupo asignado</ion-select-option>
+                    <ion-select-option
                       v-for="grupo in gruposCursoDestino"
                       :key="grupo.id"
                       :value="grupo.id"
                     >
                       Grupo {{ grupo.name }}
-                    </option>
-                  </select>
+                    </ion-select-option>
+                  </ion-select>
                 </div>
               </div>
 
@@ -788,6 +800,8 @@ import {
   IonModal,
   IonIcon,
   IonSpinner,
+  IonSelect,
+  IonSelectOption,
   alertController,
   loadingController,
   onIonViewWillEnter,
@@ -823,6 +837,8 @@ export default {
     IonModal,
     IonIcon,
     IonSpinner,
+    IonSelect,
+    IonSelectOption,
     UserImportWizardModal,
     QzSelect,
   },

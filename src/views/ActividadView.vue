@@ -42,10 +42,26 @@
 
           <!-- Títulos del Hero -->
           <div class="qz-hero-titles">
-            <span class="qz-hero-tag">
-              ACTIVIDAD EVALUATIVA
-              <template v-if="courseAndArea"> · {{ courseAndArea }}</template>
-            </span>
+            <div class="qz-hero-meta-row">
+              <span class="qz-hero-tag">
+                ACTIVIDAD EVALUATIVA
+                <template v-if="courseAndArea"> · {{ courseAndArea }}</template>
+              </span>
+              <span
+                class="qz-status-pill"
+                :class="actividad.activityType === 'group' ? 'qz-pill--group' : 'qz-pill--individual'"
+              >
+                <ion-icon :icon="actividad.activityType === 'group' ? peopleOutline : personOutline"></ion-icon>
+                <span>{{ actividad.activityType === 'group' ? 'Grupal' : 'Individual' }}</span>
+              </span>
+              <span
+                class="qz-status-pill"
+                :class="actividad.isClosed ? 'qz-pill--closed' : 'qz-pill--open'"
+              >
+                <ion-icon :icon="actividad.isClosed ? lockClosedOutline : lockOpenOutline"></ion-icon>
+                <span>{{ actividad.isClosed ? 'Cerrada' : 'Abierta' }}</span>
+              </span>
+            </div>
             <h1 class="qz-hero-title">
               {{ actividad.title || "Detalle de Actividad" }}
             </h1>
@@ -105,6 +121,18 @@
                   >
                     <ion-icon :icon="addOutline"></ion-icon>
                     <span>Añadir Criterio</span>
+                  </button>
+
+                  <!-- Botón Cierre / Apertura Manual (Docente) -->
+                  <button
+                    type="button"
+                    class="qz-action-pill-btn"
+                    :class="actividad.isClosed ? 'qz-btn--success' : 'qz-btn--coral'"
+                    :title="actividad.isClosed ? 'Reabrir entregas para estudiantes' : 'Cerrar entregas para estudiantes'"
+                    @click="toggleActivityClosure"
+                  >
+                    <ion-icon :icon="actividad.isClosed ? lockOpenOutline : lockClosedOutline"></ion-icon>
+                    <span>{{ actividad.isClosed ? 'Abrir Actividad' : 'Cerrar Actividad' }}</span>
                   </button>
                 </div>
 
@@ -171,6 +199,100 @@
                     <ion-icon :icon="alertCircleOutline"></ion-icon>
                     <span>No hay instrucciones específicas registradas.</span>
                   </div>
+                </div>
+              </div>
+
+              <!-- TARJETA: ENTREGA DE EVIDENCIA DIGITAL (ESTUDIANTES) -->
+              <div v-if="!admin && usuario?.id" class="qz-form-card qz-evidence-card">
+                <div class="qz-card-header">
+                  <div class="qz-field-icon qz-icon--purple">
+                    <ion-icon :icon="documentAttachOutline"></ion-icon>
+                  </div>
+                  <div class="qz-card-header-texts">
+                    <div class="qz-header-title-row">
+                      <h2 class="qz-field-label">Mi Entrega / Evidencias</h2>
+                      <span
+                        class="qz-delivery-type-badge"
+                        :class="actividad.activityType === 'group' ? 'qz-badge--group' : 'qz-badge--individual'"
+                      >
+                        {{ actividad.activityType === 'group' ? 'Entrega en Equipo' : 'Entrega Individual' }}
+                      </span>
+                      <span
+                        v-if="actividad.activityType === 'group' && (!grupoUsuario || grupoUsuarioMiembrosNombres.length <= 1)"
+                        class="qz-delivery-type-badge qz-badge--solo"
+                        title="No tienes equipo asignado en este curso. Tu entrega se registrará como trabajo individual."
+                      >
+                        <ion-icon :icon="personOutline"></ion-icon>
+                        Trabajo Individual
+                      </span>
+                    </div>
+                    <p class="qz-field-desc">
+                      {{
+                        actividad.activityType === 'group'
+                          ? (grupoUsuario && grupoUsuarioMiembrosNombres.length > 1
+                              ? `Cualquier integrante del equipo '${grupoUsuario.name}' puede subir la evidencia compartida.`
+                              : 'Actividad grupal. Actualmente no tienes compañeros de equipo asignados, por lo que tu entrega se registrará como trabajo individual.')
+                          : 'Adjunta tus fotos o documentos (PDF, Word, Excel, PowerPoint).'
+                      }}
+                    </p>
+                  </div>
+                </div>
+
+                <!-- Lista de integrantes si es grupal -->
+                <div
+                  v-if="actividad.activityType === 'group' && grupoUsuarioMiembrosNombres.length > 0"
+                  class="qz-team-members-box"
+                >
+                  <div class="qz-team-members-head">
+                    <ion-icon :icon="peopleOutline"></ion-icon>
+                    <strong>Integrantes de tu equipo ({{ grupoUsuarioMiembrosNombres.length }}):</strong>
+                  </div>
+                  <div class="qz-team-chips-wrap">
+                    <span
+                      v-for="(name, idx) in grupoUsuarioMiembrosNombres"
+                      :key="idx"
+                      class="qz-team-student-chip"
+                    >
+                      {{ name }}
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Banner si está cerrada -->
+                <div v-if="actividad.isClosed" class="qz-status-box qz-status-box--closed">
+                  <ion-icon :icon="lockClosedOutline"></ion-icon>
+                  <div>
+                    <strong>Recepción de entregas cerrada</strong>
+                    <p>El docente ha cerrado manualmente esta actividad. No se permiten nuevas entregas ni modificaciones.</p>
+                  </div>
+                </div>
+
+                <!-- Banner si ya tiene nota -->
+                <div v-else-if="estudianteNota !== null" class="qz-status-box qz-status-box--graded">
+                  <ion-icon :icon="ribbonOutline"></ion-icon>
+                  <div>
+                    <strong>Actividad Calificada (Nota: {{ Number(estudianteNota).toFixed(2) }})</strong>
+                    <p>Si el profesor te dio oportunidad de hacer correcciones, haz clic en 'Adjuntar corrección' para ingresar el código de autorización.</p>
+                  </div>
+                </div>
+
+                <!-- Componente EvidenceUploader -->
+                <div class="qz-evidence-uploader-wrapper">
+                  <evidence-uploader
+                    :student-id="usuario.id"
+                    :student="usuario"
+                    :activity-id="actividad.id"
+                    :activity="actividad"
+                    :institute-id="usuario?.institute?.id"
+                    :default-group="grupoUsuario"
+                    :has-grade="estudianteNota !== null"
+                    :is-closed="!!actividad.isClosed"
+                    :activity-type="actividad.activityType || 'individual'"
+                    :shared-student-names="grupoUsuarioMiembrosNombres"
+                    @evidence-changed="reloadDeliveryStatus"
+                    @evidence-bulk-changed="reloadDeliveryStatus"
+                    @evidence-bulk-delete="reloadDeliveryStatus"
+                  />
                 </div>
               </div>
 
@@ -287,14 +409,21 @@ import {
   ribbonOutline,
   sparklesOutline,
   alertCircleOutline,
+  lockClosedOutline,
+  lockOpenOutline,
+  documentAttachOutline,
+  peopleOutline,
+  personOutline,
 } from "ionicons/icons";
 import {
   IonPage,
   IonContent,
   IonIcon,
   IonSpinner,
+  alertController,
   onIonViewWillEnter,
 } from "@ionic/vue";
+import EvidenceUploader from "../components/EvidenceUploader.vue";
 
 export default {
   name: "ActividadView",
@@ -303,6 +432,7 @@ export default {
     IonContent,
     IonIcon,
     IonSpinner,
+    EvidenceUploader,
   },
   setup() {
     const mroute = useRoute();
@@ -313,6 +443,7 @@ export default {
     const tienePermiso = ref(false);
     const usuario = ref(null);
     const isLoading = ref(true);
+    const deliveryStatus = ref(null);
 
     const { id } = mroute.params; // activityId
 
@@ -408,6 +539,7 @@ export default {
         await fetchActivityDetails();
         await fetchCriteria();
         await fetchStudentPermissions();
+        await fetchDeliveryStatus();
       } catch (e) {
         console.error("Error loading activity page data:", e);
       } finally {
@@ -476,6 +608,95 @@ export default {
       router.push(`/actividad/${actividad.value.id}/evaluar-pares`);
     };
 
+    const estudianteNota = computed(() => {
+      return deliveryStatus.value?.grade ?? null;
+    });
+
+    const grupoUsuarioMiembrosNombres = computed(() => {
+      if (grupoUsuario.value?.usersToGroup) {
+        return grupoUsuario.value.usersToGroup
+          .filter((utg) => utg.active && utg.user)
+          .map((utg) => `${utg.user.lastName || ""} ${utg.user.name || ""}`.trim());
+      }
+      if (deliveryStatus.value?.groupMembers) {
+        return deliveryStatus.value.groupMembers.map(
+          (m) => `${m.lastName || ""} ${m.name || ""}`.trim()
+        );
+      }
+      return [];
+    });
+
+    const fetchDeliveryStatus = async () => {
+      if (!id) return;
+      try {
+        const response = await axios.get(
+          `/activity-evidences/status/${id}`,
+          tokenHeader()
+        );
+        deliveryStatus.value = response.data;
+        if (response.data.isClosed !== undefined) {
+          actividad.value.isClosed = response.data.isClosed;
+        }
+        if (response.data.activityType) {
+          actividad.value.activityType = response.data.activityType;
+        }
+      } catch (err) {
+        // status check
+      }
+    };
+
+    const toggleActivityClosure = async () => {
+      if (!actividad.value?.id) return;
+      const willClose = !actividad.value.isClosed;
+      const alert = await alertController.create({
+        header: willClose ? "Cerrar Actividad" : "Abrir Actividad",
+        message: willClose
+          ? "¿Deseas cerrar manualmente la recepción de evidencias? Los estudiantes no podrán subir ni modificar entregas."
+          : "¿Deseas reabrir la actividad? Los estudiantes podrán volver a enviar evidencias.",
+        buttons: [
+          { text: "Cancelar", role: "cancel" },
+          {
+            text: willClose ? "Sí, cerrar" : "Sí, abrir",
+            role: willClose ? "destructive" : undefined,
+            handler: async () => {
+              try {
+                await axios.patch(
+                  `/activities/${actividad.value.id}`,
+                  { isClosed: willClose },
+                  tokenHeader()
+                );
+                actividad.value.isClosed = willClose;
+                if (deliveryStatus.value) {
+                  deliveryStatus.value.isClosed = willClose;
+                }
+                const toast = await alertController.create({
+                  header: "Estado Actualizado",
+                  message: willClose
+                    ? "La actividad ha sido cerrada para entregas de estudiantes."
+                    : "La actividad ahora está abierta para entregas.",
+                  buttons: ["OK"],
+                });
+                await toast.present();
+              } catch (error) {
+                console.error("Error toggling activity closure:", error);
+                const errAlert = await alertController.create({
+                  header: "Error",
+                  message: "No se pudo actualizar el estado de la actividad.",
+                  buttons: ["OK"],
+                });
+                await errAlert.present();
+              }
+            },
+          },
+        ],
+      });
+      await alert.present();
+    };
+
+    const reloadDeliveryStatus = async () => {
+      await fetchDeliveryStatus();
+    };
+
     const goToVerRevision = () => {
       router.push(`/ver/revision/${actividad.value.id}`);
     };
@@ -488,6 +709,13 @@ export default {
       courseAndArea,
       tienePermiso,
       isLoading,
+      usuario,
+      grupoUsuario,
+      deliveryStatus,
+      estudianteNota,
+      grupoUsuarioMiembrosNombres,
+      toggleActivityClosure,
+      reloadDeliveryStatus,
       goBack,
       reloadActivity,
       goToEditActivity,
@@ -509,6 +737,11 @@ export default {
       ribbonOutline,
       sparklesOutline,
       alertCircleOutline,
+      lockClosedOutline,
+      lockOpenOutline,
+      documentAttachOutline,
+      peopleOutline,
+      personOutline,
     };
   },
 };
@@ -738,6 +971,161 @@ export default {
 
 .qz-action-pill-btn:active {
   transform: scale(0.96);
+}
+
+.qz-btn--success {
+  background: #2e7d32;
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(46, 125, 50, 0.35);
+}
+
+.qz-hero-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.qz-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: var(--qz-radius-full, 9999px);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  line-height: 1;
+}
+
+.qz-pill--group {
+  background: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+}
+
+.qz-pill--individual {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+.qz-pill--open {
+  background: rgba(76, 175, 80, 0.3);
+  color: #e8f5e9;
+  border: 1px solid rgba(76, 175, 80, 0.4);
+}
+
+.qz-pill--closed {
+  background: rgba(244, 67, 54, 0.35);
+  color: #ffebee;
+  border: 1px solid rgba(244, 67, 54, 0.5);
+}
+
+/* TARJETA DE EVIDENCIA */
+.qz-evidence-card {
+  border: 1.5px solid rgba(106, 90, 224, 0.2);
+}
+
+.qz-delivery-type-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: var(--qz-radius-full, 9999px);
+  display: inline-flex;
+  align-items: center;
+}
+
+.qz-badge--group {
+  background: #ede7f6;
+  color: #5e35b1;
+}
+
+.qz-badge--individual {
+  background: var(--qz-color-purple-bg, #efeefc);
+  color: var(--ion-color-primary, #6a5ae0);
+}
+
+.qz-badge--solo {
+  background: #fff8e1;
+  color: #d97706;
+  border: 1px dashed rgba(217, 119, 6, 0.4);
+  gap: 4px;
+}
+
+.qz-team-members-box {
+  background: #f7f6fd;
+  border: 1px solid rgba(106, 90, 224, 0.15);
+  border-radius: var(--qz-radius-md, 14px);
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+
+.qz-team-members-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: #4a3cb5;
+  margin-bottom: 8px;
+}
+
+.qz-team-chips-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.qz-team-student-chip {
+  background: #ffffff;
+  color: #2e285c;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: var(--qz-radius-full, 9999px);
+  border: 1px solid rgba(106, 90, 224, 0.2);
+}
+
+.qz-status-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--qz-radius-md, 14px);
+  margin-bottom: 14px;
+  font-size: 12.5px;
+}
+
+.qz-status-box ion-icon {
+  font-size: 22px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.qz-status-box strong {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 2px;
+}
+
+.qz-status-box p {
+  margin: 0;
+  opacity: 0.9;
+}
+
+.qz-status-box--closed {
+  background: #ffebee;
+  color: #c62828;
+  border: 1px solid rgba(229, 57, 53, 0.3);
+}
+
+.qz-status-box--graded {
+  background: #fff8e1;
+  color: #e65100;
+  border: 1px solid rgba(255, 179, 0, 0.35);
+}
+
+.qz-evidence-uploader-wrapper {
+  padding-top: 4px;
 }
 
 /* BANNER DESTACADO DE COEVALUACIÓN */

@@ -68,19 +68,32 @@
 
             <!-- BOTÓN PRINCIPAL PARA INICIAR ESCANEO (SI NO HAY RESULTADO PENDIENTE) -->
             <div class="qz-card qz-scan-cta-card" v-if="!currentResult">
-              <qz-button
-                block
-                size="lg"
-                variant="primary"
-                @click="startScan"
-                :disabled="!template"
-              >
-                <ion-icon :icon="cameraOutline"></ion-icon>
-                <span>{{ template ? "Escanear Hoja" : "Cargando plantilla..." }}</span>
-              </qz-button>
-              <p class="qz-scan-hint">
-                Alinee los 4 marcadores de las esquinas dentro de la pantalla para capturar automáticamente.
-              </p>
+              <div v-if="!canUseCamera" class="qz-unsupported-camera-box">
+                <div class="qz-unsupported-icon-wrap">
+                  <ion-icon :icon="cameraOutline"></ion-icon>
+                </div>
+                <h4>Módulo de Escaneo Óptico</h4>
+                <p>Esta opción solo está disponible desde el dispositivo principal o desde la app móvil.</p>
+                <qz-button variant="ghost" size="sm" @click="goBack">
+                  <ion-icon :icon="arrowBackOutline"></ion-icon>
+                  <span>Volver a Sesiones</span>
+                </qz-button>
+              </div>
+              <template v-else>
+                <qz-button
+                  block
+                  size="lg"
+                  variant="primary"
+                  @click="startScan"
+                  :disabled="!template"
+                >
+                  <ion-icon :icon="cameraOutline"></ion-icon>
+                  <span>{{ template ? "Escanear Hoja" : "Cargando plantilla..." }}</span>
+                </qz-button>
+                <p class="qz-scan-hint">
+                  Alinee los 4 marcadores de las esquinas dentro de la pantalla para capturar automáticamente.
+                </p>
+              </template>
             </div>
 
             <!-- TARJETA DE REVISIÓN DEL RESULTADO CAPTURADO -->
@@ -119,6 +132,7 @@
                 </qz-button>
 
                 <qz-button
+                  v-if="canUseCamera"
                   block
                   size="md"
                   variant="ghost"
@@ -310,6 +324,7 @@ import {
 } from "ionicons/icons";
 import OmrScanner from "@/components/OmrScanner.vue";
 import { normalizeSurveyTemplate } from "@/components/functions/omr/templateLoader.js";
+import { isCameraAvailable, CAMERA_UNAVAILABLE_MESSAGE } from "@/utils/cameraCapability";
 
 export default {
   name: "OmrGenericSurveyReader",
@@ -330,6 +345,7 @@ export default {
     );
     const session = ref(null);
     const template = ref(null);
+    const canUseCamera = ref(isCameraAvailable());
     const responses = ref([]);
     const isScanning = ref(false);
     const scannerComponent = ref(null);
@@ -399,6 +415,15 @@ export default {
     };
 
     const startScan = async () => {
+      if (!canUseCamera.value) {
+        const alert = await alertController.create({
+          header: "Opción no disponible en este equipo",
+          message: CAMERA_UNAVAILABLE_MESSAGE,
+          buttons: ["Entendido"],
+        });
+        await alert.present();
+        return;
+      }
       if (!template.value) return;
       currentResult.value = null;
       isScanning.value = true;
@@ -637,6 +662,7 @@ export default {
       session,
       template,
       parsedTemplate,
+      canUseCamera,
       responses,
       isScanning,
       scannerComponent,
@@ -905,6 +931,39 @@ export default {
   font-size: 12px;
   color: var(--qz-color-text-muted, #858494);
   margin: 10px 0 0 0;
+  line-height: 1.4;
+}
+
+.qz-unsupported-camera-box {
+  padding: 16px 8px;
+  text-align: center;
+}
+
+.qz-unsupported-icon-wrap {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: var(--qz-color-purple-light, #efeefc);
+  color: var(--qz-color-purple-primary, #6a5ae0);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  margin: 0 auto 12px;
+}
+
+.qz-unsupported-camera-box h4 {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--qz-color-text-main, #0c092a);
+  margin: 0 0 6px;
+}
+
+.qz-unsupported-camera-box p {
+  font-size: 13px;
+  color: var(--qz-color-text-muted, #858494);
+  margin: 0 auto 16px;
+  max-width: 380px;
   line-height: 1.4;
 }
 

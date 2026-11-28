@@ -990,17 +990,19 @@
           <div class="qz-academic-bar-row">
             <div class="qz-academic-year-wrap">
               <label class="qz-academic-year-label">Año Lectivo:</label>
-              <div class="qz-select-pill">
-                <ion-icon :icon="calendarOutline"></ion-icon>
-                <select
+              <div class="qz-select-wrapper">
+                <ion-icon :icon="calendarOutline" class="qz-field-icon"></ion-icon>
+                <ion-select
                   v-model="academicYear"
-                  class="qz-year-native-select"
-                  @change="onAcademicYearChange"
+                  interface="popover"
+                  :interface-options="{ cssClass: 'qz-popover-filter' }"
+                  class="qz-compact-select"
+                  @ionChange="onAcademicYearChange"
                 >
-                  <option v-for="y in academicYears" :key="y" :value="y">
+                  <ion-select-option v-for="y in academicYears" :key="y" :value="y">
                     {{ y }}
-                  </option>
-                </select>
+                  </ion-select-option>
+                </ion-select>
               </div>
             </div>
 
@@ -1134,6 +1136,8 @@ import {
   IonModal,
   IonToggle,
   IonSpinner,
+  IonSelect,
+  IonSelectOption,
   alertController,
 } from "@ionic/vue";
 import {

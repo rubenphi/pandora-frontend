@@ -104,54 +104,66 @@
                   class="qz-session-card"
                   @click="goToScanner(s)"
                 >
-                  <div class="qz-session-icon-wrap">
-                    <ion-icon :icon="documentTextOutline"></ion-icon>
-                  </div>
-                  <div class="qz-session-details">
-                    <h4 class="qz-session-name">{{ s.label }}</h4>
-                    <div class="qz-session-meta">
-                      <span class="qz-meta-tag">{{ s.year }}</span>
-                      <span class="qz-meta-dot">&bull;</span>
-                      <span class="qz-meta-date">{{
-                        s.sessionDate
-                          ? formatDate(s.sessionDate)
-                          : formatDate(s.createdAt)
-                      }}</span>
+                  <div class="qz-session-card-header">
+                    <div class="qz-session-icon-wrap">
+                      <ion-icon :icon="documentTextOutline"></ion-icon>
+                    </div>
+                    <div class="qz-session-details">
+                      <div class="qz-session-title-row">
+                        <h4 class="qz-session-name" :title="s.label">{{ s.label }}</h4>
+                        <qz-button
+                          size="sm"
+                          circle
+                          variant="translucent"
+                          class="qz-session-edit-btn"
+                          @click.stop="openEditModal(s)"
+                          title="Editar sesión"
+                        >
+                          <ion-icon :icon="createOutline"></ion-icon>
+                        </qz-button>
+                      </div>
+                      <div class="qz-session-meta">
+                        <span class="qz-meta-tag">{{ s.year }}</span>
+                        <span class="qz-meta-dot">&bull;</span>
+                        <span class="qz-meta-date">{{
+                          s.sessionDate
+                            ? formatDate(s.sessionDate)
+                            : formatDate(s.createdAt)
+                        }}</span>
+                      </div>
                     </div>
                   </div>
-                  <div class="qz-session-badge-wrap">
-                    <span class="qz-count-badge">
-                      {{ s.responsesCount || 0 }} hojas
-                    </span>
-                    <qz-button
-                      size="sm"
-                      circle
-                      variant="translucent"
-                      @click.stop="openEditModal(s)"
-                      title="Editar sesión"
-                    >
-                      <ion-icon :icon="createOutline"></ion-icon>
-                    </qz-button>
-                    <qz-button
-                      size="sm"
-                      pill
-                      variant="primary"
-                      @click.stop="goToScanner(s)"
-                      title="Escanear hojas"
-                    >
-                      <ion-icon :icon="cameraOutline"></ion-icon>
-                      <span>Escanear</span>
-                    </qz-button>
-                    <qz-button
-                      size="sm"
-                      pill
-                      variant="ghost"
-                      @click.stop="goToResults(s)"
-                      title="Ver resultados y tabulación"
-                    >
-                      <ion-icon :icon="barChartOutline"></ion-icon>
-                      <span>Resultados</span>
-                    </qz-button>
+
+                  <div class="qz-session-card-footer">
+                    <div class="qz-session-count">
+                      <span class="qz-count-badge">
+                        {{ s.responsesCount || 0 }} hojas
+                      </span>
+                    </div>
+                    <div class="qz-session-actions">
+                      <qz-button
+                        size="sm"
+                        pill
+                        variant="ghost"
+                        class="qz-action-btn"
+                        @click.stop="goToResults(s)"
+                        title="Ver resultados y tabulación"
+                      >
+                        <ion-icon :icon="barChartOutline"></ion-icon>
+                        <span>Resultados</span>
+                      </qz-button>
+                      <qz-button
+                        size="sm"
+                        pill
+                        variant="primary"
+                        class="qz-action-btn"
+                        @click.stop="goToScanner(s)"
+                        title="Escanear hojas"
+                      >
+                        <ion-icon :icon="cameraOutline"></ion-icon>
+                        <span>Escanear</span>
+                      </qz-button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -870,7 +882,7 @@ export default {
 .qz-sessions-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .qz-session-card {
@@ -879,15 +891,22 @@ export default {
   border-radius: 20px;
   padding: 16px;
   display: flex;
-  align-items: center;
-  gap: 14px;
+  flex-direction: column;
+  gap: 12px;
   cursor: pointer;
   transition: transform 0.15s ease, box-shadow 0.15s ease;
   box-shadow: 0 4px 14px rgba(106, 90, 224, 0.04);
 }
 
 .qz-session-card:active {
-  transform: scale(0.98);
+  transform: scale(0.99);
+}
+
+.qz-session-card-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
 }
 
 .qz-session-icon-wrap {
@@ -901,6 +920,7 @@ export default {
   justify-content: center;
   font-size: 22px;
   flex-shrink: 0;
+  margin-top: 1px;
 }
 
 .qz-session-details {
@@ -908,19 +928,37 @@ export default {
   min-width: 0;
 }
 
+.qz-session-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
 .qz-session-name {
   font-size: 15px;
   font-weight: 800;
   color: var(--qz-color-text-main, #0c092a);
-  margin: 0 0 4px 0;
+  margin: 0;
+  line-height: 1.35;
+  word-break: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+.qz-session-edit-btn {
+  flex-shrink: 0;
+  margin-top: -3px;
+  margin-right: -4px;
 }
 
 .qz-session-meta {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
   font-size: 12px;
   color: var(--qz-color-text-muted, #858494);
@@ -938,11 +976,19 @@ export default {
   font-size: 10px;
 }
 
-.qz-session-badge-wrap {
+.qz-session-card-footer {
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px dashed rgba(106, 90, 224, 0.12);
+}
+
+.qz-session-count {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
 }
 
 .qz-count-badge {
@@ -953,6 +999,60 @@ export default {
   padding: 4px 10px;
   border-radius: 9999px;
   white-space: nowrap;
+}
+
+.qz-session-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.qz-session-actions .qz-action-btn {
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .qz-session-card {
+    padding: 14px;
+    gap: 10px;
+  }
+
+  .qz-session-icon-wrap {
+    width: 38px;
+    height: 38px;
+    font-size: 20px;
+    border-radius: 12px;
+  }
+
+  .qz-session-name {
+    font-size: 14px;
+  }
+
+  .qz-session-card-footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding-top: 10px;
+  }
+
+  .qz-session-count {
+    justify-content: flex-start;
+  }
+
+  .qz-session-actions {
+    display: flex;
+    width: 100%;
+    gap: 8px;
+  }
+
+  .qz-session-actions .qz-action-btn {
+    flex: 1;
+    justify-content: center;
+    padding-left: 6px;
+    padding-right: 6px;
+    font-size: 13px;
+  }
 }
 
 /* EMPTY STATE */
@@ -1174,6 +1274,12 @@ html.dark .qz-empty-icon-circle,
   border-color: rgba(255, 255, 255, 0.1);
 }
 
+body.dark .qz-session-card-footer,
+html.dark .qz-session-card-footer,
+.dark .qz-session-card-footer {
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+
 @media (prefers-color-scheme: dark) {
   .qz-launcher-page {
     --background: #110d26;
@@ -1195,6 +1301,10 @@ html.dark .qz-empty-icon-circle,
     background: #1d1838;
     border-color: rgba(255, 255, 255, 0.08);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+
+  .qz-session-card-footer {
+    border-top-color: rgba(255, 255, 255, 0.08);
   }
 
   .qz-section-title,

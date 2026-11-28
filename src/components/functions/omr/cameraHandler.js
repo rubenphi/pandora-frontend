@@ -1,6 +1,10 @@
 export function startCamera(OMR_STATE) {
   return new Promise((resolve, reject) => {
     const video = document.getElementById("video");
+    if (!navigator?.mediaDevices?.getUserMedia) {
+      reject(new Error("La API de cámara no está disponible en este equipo."));
+      return;
+    }
     navigator.mediaDevices
       .getUserMedia({ video: { facingMode: "environment" } })
       .then((stream) => {

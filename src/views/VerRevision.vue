@@ -33,7 +33,10 @@
               :student-id="student.id"
               :activity-id="activityId"
               :institute-id="instituteId"
-              read-only
+              :activity="actividad"
+              :is-closed="actividad?.isClosed"
+              :activity-type="actividad?.activityType"
+              :has-grade="studentGrades[student.id] !== null"
             />
             <ion-list>
               <template v-for="criterion in criteria" :key="criterion.id">
@@ -135,6 +138,7 @@ export default {
     const evaluation = ref({}); // { studentId: { criterionId: 'value' } }
     const studentGrades = ref({});
     const currentlyOpenStudentId = ref(null); // Track the currently open student accordion
+    const actividad = ref(null);
 
     // Fetch user data on component setup
     usuario.value = usuarioGet();
@@ -146,6 +150,7 @@ export default {
           tokenHeader()
         );
 
+        actividad.value = response.data;
         const courseId = response.data.lesson.course.id;
         const year = response.data.lesson.year; // Get the year from the lesson
         periodId.value = response.data.lesson.period.id;
@@ -276,6 +281,7 @@ export default {
     });
 
     return {
+      actividad,
       activityId,
       students,
       criteria,

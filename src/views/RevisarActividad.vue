@@ -115,7 +115,7 @@
         <!-- 2. CUERPO PRINCIPAL -->
         <div class="qz-main-body">
           <div class="qz-container">
-            <!-- BARRA DE ACCIÓN SUPERIOR: CALIFICACIÓN MASIVA -->
+            <!-- BARRA DE ACCIÓN SUPERIOR: CALIFICACIÓN MASIVA Y CIERRE -->
             <div class="qz-top-action-bar">
               <button
                 type="button"
@@ -125,6 +125,17 @@
               >
                 <ion-icon :icon="flashOutline"></ion-icon>
                 <span>Calificación Masiva del Curso</span>
+              </button>
+
+              <button
+                type="button"
+                class="qz-group-pill-btn"
+                :class="isActivityClosed ? 'qz-closure-btn--closed' : 'qz-closure-btn--open'"
+                @click="toggleActivityClosure"
+                :title="isActivityClosed ? 'Reabrir recepción de entregas para estudiantes' : 'Cerrar recepción de entregas para estudiantes'"
+              >
+                <ion-icon :icon="isActivityClosed ? lockClosedOutline : lockOpenOutline"></ion-icon>
+                <span>{{ isActivityClosed ? 'Entregas Cerradas (Reabrir)' : 'Entregas Abiertas (Cerrar)' }}</span>
               </button>
             </div>
 
@@ -209,6 +220,14 @@
                 >
                   <ion-icon :icon="peopleOutline"></ion-icon>
                   Equipo ({{ getTeamMembers(student.id).length }})
+                </span>
+                <span
+                  v-else-if="isGroupActivity && isStudentWorkingAlone(student.id)"
+                  class="qz-solo-badge"
+                  title="Actividad grupal: este estudiante trabaja individualmente (sin equipo o grupo libre de 1)"
+                >
+                  <ion-icon :icon="personOutline"></ion-icon>
+                  Individual
                 </span>
                 <span
                   v-if="hasDigitalEvidence(student.id)"
@@ -315,6 +334,14 @@
                           Equipo ({{
                             getTeamMembers(student.id).length
                           }})
+                        </span>
+                        <span
+                          v-else-if="isGroupActivity && isStudentWorkingAlone(student.id)"
+                          class="qz-solo-badge"
+                          title="Actividad grupal: este estudiante trabaja individualmente (sin equipo o grupo libre de 1)"
+                        >
+                          <ion-icon :icon="personOutline"></ion-icon>
+                          Individual
                         </span>
                         <span
                           v-if="hasDigitalEvidence(student.id)"
@@ -834,6 +861,8 @@ import {
   searchOutline,
   eyeOutline,
   trashOutline,
+  lockClosedOutline,
+  lockOpenOutline,
 } from "ionicons/icons";
 import * as XLSX from "xlsx-js-style";
 import CriterionList from "../components/CriterionList.vue";
@@ -2273,6 +2302,8 @@ export default {
           grade: response.data.lesson.course?.name || "",
           topic: response.data.title || "",
           lessonTopic: response.data.lesson.topic || "",
+          isClosed: !!response.data.isClosed,
+          activityType: response.data.activityType || "individual",
         };
 
         await fetchCriteria(activityId);
@@ -2685,7 +2716,69 @@ export default {
       await fetchActivityDetails();
     });
 
+    const isActivityClosed = computed(() => !!activityInfo.value.isClosed);
+    const isGroupActivity = computed(
+      () => activityInfo.value.activityType === "group",
+    );
+
+    const isStudentWorkingAlone = (studentId) => {
+      // Si la evidencia ya vincula a compañeros
+      const linked = getLinkedTeammates(studentId);
+      if (linked.length > 0) return false;
+
+      // Si pertenece a un grupo oficial del curso que tenga más de 1 integrante activo
+      const courseGroup = getStudentCourseGroup(studentId);
+      if (courseGroup && courseGroup.usersToGroup && courseGroup.usersToGroup.length > 1) {
+        return false;
+      }
+      return true;
+    };
+
+    const toggleActivityClosure = async () => {
+      const willClose = !isActivityClosed.value;
+      const alert = await alertController.create({
+        header: willClose ? "Cerrar Actividad" : "Abrir Actividad",
+        message: willClose
+          ? "¿Deseas cerrar manualmente la recepción de evidencias? Los estudiantes no podrán subir ni modificar entregas."
+          : "¿Deseas reabrir la actividad? Los estudiantes podrán volver a enviar evidencias.",
+        buttons: [
+          { text: "Cancelar", role: "cancel" },
+          {
+            text: willClose ? "Sí, cerrar" : "Sí, abrir",
+            role: willClose ? "destructive" : undefined,
+            handler: async () => {
+              try {
+                await axios.patch(
+                  `/activities/${activityId}`,
+                  { isClosed: willClose },
+                  tokenHeader()
+                );
+                activityInfo.value.isClosed = willClose;
+                const toast = await alertController.create({
+                  header: "Estado Actualizado",
+                  message: willClose
+                    ? "La actividad ha sido cerrada para entregas de estudiantes."
+                    : "La actividad ahora está abierta para entregas.",
+                  buttons: ["OK"],
+                });
+                await toast.present();
+              } catch (error) {
+                console.error("Error toggling activity closure:", error);
+              }
+            },
+          },
+        ],
+      });
+      await alert.present();
+    };
+
     return {
+      isActivityClosed,
+      isGroupActivity,
+      isStudentWorkingAlone,
+      toggleActivityClosure,
+      lockClosedOutline,
+      lockOpenOutline,
       activityId,
       students,
       criteria,
@@ -3234,6 +3327,30 @@ export default {
   background: #fff8e1;
   color: #f57c00;
   border: 1px solid rgba(245, 124, 0, 0.3);
+}
+
+.qz-solo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: var(--qz-radius-full, 9999px);
+  font-family: var(--qz-font-family, "Rubik", sans-serif);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  background: #f1f5f9;
+  color: #64748b;
+  border: 1px dashed #cbd5e1;
+}
+
+:global(body.dark) .qz-solo-badge,
+:global(html.dark) .qz-solo-badge,
+:global(.dark) .qz-solo-badge {
+  background: #1e293b;
+  color: #94a3b8;
+  border-color: #475569;
 }
 
 .qz-checkbox-cell {

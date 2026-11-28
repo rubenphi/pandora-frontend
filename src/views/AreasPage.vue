@@ -26,7 +26,7 @@
 
           <!-- Títulos del Hero -->
           <div class="qz-hero-titles">
-            <span class="qz-hero-tag">GESTIÓN ACADÉMICA</span>
+            <span class="qz-hero-tag">ASIGNATURAS</span>
             <h1 class="qz-hero-title">
               {{ courseName ? courseName : "Áreas y Materias" }}
             </h1>
