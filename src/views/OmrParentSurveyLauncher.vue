@@ -35,7 +35,8 @@
             </div>
             <h1 class="qz-hero-title">Sesiones de Padres</h1>
             <p class="qz-hero-subtitle">
-              Seleccione una sesión de aplicación para registrar hojas de padres de familia o cree una nueva sesión.
+              Seleccione una sesión de aplicación para registrar hojas de padres
+              de familia o cree una nueva sesión.
             </p>
           </div>
         </header>
@@ -131,7 +132,11 @@
                     <div class="qz-session-meta">
                       <span class="qz-meta-tag">{{ s.year }}</span>
                       <span class="qz-meta-dot">&bull;</span>
-                      <span class="qz-meta-date">Creada {{ formatDate(s.createdAt) }}</span>
+                      <span class="qz-meta-date">{{
+                        s.sessionDate
+                          ? formatDate(s.sessionDate)
+                          : formatDate(s.createdAt)
+                      }}</span>
                     </div>
                   </div>
                   <div class="qz-session-badge-wrap">
@@ -146,7 +151,10 @@
                     >
                       <ion-icon :icon="createOutline"></ion-icon>
                     </button>
-                    <ion-icon :icon="chevronForwardOutline" class="qz-chevron"></ion-icon>
+                    <ion-icon
+                      :icon="chevronForwardOutline"
+                      class="qz-chevron"
+                    ></ion-icon>
                   </div>
                 </div>
               </div>
@@ -158,7 +166,8 @@
                 </div>
                 <h4 class="qz-empty-title">No hay sesiones para {{ year }}</h4>
                 <p class="qz-empty-desc">
-                  No se encontraron sesiones registradas para este año lectivo. Presione <strong>Nueva Sesión</strong> para comenzar.
+                  No se encontraron sesiones registradas para este año lectivo.
+                  Presione <strong>Nueva Sesión</strong> para comenzar.
                 </p>
                 <qz-button
                   pill
@@ -207,6 +216,11 @@
               :max="2100"
               class="qz-form-input"
             />
+          </div>
+
+          <div class="qz-input-group">
+            <label class="qz-input-label">Fecha de la Sesión / Análisis</label>
+            <input type="date" v-model="createDate" class="qz-form-input" />
           </div>
 
           <div class="qz-input-group">
@@ -265,6 +279,11 @@
               :max="2100"
               class="qz-form-input"
             />
+          </div>
+
+          <div class="qz-input-group">
+            <label class="qz-input-label">Fecha de la Sesión / Análisis</label>
+            <input type="date" v-model="editDate" class="qz-form-input" />
           </div>
 
           <div class="qz-input-group">
@@ -334,12 +353,14 @@ export default {
     const templateId = ref(null);
     const year = ref(selectedYear());
     const createYear = ref(selectedYear());
+    const createDate = ref(new Date().toISOString().split("T")[0]);
     const createLabel = ref("");
     const sessions = ref([]);
     const showCreateModal = ref(false);
     const showEditModal = ref(false);
     const editingSession = ref(null);
     const editYear = ref(selectedYear());
+    const editDate = ref(new Date().toISOString().split("T")[0]);
     const editLabel = ref("");
     const isUpdatingSession = ref(false);
     const searched = ref(false);
@@ -422,6 +443,8 @@ export default {
           templateId: templateId.value,
           year: Number(createYear.value),
           label: createLabel.value,
+          sessionDate:
+            createDate.value || new Date().toISOString().split("T")[0],
         });
         const created = res.data;
         createLabel.value = "";
@@ -444,6 +467,11 @@ export default {
       editingSession.value = session;
       editYear.value = session.year;
       editLabel.value = session.label;
+      editDate.value = session.sessionDate
+        ? session.sessionDate.split("T")[0]
+        : session.createdAt
+        ? session.createdAt.split("T")[0]
+        : new Date().toISOString().split("T")[0];
       showEditModal.value = true;
     };
 
@@ -459,9 +487,11 @@ export default {
         tokenHeader();
         const targetYear = Number(editYear.value);
         const targetLabel = editLabel.value.trim();
+        const targetDate = editDate.value || undefined;
         await axios.patch(`/surveys/sessions/${editingSession.value.id}`, {
           year: targetYear,
           label: targetLabel,
+          sessionDate: targetDate,
         });
 
         // Actualizar datos en memoria
@@ -470,6 +500,7 @@ export default {
         if (idx !== -1) {
           sessions.value[idx].year = targetYear;
           sessions.value[idx].label = targetLabel;
+          sessions.value[idx].sessionDate = targetDate;
         }
 
         // Si el año cambió respecto al filtro activo, actualizar el filtro y recargar
@@ -487,7 +518,10 @@ export default {
         });
         await toast.present();
       } catch (err) {
-        console.error("updateSession error:", err.response?.data || err.message);
+        console.error(
+          "updateSession error:",
+          err.response?.data || err.message,
+        );
         const alert = await alertController.create({
           header: "Error",
           message: "No se pudo actualizar la sesión. Intente nuevamente.",
@@ -520,6 +554,10 @@ export default {
 
     const formatDate = (dateStr) => {
       if (!dateStr) return "";
+      if (typeof dateStr === "string" && /^\d{4}-\d{2}-\d{2}/.test(dateStr)) {
+        const [y, m, d] = dateStr.split("T")[0].split("-");
+        return `${d}/${m}/${y}`;
+      }
       return new Date(dateStr).toLocaleDateString();
     };
 
@@ -534,11 +572,13 @@ export default {
       templateId,
       year,
       createYear,
+      createDate,
       createLabel,
       sessions,
       showCreateModal,
       showEditModal,
       editYear,
+      editDate,
       editLabel,
       isUpdatingSession,
       searched,
@@ -570,25 +610,25 @@ export default {
 
 <style scoped>
 .qz-launcher-page {
-  --background: var(--qz-color-bg, #EFEEFC);
-  background-color: var(--qz-color-bg, #EFEEFC);
+  --background: var(--qz-color-bg, #efeefc);
+  background-color: var(--qz-color-bg, #efeefc);
   font-family: var(--qz-font-family, "Rubik", sans-serif);
 }
 
 .qz-launcher-content {
-  --background: var(--qz-color-bg, #EFEEFC);
+  --background: var(--qz-color-bg, #efeefc);
 }
 
 .qz-launcher-wrapper {
   display: flex;
   flex-direction: column;
-  background-color: var(--qz-color-bg, #EFEEFC);
+  background-color: var(--qz-color-bg, #efeefc);
   box-sizing: border-box;
 }
 
 /* HERO HEADER */
 .qz-hero-header {
-  background: linear-gradient(180deg, #6A5AE0 0%, #7668E3 85%, #EFEEFC 100%);
+  background: linear-gradient(180deg, #6a5ae0 0%, #7668e3 85%, #efeefc 100%);
   padding-top: max(16px, env(safe-area-inset-top));
   padding-bottom: 24px;
   flex-shrink: 0;
@@ -712,7 +752,7 @@ export default {
 
 /* CARDS */
 .qz-card {
-  background: var(--qz-color-card-bg, #FFFFFF);
+  background: var(--qz-color-card-bg, #ffffff);
   border: 1px solid var(--qz-color-border, rgba(106, 90, 224, 0.08));
   border-radius: 20px;
   padding: 16px;
@@ -737,7 +777,7 @@ export default {
 .qz-filter-label {
   font-size: 13px;
   font-weight: 700;
-  color: var(--qz-color-text-main, #0C092A);
+  color: var(--qz-color-text-main, #0c092a);
   white-space: nowrap;
 }
 
@@ -745,11 +785,11 @@ export default {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: var(--qz-color-purple-light, #EFEEFC);
+  background: var(--qz-color-purple-light, #efeefc);
   border: 1px solid rgba(106, 90, 224, 0.2);
   border-radius: 9999px;
   padding: 6px 14px;
-  color: var(--qz-color-purple-primary, #6A5AE0);
+  color: var(--qz-color-purple-primary, #6a5ae0);
 }
 
 .qz-year-input {
@@ -757,13 +797,13 @@ export default {
   background: transparent;
   font-size: 14px;
   font-weight: 800;
-  color: var(--qz-color-purple-primary, #6A5AE0);
+  color: var(--qz-color-purple-primary, #6a5ae0);
   width: 60px;
   outline: none;
 }
 
 .qz-btn-search {
-  background: var(--qz-color-purple-primary, #6A5AE0);
+  background: var(--qz-color-purple-primary, #6a5ae0);
   border: none;
   color: #ffffff;
   border-radius: 9999px;
@@ -805,15 +845,15 @@ export default {
 }
 
 .qz-quick-btn--primary {
-  background: linear-gradient(135deg, #6A5AE0 0%, #8374F2 100%);
+  background: linear-gradient(135deg, #6a5ae0 0%, #8374f2 100%);
   color: #ffffff;
   box-shadow: 0 6px 18px rgba(106, 90, 224, 0.3);
 }
 
 .qz-quick-btn--ghost {
-  background: var(--qz-color-card-bg, #FFFFFF);
+  background: var(--qz-color-card-bg, #ffffff);
   border: 1.5px solid var(--qz-color-border, rgba(106, 90, 224, 0.15));
-  color: var(--qz-color-text-main, #0C092A);
+  color: var(--qz-color-text-main, #0c092a);
   box-shadow: 0 4px 14px rgba(106, 90, 224, 0.04);
 }
 
@@ -834,8 +874,8 @@ export default {
 }
 
 .qz-quick-btn--ghost .qz-quick-btn__icon {
-  background: var(--qz-color-purple-light, #EFEEFC);
-  color: var(--qz-color-purple-primary, #6A5AE0);
+  background: var(--qz-color-purple-light, #efeefc);
+  color: var(--qz-color-purple-primary, #6a5ae0);
 }
 
 .qz-quick-btn__text {
@@ -870,7 +910,7 @@ export default {
 .qz-section-title {
   font-size: 15px;
   font-weight: 800;
-  color: var(--qz-color-text-main, #0C092A);
+  color: var(--qz-color-text-main, #0c092a);
   margin: 0;
   display: flex;
   align-items: center;
@@ -878,8 +918,8 @@ export default {
 }
 
 .qz-count-pill {
-  background: var(--qz-color-purple-light, #EFEEFC);
-  color: var(--qz-color-purple-primary, #6A5AE0);
+  background: var(--qz-color-purple-light, #efeefc);
+  color: var(--qz-color-purple-primary, #6a5ae0);
   font-size: 12px;
   font-weight: 800;
   padding: 2px 8px;
@@ -893,7 +933,7 @@ export default {
 }
 
 .qz-session-card {
-  background: var(--qz-color-card-bg, #FFFFFF);
+  background: var(--qz-color-card-bg, #ffffff);
   border: 1px solid var(--qz-color-border, rgba(106, 90, 224, 0.08));
   border-radius: 20px;
   padding: 16px;
@@ -913,8 +953,8 @@ export default {
   width: 44px;
   height: 44px;
   border-radius: 14px;
-  background: var(--qz-color-purple-light, #EFEEFC);
-  color: var(--qz-color-purple-primary, #6A5AE0);
+  background: var(--qz-color-purple-light, #efeefc);
+  color: var(--qz-color-purple-primary, #6a5ae0);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -930,7 +970,7 @@ export default {
 .qz-session-name {
   font-size: 15px;
   font-weight: 800;
-  color: var(--qz-color-text-main, #0C092A);
+  color: var(--qz-color-text-main, #0c092a);
   margin: 0 0 4px 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -946,8 +986,8 @@ export default {
 }
 
 .qz-meta-tag {
-  background: #E8F8F0;
-  color: #05A660;
+  background: #e8f8f0;
+  color: #05a660;
   font-weight: 700;
   padding: 2px 6px;
   border-radius: 6px;
@@ -964,8 +1004,8 @@ export default {
 }
 
 .qz-count-badge {
-  background: var(--qz-color-purple-light, #EFEEFC);
-  color: var(--qz-color-purple-primary, #6A5AE0);
+  background: var(--qz-color-purple-light, #efeefc);
+  color: var(--qz-color-purple-primary, #6a5ae0);
   font-size: 12px;
   font-weight: 800;
   padding: 4px 10px;
@@ -974,9 +1014,9 @@ export default {
 }
 
 .qz-session-edit-btn {
-  background: var(--qz-color-purple-light, #EFEEFC);
+  background: var(--qz-color-purple-light, #efeefc);
   border: 1px solid rgba(106, 90, 224, 0.2);
-  color: var(--qz-color-purple-primary, #6A5AE0);
+  color: var(--qz-color-purple-primary, #6a5ae0);
   width: 32px;
   height: 32px;
   border-radius: 50%;
@@ -990,7 +1030,7 @@ export default {
 }
 
 .qz-session-edit-btn:hover {
-  background: var(--qz-color-purple-primary, #6A5AE0);
+  background: var(--qz-color-purple-primary, #6a5ae0);
   color: #ffffff;
 }
 
@@ -1005,7 +1045,7 @@ export default {
 
 /* EMPTY STATE */
 .qz-empty-card {
-  background: var(--qz-color-card-bg, #FFFFFF);
+  background: var(--qz-color-card-bg, #ffffff);
   border: 1px dashed var(--qz-color-border, rgba(106, 90, 224, 0.2));
   border-radius: 24px;
   padding: 32px 20px;
@@ -1020,8 +1060,8 @@ export default {
   width: 60px;
   height: 60px;
   border-radius: 50%;
-  background: var(--qz-color-purple-light, #EFEEFC);
-  color: var(--qz-color-purple-primary, #6A5AE0);
+  background: var(--qz-color-purple-light, #efeefc);
+  color: var(--qz-color-purple-primary, #6a5ae0);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1031,7 +1071,7 @@ export default {
 .qz-empty-title {
   font-size: 16px;
   font-weight: 800;
-  color: var(--qz-color-text-main, #0C092A);
+  color: var(--qz-color-text-main, #0c092a);
   margin: 0;
 }
 
@@ -1045,7 +1085,7 @@ export default {
 
 .qz-btn-create-empty {
   margin-top: 8px;
-  background: var(--qz-color-purple-primary, #6A5AE0);
+  background: var(--qz-color-purple-primary, #6a5ae0);
   border: none;
   color: #ffffff;
   border-radius: 9999px;
@@ -1065,7 +1105,7 @@ export default {
 }
 
 .qz-modal-content {
-  background: var(--qz-color-card-bg, #FFFFFF);
+  background: var(--qz-color-card-bg, #ffffff);
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -1085,7 +1125,7 @@ export default {
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.8px;
-  color: var(--qz-color-purple-primary, #6A5AE0);
+  color: var(--qz-color-purple-primary, #6a5ae0);
   margin-bottom: 4px;
 }
 
@@ -1093,13 +1133,13 @@ export default {
   margin: 0;
   font-size: 18px;
   font-weight: 800;
-  color: var(--qz-color-text-main, #0C092A);
+  color: var(--qz-color-text-main, #0c092a);
 }
 
 .qz-modal-close-btn {
-  background: var(--qz-color-purple-light, #EFEEFC);
+  background: var(--qz-color-purple-light, #efeefc);
   border: none;
-  color: var(--qz-color-purple-primary, #6A5AE0);
+  color: var(--qz-color-purple-primary, #6a5ae0);
   width: 34px;
   height: 34px;
   border-radius: 50%;
@@ -1125,7 +1165,7 @@ export default {
 .qz-input-label {
   font-size: 12px;
   font-weight: 700;
-  color: var(--qz-color-text-main, #0C092A);
+  color: var(--qz-color-text-main, #0c092a);
 }
 
 .qz-form-input {
@@ -1135,19 +1175,19 @@ export default {
   border: 1.5px solid var(--qz-color-border, rgba(106, 90, 224, 0.15));
   font-size: 14px;
   font-family: inherit;
-  color: var(--qz-color-text-main, #0C092A);
-  background: var(--qz-color-purple-light, #FAF9FE);
+  color: var(--qz-color-text-main, #0c092a);
+  background: var(--qz-color-purple-light, #faf9fe);
   outline: none;
   box-sizing: border-box;
 }
 
 .qz-form-input:focus {
-  border-color: var(--qz-color-purple-primary, #6A5AE0);
+  border-color: var(--qz-color-purple-primary, #6a5ae0);
   background: #ffffff;
 }
 
 .qz-modal-submit-btn {
-  background: var(--qz-color-purple-primary, #6A5AE0);
+  background: var(--qz-color-purple-primary, #6a5ae0);
   border: none;
   color: #ffffff;
   border-radius: 9999px;
@@ -1178,20 +1218,20 @@ export default {
 body.dark .qz-launcher-page,
 html.dark .qz-launcher-page,
 .dark .qz-launcher-page {
-  --background: #110D26;
-  background-color: #110D26;
+  --background: #110d26;
+  background-color: #110d26;
 }
 
 body.dark .qz-launcher-content,
 html.dark .qz-launcher-content,
 .dark .qz-launcher-content {
-  --background: #110D26;
+  --background: #110d26;
 }
 
 body.dark .qz-launcher-wrapper,
 html.dark .qz-launcher-wrapper,
 .dark .qz-launcher-wrapper {
-  background-color: #110D26;
+  background-color: #110d26;
 }
 
 body.dark .qz-card,
@@ -1206,7 +1246,7 @@ html.dark .qz-empty-card,
 body.dark .qz-modal-content,
 html.dark .qz-modal-content,
 .dark .qz-modal-content {
-  background: #1D1838;
+  background: #1d1838;
   border-color: rgba(255, 255, 255, 0.08);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
@@ -1229,31 +1269,31 @@ html.dark .qz-modal-title,
 body.dark .qz-input-label,
 html.dark .qz-input-label,
 .dark .qz-input-label {
-  color: #F7F7FD;
+  color: #f7f7fd;
 }
 
 body.dark .qz-quick-btn--ghost,
 html.dark .qz-quick-btn--ghost,
 .dark .qz-quick-btn--ghost {
-  background: #1D1838;
+  background: #1d1838;
   border-color: rgba(255, 255, 255, 0.1);
-  color: #F7F7FD;
+  color: #f7f7fd;
 }
 
 body.dark .qz-form-input,
 html.dark .qz-form-input,
 .dark .qz-form-input {
-  background: #231D42;
+  background: #231d42;
   border-color: rgba(255, 255, 255, 0.14);
-  color: #F7F7FD;
+  color: #f7f7fd;
 }
 
 body.dark .qz-form-input:focus,
 html.dark .qz-form-input:focus,
 .dark .qz-form-input:focus {
-  background: #28214B !important;
-  border-color: #7C6EF2 !important;
-  color: #F7F7FD !important;
+  background: #28214b !important;
+  border-color: #7c6ef2 !important;
+  color: #f7f7fd !important;
   box-shadow: 0 0 0 3px rgba(124, 110, 242, 0.25);
 }
 
@@ -1267,7 +1307,7 @@ body.dark .qz-year-input,
 html.dark .qz-year-input,
 .dark .qz-year-input {
   background: transparent;
-  color: #F7F7FD;
+  color: #f7f7fd;
 }
 
 body.dark .qz-session-icon-wrap,
@@ -1289,29 +1329,29 @@ body.dark .qz-modal-close-btn,
 html.dark .qz-modal-close-btn,
 .dark .qz-modal-close-btn {
   background: #252048;
-  color: #A39BF0;
+  color: #a39bf0;
   border-color: rgba(255, 255, 255, 0.1);
 }
 
 @media (prefers-color-scheme: dark) {
   .qz-launcher-page {
-    --background: #110D26;
-    background-color: #110D26;
+    --background: #110d26;
+    background-color: #110d26;
   }
 
   .qz-launcher-content {
-    --background: #110D26;
+    --background: #110d26;
   }
 
   .qz-launcher-wrapper {
-    background-color: #110D26;
+    background-color: #110d26;
   }
 
   .qz-card,
   .qz-session-card,
   .qz-empty-card,
   .qz-modal-content {
-    background: #1D1838;
+    background: #1d1838;
     border-color: rgba(255, 255, 255, 0.08);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
   }
@@ -1322,25 +1362,25 @@ html.dark .qz-modal-close-btn,
   .qz-empty-title,
   .qz-modal-title,
   .qz-input-label {
-    color: #F7F7FD;
+    color: #f7f7fd;
   }
 
   .qz-quick-btn--ghost {
-    background: #1D1838;
+    background: #1d1838;
     border-color: rgba(255, 255, 255, 0.1);
-    color: #F7F7FD;
+    color: #f7f7fd;
   }
 
   .qz-form-input {
-    background: #231D42;
+    background: #231d42;
     border-color: rgba(255, 255, 255, 0.14);
-    color: #F7F7FD;
+    color: #f7f7fd;
   }
 
   .qz-form-input:focus {
-    background: #28214B !important;
-    border-color: #7C6EF2 !important;
-    color: #F7F7FD !important;
+    background: #28214b !important;
+    border-color: #7c6ef2 !important;
+    color: #f7f7fd !important;
     box-shadow: 0 0 0 3px rgba(124, 110, 242, 0.25);
   }
 
@@ -1350,7 +1390,7 @@ html.dark .qz-modal-close-btn,
 
   .qz-year-input {
     background: transparent;
-    color: #F7F7FD;
+    color: #f7f7fd;
   }
 
   .qz-session-icon-wrap,
@@ -1360,7 +1400,7 @@ html.dark .qz-modal-close-btn,
   .qz-empty-icon-circle,
   .qz-modal-close-btn {
     background: #252048;
-    color: #A39BF0;
+    color: #a39bf0;
     border-color: rgba(255, 255, 255, 0.1);
   }
 }

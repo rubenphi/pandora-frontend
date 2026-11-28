@@ -73,30 +73,35 @@ export default {
   text-decoration: none;
   box-sizing: border-box;
   outline: none;
+  max-width: 100%;
 }
 
 .qz-btn--block {
   width: 100%;
+  display: flex;
 }
 
 /* Tamaños */
 .qz-btn--sm {
   min-height: 40px;
-  padding: 0 16px;
-  font-size: 14px;
+  height: auto;
+  padding: 8px 14px;
+  font-size: 13.5px;
   border-radius: var(--qz-radius-md, 16px);
 }
 
 .qz-btn--md {
   min-height: 48px;
-  padding: 0 20px;
-  font-size: 15px;
+  height: auto;
+  padding: 10px 18px;
+  font-size: 14.5px;
   border-radius: var(--qz-radius-lg, 20px);
 }
 
 .qz-btn--lg {
   min-height: 56px;
-  padding: 0 24px;
+  height: auto;
+  padding: 12px 24px;
   font-size: 16px;
   border-radius: var(--qz-radius-lg, 20px);
 }
@@ -245,6 +250,17 @@ html.dark .qz-btn--outline:hover:not(:disabled),
   align-items: center;
   justify-content: center;
   gap: 10px;
+  width: 100%;
+  max-width: 100%;
+  text-align: center;
+}
+
+.qz-btn__text {
+  display: inline-block;
+  white-space: normal;
+  word-break: break-word;
+  line-height: 1.3;
+  text-align: center;
 }
 
 .qz-btn__spinner {

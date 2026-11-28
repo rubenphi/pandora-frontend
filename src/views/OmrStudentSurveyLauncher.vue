@@ -132,9 +132,11 @@
                     <div class="qz-session-meta">
                       <span class="qz-meta-tag">{{ s.year }}</span>
                       <span class="qz-meta-dot">&bull;</span>
-                      <span class="qz-meta-date"
-                        >Creada {{ formatDate(s.createdAt) }}</span
-                      >
+                      <span class="qz-meta-date">{{
+                        s.sessionDate
+                          ? formatDate(s.sessionDate)
+                          : formatDate(s.createdAt)
+                      }}</span>
                     </div>
                   </div>
                   <div class="qz-session-badge-wrap">
@@ -225,6 +227,11 @@
           </div>
 
           <div class="qz-input-group">
+            <label class="qz-input-label">Fecha de la Sesión / Análisis</label>
+            <input type="date" v-model="createDate" class="qz-form-input" />
+          </div>
+
+          <div class="qz-input-group">
             <label class="qz-input-label">Nombre o Etiqueta de la Sesión</label>
             <input
               type="text"
@@ -280,6 +287,11 @@
               :max="2100"
               class="qz-form-input"
             />
+          </div>
+
+          <div class="qz-input-group">
+            <label class="qz-input-label">Fecha de la Sesión / Análisis</label>
+            <input type="date" v-model="editDate" class="qz-form-input" />
           </div>
 
           <div class="qz-input-group">
@@ -349,12 +361,14 @@ export default {
     const templateId = ref(null);
     const year = ref(selectedYear());
     const createYear = ref(selectedYear());
+    const createDate = ref(new Date().toISOString().split("T")[0]);
     const createLabel = ref("");
     const sessions = ref([]);
     const showCreateModal = ref(false);
     const showEditModal = ref(false);
     const editingSession = ref(null);
     const editYear = ref(selectedYear());
+    const editDate = ref(new Date().toISOString().split("T")[0]);
     const editLabel = ref("");
     const isUpdatingSession = ref(false);
     const searched = ref(false);
@@ -437,6 +451,8 @@ export default {
           templateId: templateId.value,
           year: Number(createYear.value),
           label: createLabel.value,
+          sessionDate:
+            createDate.value || new Date().toISOString().split("T")[0],
         });
         const created = res.data;
         createLabel.value = "";
@@ -469,6 +485,11 @@ export default {
       editingSession.value = session;
       editYear.value = session.year;
       editLabel.value = session.label;
+      editDate.value = session.sessionDate
+        ? session.sessionDate.split("T")[0]
+        : session.createdAt
+        ? session.createdAt.split("T")[0]
+        : new Date().toISOString().split("T")[0];
       showEditModal.value = true;
     };
 
@@ -494,6 +515,7 @@ export default {
         const payload = {
           year: Number(editYear.value),
           label: editLabel.value.trim(),
+          sessionDate: editDate.value || undefined,
         };
         const res = await axios.patch(
           `/surveys/sessions/${editingSession.value.id}`,
@@ -510,6 +532,7 @@ export default {
             ...sessions.value[idx],
             year: updated.year,
             label: updated.label,
+            sessionDate: updated.sessionDate,
           };
         }
 
@@ -557,6 +580,10 @@ export default {
 
     const formatDate = (dateStr) => {
       if (!dateStr) return "";
+      if (typeof dateStr === "string" && /^\d{4}-\d{2}-\d{2}/.test(dateStr)) {
+        const [y, m, d] = dateStr.split("T")[0].split("-");
+        return `${d}/${m}/${y}`;
+      }
       return new Date(dateStr).toLocaleDateString();
     };
 
@@ -571,11 +598,13 @@ export default {
       templateId,
       year,
       createYear,
+      createDate,
       createLabel,
       sessions,
       showCreateModal,
       showEditModal,
       editYear,
+      editDate,
       editLabel,
       isUpdatingSession,
       searched,

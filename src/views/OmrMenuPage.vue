@@ -47,7 +47,7 @@
                 <!-- Tarjeta 1: Encuesta a Estudiantes -->
                 <div
                   class="qz-menu-card"
-                  @click="navigateTo('/omr-encuesta/estudiantes')"
+                  @click="openSurveyBySlug('student-survey')"
                 >
                   <div class="qz-icon-squircle qz-icon--purple">
                     <ion-icon :icon="schoolOutline"></ion-icon>
@@ -69,7 +69,7 @@
                 <!-- Tarjeta 2: Encuesta a Padres -->
                 <div
                   class="qz-menu-card"
-                  @click="navigateTo('/omr-encuesta/padres')"
+                  @click="openSurveyBySlug('parent-survey')"
                 >
                   <div class="qz-icon-squircle qz-icon--teal">
                     <ion-icon :icon="peopleOutline"></ion-icon>
@@ -179,6 +179,8 @@ import {
   IonIcon,
 } from "@ionic/vue";
 import { useRouter } from "vue-router";
+import axios from "axios";
+import { tokenHeader } from "../globalService";
 import {
   arrowBackOutline,
   scanOutline,
@@ -202,9 +204,26 @@ export default {
     const goBack = () => router.back();
     const navigateTo = (path) => router.push(path);
 
+    const openSurveyBySlug = async (slug) => {
+      try {
+        tokenHeader();
+        const res = await axios.get("/surveys/templates");
+        const templates = res.data || [];
+        const found = templates.find((t) => t.slug === slug);
+        if (found) {
+          router.push(`/omr-encuesta/sesiones/${found.id}`);
+          return;
+        }
+      } catch (e) {
+        console.error("Error al buscar plantilla de encuesta:", e);
+      }
+      router.push("/admin/plantillas-encuestas");
+    };
+
     return {
       goBack,
       navigateTo,
+      openSurveyBySlug,
       arrowBackOutline,
       scanOutline,
       peopleOutline,

@@ -566,16 +566,63 @@ export default {
           labelMap[m.label] = { x: m.cx, y: m.cy };
         });
 
-        // Create a canvas from the black and white matrix 'bw'
+        // 1. Snapshot con filtro blanco y negro para el análisis y detección OMR (intacto)
         const snapshotCanvas = document.createElement("canvas");
         snapshotCanvas.width = width;
         snapshotCanvas.height = height;
         cv.imshow(snapshotCanvas, bw);
 
+        // 2. Tomar la foto original de la cámara en su resolución nativa, sin filtros ni redimensión
+        let photoDataUrl = "";
+        try {
+          const ImageCaptureConstructor =
+            typeof window !== "undefined"
+              ? window.ImageCapture || window["ImageCapture"]
+              : null;
+          if (stream && ImageCaptureConstructor) {
+            const track = stream.getVideoTracks()[0];
+            if (track && track.readyState === "live") {
+              const imageCapture = new ImageCaptureConstructor(track);
+              const blob = await imageCapture.takePhoto();
+              photoDataUrl = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onloadend = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+              });
+            }
+          }
+        } catch (captureErr) {
+          console.warn(
+            "ImageCapture.takePhoto no disponible en este dispositivo/navegador:",
+            captureErr
+          );
+        }
+
+        // Si ImageCapture no está disponible, capturar el fotograma original sin filtros
+        if (!photoDataUrl && video.value) {
+          const rawCanvas = document.createElement("canvas");
+          const realW = video.value.videoWidth || width;
+          const realH = video.value.videoHeight || height;
+          rawCanvas.width = realW;
+          rawCanvas.height = realH;
+          const rawCtx = rawCanvas.getContext("2d");
+          rawCtx.drawImage(video.value, 0, 0, realW, realH);
+          photoDataUrl = rawCanvas.toDataURL("image/jpeg", 0.95);
+        } else if (!photoDataUrl && OMR_STATE.src) {
+          const rawCanvas = document.createElement("canvas");
+          rawCanvas.width = width;
+          rawCanvas.height = height;
+          cv.imshow(rawCanvas, OMR_STATE.src);
+          photoDataUrl = rawCanvas.toDataURL("image/jpeg", 0.95);
+        }
+
+        // 3. Corrección de perspectiva para el análisis de burbujas OMR (algoritmo intacto)
         const { correctedCanvas, correctedMat, matrix } =
           performPerspectiveCorrection(OMR_STATE, snapshotCanvas, labelMap);
 
-        const { finalResults, cleanDataUrl, bubbleCoords } =
+        // 4. Extracción de resultados con el algoritmo OMR de alto contraste (intacto)
+        const { finalResults, bubbleCoords } =
           extractAndDrawResults(
             OMR_STATE,
             correctedCanvas,
@@ -587,21 +634,18 @@ export default {
 
         cv.imshow(outputCanvas.value, correctedMat);
 
-        // Get the image data from the canvas where results were drawn
-        const imageDataUrl = correctedCanvas.toDataURL("image/png");
-
         correctedMat.delete();
         matrix.delete();
 
-        // Turn off flash immediately after capture
+        // Apagar flash inmediatamente después de la captura fotográfica
         await turnOffFlash();
 
-        // Emit an object with results, the image URL, clean image and bubble coordinates
+        // Emitir los resultados calculados por el filtro OMR junto a la foto original nítida
         emit("scan-complete", {
           results: finalResults,
-          imageUrl: imageDataUrl,
-          cleanImageUrl: cleanDataUrl,
-          cleanDataUrl: cleanDataUrl,
+          imageUrl: photoDataUrl,
+          cleanImageUrl: photoDataUrl,
+          cleanDataUrl: photoDataUrl,
           bubbleCoords: bubbleCoords,
         });
       } catch (err) {

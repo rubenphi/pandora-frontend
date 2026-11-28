@@ -82,9 +82,10 @@
           @change="onFileSelected"
         />
 
-        <button
-          type="button"
-          class="qz-btn-action qz-btn-action--primary w-full"
+        <qz-button
+          block
+          size="md"
+          variant="primary"
           @click="openFilePicker"
           :disabled="isProcessingBg"
         >
@@ -94,7 +95,7 @@
               ? "Procesando archivo..."
               : "Subir diseño (PDF o Imagen)"
           }}</span>
-        </button>
+        </qz-button>
 
         <!-- Barra de progreso visual prominente durante la carga y calibración -->
         <div v-if="isProcessingBg" class="bg-processing-box ion-margin-top">
@@ -110,15 +111,17 @@
           ></ion-progress-bar>
         </div>
 
-        <button
-          type="button"
-          class="qz-btn-action qz-btn-action--ghost w-full ion-margin-top"
+        <qz-button
+          block
+          size="md"
+          variant="ghost"
+          class="sheet-guide-btn"
           @click="$emit('download-design-guide')"
           title="Descargar PDF limpio con marcadores y área segura para abrir en Canva o Illustrator"
         >
           <ion-icon :icon="downloadOutline"></ion-icon>
           <span>Descargar Plantilla Guía (PDF)</span>
-        </button>
+        </qz-button>
       </div>
 
       <!-- Estado del fondo cargado -->
@@ -143,28 +146,31 @@
                 : "Fondo activo y calibrado"
             }}
           </span>
-          <button
-            type="button"
-            class="bg-remove-btn"
+          <qz-button
+            size="sm"
+            pill
+            variant="danger"
             @click="$emit('remove-background')"
             title="Quitar fondo personalizado"
           >
-            Quitar fondo
-          </button>
+            <span>Quitar fondo</span>
+          </qz-button>
         </div>
         <p class="bg-status-text" v-if="bgStatusMessage">
           {{ bgStatusMessage }}
         </p>
-        <div class="bg-download-row ion-margin-top">
-          <button
-            type="button"
-            class="qz-btn-action qz-btn-action--primary w-full"
+        <div class="bg-download-row">
+          <qz-button
+            block
+            size="md"
+            variant="ghost"
+            class="sheet-bg-btn"
             @click="$emit('download-background')"
             title="Descargar una copia de tu diseño de fondo"
           >
             <ion-icon :icon="downloadOutline"></ion-icon>
             <span>Descargar Mi Diseño de Fondo</span>
-          </button>
+          </qz-button>
         </div>
       </div>
     </div>
@@ -511,6 +517,26 @@ export default {
   margin: 6px 0 0 0;
   line-height: 1.4;
 }
+.bg-download-row {
+  margin-top: 10px;
+}
+
+.sheet-guide-btn,
+.sheet-bg-btn {
+  margin-top: 10px;
+  padding: 10px 14px !important;
+  font-size: 13.5px !important;
+  line-height: 1.3 !important;
+  width: 100%;
+  display: flex !important;
+}
+
+.sheet-guide-btn ion-icon,
+.sheet-bg-btn ion-icon {
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
 .panel-card {
   background: #ffffff;
   border-radius: 10px;
@@ -542,7 +568,8 @@ export default {
 
 .mode-toggle-group {
   display: flex;
-  background: #e2e8f0;
+  background: var(--qz-color-purple-light, #efeefc);
+  border: 1px solid rgba(106, 90, 224, 0.15);
   border-radius: 8px;
   padding: 3px;
   gap: 3px;
@@ -555,7 +582,7 @@ export default {
   background: transparent;
   border-radius: 6px;
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 700;
   color: #475569;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -563,8 +590,8 @@ export default {
 
 .mode-btn--active {
   background: #ffffff;
-  color: #2563eb;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  color: #6a5ae0;
+  box-shadow: 0 1px 4px rgba(106, 90, 224, 0.2);
 }
 
 .mode-hint {
@@ -618,67 +645,150 @@ export default {
   padding: 4px 8px 0 8px;
 }
 
-@media (prefers-color-scheme: dark) {
-  .panel-card {
-    background: #1d1838;
-    border-color: rgba(255, 255, 255, 0.08);
-  }
-}
-
-:global(body.dark) .panel-card,
-:global(html.dark) .panel-card,
-:global(.dark) .panel-card {
+/* ==========================================================================
+   DARK MODE OVERRIDES
+   ========================================================================== */
+body.dark .panel-card,
+html.dark .panel-card,
+.dark .panel-card {
   background: #1d1838;
   border-color: rgba(255, 255, 255, 0.08);
   color: #f7f7fd;
 }
 
-:global(body.dark) .panel-card-title,
-:global(html.dark) .panel-card-title,
-:global(.dark) .panel-card-title {
+body.dark .panel-card-title,
+html.dark .panel-card-title,
+.dark .panel-card-title {
   color: #f7f7fd;
 }
 
-:global(body.dark) .mode-select-label,
-:global(html.dark) .mode-select-label,
-:global(.dark) .mode-select-label,
-:global(body.dark) .num-field label,
-:global(html.dark) .num-field label,
-:global(.dark) .num-field label {
+body.dark .panel-card-desc,
+html.dark .panel-card-desc,
+.dark .panel-card-desc {
   color: #9e9bb8;
 }
 
-:global(body.dark) .num-input-box,
-:global(html.dark) .num-input-box,
-:global(.dark) .num-input-box {
+body.dark .mode-select-label,
+html.dark .mode-select-label,
+.dark .mode-select-label,
+body.dark .num-field label,
+html.dark .num-field label,
+.dark .num-field label {
+  color: #f7f7fd;
+}
+
+body.dark .num-input-box,
+html.dark .num-input-box,
+.dark .num-input-box {
   background: #231d42;
   color: #f7f7fd;
   border-color: rgba(255, 255, 255, 0.12);
 }
 
-:global(body.dark) .mode-toggle-group,
-:global(html.dark) .mode-toggle-group,
-:global(.dark) .mode-toggle-group {
-  background: #231d42;
+body.dark .mode-toggle-group,
+html.dark .mode-toggle-group,
+.dark .mode-toggle-group {
+  background: #120f24;
+  border-color: rgba(255, 255, 255, 0.1);
 }
 
-:global(body.dark) .mode-btn,
-:global(html.dark) .mode-btn,
-:global(.dark) .mode-btn {
+body.dark .mode-btn,
+html.dark .mode-btn,
+.dark .mode-btn {
   color: #9e9bb8;
 }
 
-:global(body.dark) .mode-btn--active,
-:global(html.dark) .mode-btn--active,
-:global(.dark) .mode-btn--active {
-  background: #2f2759;
+body.dark .mode-btn--active,
+html.dark .mode-btn--active,
+.dark .mode-btn--active {
+  background: #252048;
+  color: #f7f7fd;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+
+body.dark .mode-hint,
+html.dark .mode-hint,
+.dark .mode-hint {
+  background: #1e1b4b;
   color: #c0b7ff;
 }
 
-:global(body.dark) .mode-hint,
-:global(html.dark) .mode-hint,
-:global(.dark) .mode-hint {
-  background: #172554;
-  color: #93c5fd;
+body.dark .bg-status-card,
+html.dark .bg-status-card,
+.dark .bg-status-card {
+  background: #231d42;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+body.dark .bg-status-text,
+html.dark .bg-status-text,
+.dark .bg-status-text {
+  color: #c0b7ff;
+}
+
+body.dark .canvas-size-hint,
+html.dark .canvas-size-hint,
+.dark .canvas-size-hint {
+  color: #9e9bb8;
+}
+
+@media (prefers-color-scheme: dark) {
+  .panel-card {
+    background: #1d1838;
+    border-color: rgba(255, 255, 255, 0.08);
+    color: #f7f7fd;
+  }
+
+  .panel-card-title {
+    color: #f7f7fd;
+  }
+
+  .panel-card-desc {
+    color: #9e9bb8;
+  }
+
+  .mode-select-label,
+  .num-field label {
+    color: #f7f7fd;
+  }
+
+  .num-input-box {
+    background: #231d42;
+    color: #f7f7fd;
+    border-color: rgba(255, 255, 255, 0.12);
+  }
+
+  .mode-toggle-group {
+    background: #120f24;
+    border-color: rgba(255, 255, 255, 0.1);
+  }
+
+  .mode-btn {
+    color: #9e9bb8;
+  }
+
+  .mode-btn--active {
+    background: #252048;
+    color: #f7f7fd;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  }
+
+  .mode-hint {
+    background: #1e1b4b;
+    color: #c0b7ff;
+  }
+
+  .bg-status-card {
+    background: #231d42;
+    border-color: rgba(255, 255, 255, 0.1);
+  }
+
+  .bg-status-text {
+    color: #c0b7ff;
+  }
+
+  .canvas-size-hint {
+    color: #9e9bb8;
+  }
 }
 </style>

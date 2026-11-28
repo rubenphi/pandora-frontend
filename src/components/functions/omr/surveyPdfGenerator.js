@@ -794,8 +794,10 @@ async function loadImageAsDataUrl(url) {
         canvas.width = img.naturalWidth || img.width;
         canvas.height = img.naturalHeight || img.height;
         const ctx = canvas.getContext("2d");
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
         ctx.drawImage(img, 0, 0);
-        resolve(canvas.toDataURL("image/png"));
+        resolve(canvas.toDataURL("image/jpeg", 0.92));
       } catch (e) {
         console.error("Error drawing image to canvas:", e);
         resolve(null);
@@ -870,9 +872,12 @@ export async function generateSingleScanPDF({
     });
 
     const isParent = surveyType === "parent";
-    const titleText = isParent
-      ? "Encuesta a Padres de Familia"
-      : "Encuesta a Estudiantes";
+    const titleText =
+      typeof surveyType === "string" && !["parent", "student"].includes(surveyType)
+        ? surveyType
+        : isParent
+        ? "Encuesta a Padres de Familia"
+        : "Encuesta a Estudiantes";
 
     // Encabezado
     pdf.setFont("helvetica", "bold");
@@ -921,7 +926,12 @@ export async function generateSingleScanPDF({
     const posX = 15 + (maxW - targetW) / 2;
     const posY = 32 + (maxH - targetH) / 2;
 
-    pdf.addImage(dataUrl, "PNG", posX, posY, targetW, targetH, undefined, "FAST");
+    const isJpeg =
+      dataUrl.startsWith("data:image/jpeg") ||
+      dataUrl.startsWith("data:image/jpg");
+    const imgFormat = isJpeg ? "JPEG" : "PNG";
+
+    pdf.addImage(dataUrl, imgFormat, posX, posY, targetW, targetH, undefined, "NONE");
 
     // Pie de página
     pdf.setFont("helvetica", "normal");
@@ -999,9 +1009,12 @@ export async function generateScansCompilationPDF(
     });
 
     const isParent = surveyType === "parent";
-    const titleText = isParent
-      ? "Encuesta a Padres de Familia"
-      : "Encuesta a Estudiantes";
+    const titleText =
+      typeof surveyType === "string" && !["parent", "student"].includes(surveyType)
+        ? surveyType
+        : isParent
+        ? "Encuesta a Padres de Familia"
+        : "Encuesta a Estudiantes";
 
     const maxW = 185;
     const maxH = 228;
@@ -1067,15 +1080,20 @@ export async function generateScansCompilationPDF(
           const posX = 15 + (maxW - targetW) / 2;
           const posY = 32 + (maxH - targetH) / 2;
 
+          const isJpeg =
+            dataUrl.startsWith("data:image/jpeg") ||
+            dataUrl.startsWith("data:image/jpg");
+          const imgFormat = isJpeg ? "JPEG" : "PNG";
+
           pdf.addImage(
             dataUrl,
-            "PNG",
+            imgFormat,
             posX,
             posY,
             targetW,
             targetH,
             undefined,
-            "FAST",
+            "NONE"
           );
         } else {
           pdf.setFont("helvetica", "italic");

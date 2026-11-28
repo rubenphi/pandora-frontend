@@ -23,9 +23,9 @@ const LIKERT_COLORS = {
   "Algunas veces": "#F0A500",
   "Casi siempre": "#65C18C",
   Siempre: "#38A3A5",
-  "Sí": "#38A3A5",
-  "Si": "#38A3A5",
-  "No": "#E05D5D",
+  Sí: "#38A3A5",
+  Si: "#38A3A5",
+  No: "#E05D5D",
 };
 
 /**
@@ -47,13 +47,18 @@ function getAnswerValue(response, secKey, qIdx) {
   if (Array.isArray(secData)) {
     const item = secData[qIdx];
     if (item !== null && typeof item === "object") {
-      return String(item.answer !== undefined ? item.answer : item.value || "").trim();
+      return String(
+        item.answer !== undefined ? item.answer : item.value || "",
+      ).trim();
     }
     return String(item || "").trim();
   } else if (typeof secData === "object") {
-    const item = secData[qIdx + 1] !== undefined ? secData[qIdx + 1] : secData[qIdx];
+    const item =
+      secData[qIdx + 1] !== undefined ? secData[qIdx + 1] : secData[qIdx];
     if (item !== null && typeof item === "object") {
-      return String(item.answer !== undefined ? item.answer : item.value || "").trim();
+      return String(
+        item.answer !== undefined ? item.answer : item.value || "",
+      ).trim();
     }
     return String(item || "").trim();
   }
@@ -66,9 +71,10 @@ function getAnswerValue(response, secKey, qIdx) {
 export function generateStackedBarChartCanvas(section, responses) {
   const secKey = section.name || "";
   const rows = Number(section.rows || 1);
-  const labels = Array.isArray(section.labels) && section.labels.length > 0
-    ? section.labels.map((l) => String(l).replace(/\n\d+/g, "").trim())
-    : ["Nunca", "Algunas veces", "Casi siempre", "Siempre"];
+  const labels =
+    Array.isArray(section.labels) && section.labels.length > 0
+      ? section.labels.map((l) => String(l).replace(/\n\d+/g, "").trim())
+      : ["Nunca", "Algunas veces", "Casi siempre", "Siempre"];
 
   const counts = [];
   for (let r = 0; r < rows; r++) {
@@ -152,7 +158,8 @@ export function generateStackedBarChartCanvas(section, responses) {
     if (qPrompt) {
       ctx.fillStyle = "#64748b";
       ctx.font = "11px Arial, sans-serif";
-      const shortPrompt = qPrompt.length > 24 ? qPrompt.substring(0, 22) + "..." : qPrompt;
+      const shortPrompt =
+        qPrompt.length > 24 ? qPrompt.substring(0, 22) + "..." : qPrompt;
       ctx.fillText(shortPrompt, 40, yCenter + 10);
     }
 
@@ -258,7 +265,12 @@ export function generateRadarChartCanvas(section, responses) {
     responses.forEach((resp) => {
       for (let r = 0; r < rows; r++) {
         const ans = getAnswerValue(resp, secKey, r);
-        const labels = section.labels || ["Nunca", "Algunas veces", "Casi siempre", "Siempre"];
+        const labels = section.labels || [
+          "Nunca",
+          "Algunas veces",
+          "Casi siempre",
+          "Siempre",
+        ];
         const optIdx = labels.findIndex((l) => String(l).includes(ans));
         if (optIdx !== -1) {
           scores[r] += (optIdx + 1) / labels.length;
@@ -326,10 +338,16 @@ export function generateRadarChartCanvas(section, responses) {
     const yLabel = centerY + (radius + 28) * Math.sin(angle);
     ctx.fillStyle = "#1e293b";
     ctx.font = "bold 12px Arial, sans-serif";
-    ctx.textAlign = Math.abs(Math.cos(angle)) < 0.2 ? "center" : Math.cos(angle) > 0 ? "left" : "right";
+    ctx.textAlign =
+      Math.abs(Math.cos(angle)) < 0.2
+        ? "center"
+        : Math.cos(angle) > 0
+        ? "left"
+        : "right";
     ctx.textBaseline = "middle";
 
-    const labelText = axes[a].length > 18 ? axes[a].substring(0, 16) + "..." : axes[a];
+    const labelText =
+      axes[a].length > 18 ? axes[a].substring(0, 16) + "..." : axes[a];
     ctx.fillText(labelText, xLabel, yLabel);
   }
 
@@ -337,11 +355,12 @@ export function generateRadarChartCanvas(section, responses) {
   ctx.beginPath();
   const dataPoints = [];
   for (let a = 0; a < numAxes; a++) {
-    const frac = totalResponses > 0
-      ? isMultiselect
-        ? Math.min(1, scores[a] / totalResponses)
-        : Math.min(1, scores[a] / totalResponses)
-      : 0;
+    const frac =
+      totalResponses > 0
+        ? isMultiselect
+          ? Math.min(1, scores[a] / totalResponses)
+          : Math.min(1, scores[a] / totalResponses)
+        : 0;
     const rData = radius * frac;
     const angle = a * angleStep - Math.PI / 2;
     const x = centerX + rData * Math.cos(angle);
@@ -381,9 +400,10 @@ export function generateRadarChartCanvas(section, responses) {
  */
 export function generatePieChartCanvas(section, responses) {
   const secKey = section.name || "";
-  const rawLabels = Array.isArray(section.labels) && section.labels.length > 0
-    ? section.labels.map((l) => String(l).replace(/\n\d+/g, "").trim())
-    : ["Sí", "No"];
+  const rawLabels =
+    Array.isArray(section.labels) && section.labels.length > 0
+      ? section.labels.map((l) => String(l).replace(/\n\d+/g, "").trim())
+      : ["Sí", "No"];
 
   const counts = {};
   rawLabels.forEach((lbl) => (counts[lbl] = 0));
@@ -395,7 +415,9 @@ export function generatePieChartCanvas(section, responses) {
       counts[ans]++;
       totalValid++;
     } else if (ans) {
-      const matched = rawLabels.find((l) => l.toLowerCase() === ans.toLowerCase());
+      const matched = rawLabels.find(
+        (l) => l.toLowerCase() === ans.toLowerCase(),
+      );
       if (matched) {
         counts[matched]++;
         totalValid++;
@@ -422,7 +444,10 @@ export function generatePieChartCanvas(section, responses) {
 
   rawLabels.forEach((label, idx) => {
     const count = counts[label] || 0;
-    const sliceAngle = totalValid > 0 ? (count / totalValid) * (Math.PI * 2) : (Math.PI * 2) / rawLabels.length;
+    const sliceAngle =
+      totalValid > 0
+        ? (count / totalValid) * (Math.PI * 2)
+        : (Math.PI * 2) / rawLabels.length;
     const endAngle = startAngle + sliceAngle;
     const color = getOptionColor(label, idx);
 
@@ -471,7 +496,8 @@ export function generatePieChartCanvas(section, responses) {
   rawLabels.forEach((label, idx) => {
     const color = getOptionColor(label, idx);
     const count = counts[label] || 0;
-    const pct = totalValid > 0 ? ((count / totalValid) * 100).toFixed(1) : "0.0";
+    const pct =
+      totalValid > 0 ? ((count / totalValid) * 100).toFixed(1) : "0.0";
 
     ctx.fillStyle = color;
     ctx.fillRect(legendX, legendY, 18, 18);
@@ -502,11 +528,16 @@ export function generatePieChartCanvas(section, responses) {
 /**
  * Genera un reporte PDF profesional con el análisis graficado de una sesión de encuesta
  */
-export async function generateCustomSurveyReportPDF({ session, template, responses }) {
+export async function generateCustomSurveyReportPDF({
+  session,
+  template,
+  responses,
+}) {
   if (!responses || responses.length === 0) {
     const alert = await alertController.create({
       header: "Sin Respuestas",
-      message: "No hay hojas escaneadas ni respuestas registradas en esta sesión para graficar.",
+      message:
+        "No hay hojas escaneadas ni respuestas registradas en esta sesión para graficar.",
       buttons: ["OK"],
     });
     await alert.present();
@@ -535,8 +566,25 @@ export async function generateCustomSurveyReportPDF({ session, template, respons
 
     const sections = template.questionsConfig?.sections || [];
     const scannableSections = sections.filter(
-      (s) => s.type !== "instruction" && s.type !== "code"
+      (s) => s.type !== "instruction" && s.type !== "code",
     );
+
+    // Fecha de la sesión / análisis (debe ser la misma fecha elegida para la sesión, sin importar cuándo se descargue)
+    const rawDate =
+      session.sessionDate ||
+      session.createdAt ||
+      new Date().toISOString().split("T")[0];
+    let formattedAnalysisDate = "";
+    if (typeof rawDate === "string" && /^\d{4}-\d{2}-\d{2}/.test(rawDate)) {
+      const [y, m, d] = rawDate.split("T")[0].split("-");
+      formattedAnalysisDate = `${d}/${m}/${y}`;
+    } else {
+      try {
+        formattedAnalysisDate = new Date(rawDate).toLocaleDateString("es-CO");
+      } catch (e) {
+        formattedAnalysisDate = String(rawDate);
+      }
+    }
 
     // Encabezado decorativo institucional
     const drawPageHeader = (subtitle) => {
@@ -546,12 +594,16 @@ export async function generateCustomSurveyReportPDF({ session, template, respons
       pdf.setFont("helvetica", "bold");
       pdf.setFontSize(8.5);
       pdf.setTextColor(255, 255, 255);
-      pdf.text("PANDORA OMR • INFORME DE ANÁLISIS ESTADÍSTICO DE ENCUESTA", marginX, 8);
+      pdf.text(
+        "PANDORA OMR • INFORME DE ANÁLISIS ESTADÍSTICO DE ENCUESTA",
+        marginX,
+        8,
+      );
 
       pdf.setFont("helvetica", "normal");
       pdf.setFontSize(8);
       pdf.setTextColor(203, 213, 225);
-      pdf.text(new Date().toLocaleDateString("es-CO"), pageWidth - marginX - 25, 8);
+      pdf.text(formattedAnalysisDate, pageWidth - marginX - 25, 8);
 
       // Título secundario
       pdf.setFont("helvetica", "bold");
@@ -572,11 +624,15 @@ export async function generateCustomSurveyReportPDF({ session, template, respons
       pdf.setFont("helvetica", "normal");
       pdf.setFontSize(8);
       pdf.setTextColor(148, 163, 184);
-      pdf.text("Generado por Pandora Evaluación y OMR", marginX, pageHeight - 7);
+      pdf.text(
+        "Generado por Pandora Evaluación y OMR",
+        marginX,
+        pageHeight - 7,
+      );
       pdf.text(
         `Página ${currentPage} de ${totalPages}`,
         pageWidth - marginX - 20,
-        pageHeight - 7
+        pageHeight - 7,
       );
     };
 
@@ -602,13 +658,37 @@ export async function generateCustomSurveyReportPDF({ session, template, respons
     pdf.setTextColor(71, 85, 105);
 
     let infoY = 50;
-    pdf.text(`Identificador / Sesión: ${session.label || "General"}`, marginX + 6, infoY);
-    pdf.text(`Año lectivo / Periodo: ${session.year || new Date().getFullYear()}`, marginX + 6, infoY + 6);
-    pdf.text(`Total de hojas procesadas: ${responses.length} encuestas`, marginX + 6, infoY + 12);
+    pdf.text(
+      `Identificador / Sesión: ${session.label || "General"}`,
+      marginX + 6,
+      infoY,
+    );
+    pdf.text(
+      `Año lectivo / Periodo: ${session.year || new Date().getFullYear()}`,
+      marginX + 6,
+      infoY + 6,
+    );
+    pdf.text(
+      `Total de hojas procesadas: ${responses.length} encuestas`,
+      marginX + 6,
+      infoY + 12,
+    );
 
-    pdf.text(`Tipo de plantilla: ${template.slug || "Personalizada"}`, marginX + 105, infoY);
-    pdf.text(`Fecha de emisión: ${new Date().toLocaleDateString("es-CO")}`, marginX + 105, infoY + 6);
-    pdf.text(`Secciones analizadas: ${scannableSections.length}`, marginX + 105, infoY + 12);
+    pdf.text(
+      `Tipo de plantilla: ${template.slug || "Personalizada"}`,
+      marginX + 105,
+      infoY,
+    );
+    pdf.text(
+      `Fecha del análisis: ${formattedAnalysisDate}`,
+      marginX + 105,
+      infoY + 6,
+    );
+    pdf.text(
+      `Secciones analizadas: ${scannableSections.length}`,
+      marginX + 105,
+      infoY + 12,
+    );
 
     // Métricas en cajas destacadas
     const boxW = (contentW - 12) / 3;
@@ -624,10 +704,14 @@ export async function generateCustomSurveyReportPDF({ session, template, respons
     pdf.setFont("helvetica", "bold");
     pdf.setFontSize(16);
     pdf.setTextColor(67, 97, 238);
-    pdf.text(`${responses.length}`, marginX + boxW / 2, boxY + 12, { align: "center" });
+    pdf.text(`${responses.length}`, marginX + boxW / 2, boxY + 12, {
+      align: "center",
+    });
     pdf.setFontSize(8.5);
     pdf.setTextColor(100, 116, 139);
-    pdf.text("Hojas Tabuladas", marginX + boxW / 2, boxY + 20, { align: "center" });
+    pdf.text("Hojas Tabuladas", marginX + boxW / 2, boxY + 20, {
+      align: "center",
+    });
 
     // Caja 2: Total Preguntas
     pdf.setFillColor(236, 253, 245); // Emerald ligero
@@ -635,10 +719,14 @@ export async function generateCustomSurveyReportPDF({ session, template, respons
     pdf.setFont("helvetica", "bold");
     pdf.setFontSize(16);
     pdf.setTextColor(16, 185, 129);
-    pdf.text(`${totalQuestions}`, marginX + boxW + 6 + boxW / 2, boxY + 12, { align: "center" });
+    pdf.text(`${totalQuestions}`, marginX + boxW + 6 + boxW / 2, boxY + 12, {
+      align: "center",
+    });
     pdf.setFontSize(8.5);
     pdf.setTextColor(100, 116, 139);
-    pdf.text("Preguntas Evaluadas", marginX + boxW + 6 + boxW / 2, boxY + 20, { align: "center" });
+    pdf.text("Preguntas Evaluadas", marginX + boxW + 6 + boxW / 2, boxY + 20, {
+      align: "center",
+    });
 
     // Caja 3: Secciones
     pdf.setFillColor(254, 243, 199); // Amber ligero
@@ -646,10 +734,20 @@ export async function generateCustomSurveyReportPDF({ session, template, respons
     pdf.setFont("helvetica", "bold");
     pdf.setFontSize(16);
     pdf.setTextColor(217, 119, 6);
-    pdf.text(`${scannableSections.length}`, marginX + (boxW + 6) * 2 + boxW / 2, boxY + 12, { align: "center" });
+    pdf.text(
+      `${scannableSections.length}`,
+      marginX + (boxW + 6) * 2 + boxW / 2,
+      boxY + 12,
+      { align: "center" },
+    );
     pdf.setFontSize(8.5);
     pdf.setTextColor(100, 116, 139);
-    pdf.text("Dimensiones / Bloques", marginX + (boxW + 6) * 2 + boxW / 2, boxY + 20, { align: "center" });
+    pdf.text(
+      "Dimensiones / Bloques",
+      marginX + (boxW + 6) * 2 + boxW / 2,
+      boxY + 20,
+      { align: "center" },
+    );
 
     // Resumen de secciones incluidas
     pdf.setFont("helvetica", "bold");
@@ -665,7 +763,11 @@ export async function generateCustomSurveyReportPDF({ session, template, respons
       pdf.setFont("helvetica", "bold");
       pdf.setFontSize(10);
       pdf.setTextColor(51, 65, 85);
-      pdf.text(`${idx + 1}. ${sec.title || sec.name}`, marginX + 6, secListY + 9);
+      pdf.text(
+        `${idx + 1}. ${sec.title || sec.name}`,
+        marginX + 6,
+        secListY + 9,
+      );
 
       pdf.setFont("helvetica", "normal");
       pdf.setFontSize(8.5);
@@ -678,8 +780,15 @@ export async function generateCustomSurveyReportPDF({ session, template, respons
           : sec.chartType === "table"
           ? "Solo Tabla"
           : "Barras Apiladas (100%)";
-      const qCountText = sec.type === "multiselect" ? "1 preg. multiselección" : `${sec.rows || 1} preguntas`;
-      pdf.text(`${qCountText} • ${graphLabel}`, pageWidth - marginX - 52, secListY + 9);
+      const qCountText =
+        sec.type === "multiselect"
+          ? "1 preg. multiselección"
+          : `${sec.rows || 1} preguntas`;
+      pdf.text(
+        `${qCountText} • ${graphLabel}`,
+        pageWidth - marginX - 52,
+        secListY + 9,
+      );
 
       secListY += 17;
     });
@@ -718,7 +827,16 @@ export async function generateCustomSurveyReportPDF({ session, template, respons
         const imgAspect = chartImg.height / chartImg.width;
         const imgW = contentW;
         const imgH = Math.min(imgW * imgAspect, 130);
-        pdf.addImage(chartImg.dataUrl, "PNG", marginX, 32, imgW, imgH, undefined, "FAST");
+        pdf.addImage(
+          chartImg.dataUrl,
+          "PNG",
+          marginX,
+          32,
+          imgW,
+          imgH,
+          undefined,
+          "FAST",
+        );
         tableY = 32 + imgH + 8;
       }
 
@@ -734,7 +852,10 @@ export async function generateCustomSurveyReportPDF({ session, template, respons
           Array.isArray(sec.options) && sec.options.length > 0
             ? sec.options.map((o) => String(o).trim()).filter(Boolean)
             : Array.isArray(sec.labels)
-            ? sec.labels.flat().map((l) => String(l).trim()).filter(Boolean)
+            ? sec.labels
+                .flat()
+                .map((l) => String(l).trim())
+                .filter(Boolean)
             : [];
 
         // Encabezados de tabla multiselección
@@ -745,8 +866,15 @@ export async function generateCustomSurveyReportPDF({ session, template, respons
         pdf.setFontSize(8);
         pdf.setTextColor(71, 85, 105);
         pdf.text("Herramienta / Recurso Evaluado", marginX + 3, tableY + 5);
-        pdf.text("Frecuencia (Respuestas)", marginX + contentW * 0.65, tableY + 5, { align: "center" });
-        pdf.text("Porcentaje (%)", marginX + contentW * 0.88, tableY + 5, { align: "center" });
+        pdf.text(
+          "Frecuencia (Respuestas)",
+          marginX + contentW * 0.65,
+          tableY + 5,
+          { align: "center" },
+        );
+        pdf.text("Porcentaje (%)", marginX + contentW * 0.88, tableY + 5, {
+          align: "center",
+        });
         tableY += 7;
 
         multiOptions.forEach((opt, oIdx) => {
@@ -754,12 +882,20 @@ export async function generateCustomSurveyReportPDF({ session, template, respons
           responses.forEach((resp) => {
             const list = resp.answers?.[sec.name];
             if (Array.isArray(list)) {
-              if (list.some((item) => String(item).trim().toLowerCase() === opt.toLowerCase())) {
+              if (
+                list.some(
+                  (item) =>
+                    String(item).trim().toLowerCase() === opt.toLowerCase(),
+                )
+              ) {
                 count++;
               }
             }
           });
-          const pct = responses.length > 0 ? Math.round((count / responses.length) * 100) : 0;
+          const pct =
+            responses.length > 0
+              ? Math.round((count / responses.length) * 100)
+              : 0;
 
           if (oIdx % 2 === 1) {
             pdf.setFillColor(248, 250, 252);
@@ -774,21 +910,28 @@ export async function generateCustomSurveyReportPDF({ session, template, respons
           pdf.setFont("helvetica", "normal");
           pdf.setFontSize(8);
           pdf.setTextColor(71, 85, 105);
-          pdf.text(`${count}`, marginX + contentW * 0.65, tableY + 4.5, { align: "center" });
-          pdf.text(`${pct}%`, marginX + contentW * 0.88, tableY + 4.5, { align: "center" });
+          pdf.text(`${count}`, marginX + contentW * 0.65, tableY + 4.5, {
+            align: "center",
+          });
+          pdf.text(`${pct}%`, marginX + contentW * 0.88, tableY + 4.5, {
+            align: "center",
+          });
 
           tableY += 6;
           if (tableY > pageHeight - 20) {
             pdf.addPage();
-            drawPageHeader(`Análisis de Resultados: ${sec.title || sec.name} (Cont.)`);
+            drawPageHeader(
+              `Análisis de Resultados: ${sec.title || sec.name} (Cont.)`,
+            );
             tableY = 35;
           }
         });
       } else {
         // Encabezados de tabla
-        const labels = Array.isArray(sec.labels) && sec.labels.length > 0
-          ? sec.labels.map((l) => String(l).replace(/\n\d+/g, "").trim())
-          : ["Nunca", "Algunas veces", "Casi siempre", "Siempre"];
+        const labels =
+          Array.isArray(sec.labels) && sec.labels.length > 0
+            ? sec.labels.map((l) => String(l).replace(/\n\d+/g, "").trim())
+            : ["Nunca", "Algunas veces", "Casi siempre", "Siempre"];
 
         const colW = (contentW - 35) / labels.length;
         pdf.setFillColor(241, 245, 249);
@@ -800,7 +943,9 @@ export async function generateCustomSurveyReportPDF({ session, template, respons
         pdf.text("Ítem", marginX + 3, tableY + 5);
 
         labels.forEach((lbl, lIdx) => {
-          pdf.text(lbl, marginX + 35 + lIdx * colW + colW / 2, tableY + 5, { align: "center" });
+          pdf.text(lbl, marginX + 35 + lIdx * colW + colW / 2, tableY + 5, {
+            align: "center",
+          });
         });
         tableY += 7;
 
@@ -826,21 +971,29 @@ export async function generateCustomSurveyReportPDF({ session, template, respons
               const ans = getAnswerValue(resp, sec.name, r);
               if (ans === lbl) count++;
             });
-            const pct = responses.length > 0 ? Math.round((count / responses.length) * 100) : 0;
+            const pct =
+              responses.length > 0
+                ? Math.round((count / responses.length) * 100)
+                : 0;
 
             pdf.setFont("helvetica", "normal");
             pdf.setFontSize(7.5);
             pdf.setTextColor(71, 85, 105);
-            pdf.text(`${count} (${pct}%)`, marginX + 35 + lIdx * colW + colW / 2, tableY + 4.5, {
-              align: "center",
-            });
+            pdf.text(
+              `${count} (${pct}%)`,
+              marginX + 35 + lIdx * colW + colW / 2,
+              tableY + 4.5,
+              {
+                align: "center",
+              },
+            );
           });
 
           tableY += 6;
           if (tableY > pageHeight - 20) break; // Evitar desborde
         }
       }
-      }
+    }
 
     // Dibujar pie de página en todas las páginas
     const totalPages = pdf.getNumberOfPages();
@@ -850,8 +1003,16 @@ export async function generateCustomSurveyReportPDF({ session, template, respons
     }
 
     // Nombre de archivo limpio
-    const cleanSessionName = (session.label || "sesion").replace(/[^a-zA-Z0-9_-]/g, "_");
-    const filename = `Informe_Graficado_${cleanSessionName}_${new Date().toISOString().slice(0, 10)}.pdf`;
+    const cleanSessionName = (session.label || "sesion").replace(
+      /[^a-zA-Z0-9_-]/g,
+      "_",
+    );
+    const cleanDateStr = session.sessionDate
+      ? String(session.sessionDate).split("T")[0]
+      : session.createdAt
+      ? String(session.createdAt).split("T")[0]
+      : new Date().toISOString().slice(0, 10);
+    const filename = `Informe_Graficado_${cleanSessionName}_${cleanDateStr}.pdf`;
 
     if (Capacitor.isNativePlatform()) {
       const pdfOutput = pdf.output("datauristring");

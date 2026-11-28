@@ -199,6 +199,7 @@ export default {
   display: flex;
   height: 100%;
   overflow: hidden;
+  background: var(--qz-color-bg, #efeefc);
 }
 
 .left-panel {
@@ -206,8 +207,8 @@ export default {
   min-width: 280px;
   max-width: 360px;
   overflow-y: auto;
-  background: #f4f3fb;
-  border-right: 1px solid #e2e8f0;
+  background: var(--qz-color-bg, #efeefc);
+  border-right: 1px solid var(--qz-color-border, rgba(106, 90, 224, 0.08));
   padding: 10px 8px;
   display: flex;
   flex-direction: column;
@@ -225,17 +226,29 @@ export default {
   }
 }
 
+body.dark .left-panel,
+html.dark .left-panel,
+.dark .left-panel {
+  background: #110d26;
+  border-right-color: rgba(255, 255, 255, 0.08);
+}
+
+body.dark .loading-overlay,
+html.dark .loading-overlay,
+.dark .loading-overlay {
+  color: #a39bf0;
+  background: #110d26;
+}
+
 @media (prefers-color-scheme: dark) {
   .left-panel {
     background: #110d26;
     border-right-color: rgba(255, 255, 255, 0.08);
   }
-}
 
-:global(body.dark) .left-panel,
-:global(html.dark) .left-panel,
-:global(.dark) .left-panel {
-  background: #110d26;
-  border-right-color: rgba(255, 255, 255, 0.08);
+  .loading-overlay {
+    color: #a39bf0;
+    background: #110d26;
+  }
 }
 </style>

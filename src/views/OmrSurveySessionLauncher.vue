@@ -37,7 +37,8 @@
               {{ template ? template.name : "Sesiones de Encuesta" }}
             </h1>
             <p class="qz-hero-subtitle">
-              {{ template?.slug }} &bull; {{ sectionCount }} secciones &bull; Seleccione una sesión de aplicación o cree una nueva.
+              {{ template?.slug }} &bull; {{ sectionCount }} secciones &bull;
+              Seleccione una sesión de aplicación o cree una nueva.
             </p>
           </div>
         </header>
@@ -79,7 +80,9 @@
             <!-- SPINNER DE CARGA -->
             <div v-if="loading" class="qz-empty-card">
               <ion-spinner name="crescent" color="primary"></ion-spinner>
-              <p class="qz-empty-desc">Cargando información de la encuesta...</p>
+              <p class="qz-empty-desc">
+                Cargando información de la encuesta...
+              </p>
             </div>
 
             <!-- LISTADO DE SESIONES -->
@@ -109,13 +112,26 @@
                     <div class="qz-session-meta">
                       <span class="qz-meta-tag">{{ s.year }}</span>
                       <span class="qz-meta-dot">&bull;</span>
-                      <span class="qz-meta-date">Creada {{ formatDate(s.createdAt) }}</span>
+                      <span class="qz-meta-date">{{
+                        s.sessionDate
+                          ? formatDate(s.sessionDate)
+                          : formatDate(s.createdAt)
+                      }}</span>
                     </div>
                   </div>
                   <div class="qz-session-badge-wrap">
                     <span class="qz-count-badge">
                       {{ s.responsesCount || 0 }} hojas
                     </span>
+                    <qz-button
+                      size="sm"
+                      circle
+                      variant="translucent"
+                      @click.stop="openEditModal(s)"
+                      title="Editar sesión"
+                    >
+                      <ion-icon :icon="createOutline"></ion-icon>
+                    </qz-button>
                     <qz-button
                       size="sm"
                       pill
@@ -147,7 +163,8 @@
                 </div>
                 <h4 class="qz-empty-title">No hay sesiones registradas</h4>
                 <p class="qz-empty-desc">
-                  Crea tu primera sesión (por ejemplo: "Año 2026 - Grado 10A") para comenzar a escanear respuestas.
+                  Crea tu primera sesión (por ejemplo: "Año 2026 - Grado 10A")
+                  para comenzar a escanear respuestas.
                 </p>
                 <qz-button
                   pill
@@ -199,6 +216,15 @@
           </div>
 
           <div class="qz-input-group">
+            <label class="qz-input-label">Fecha de la Sesión / Análisis</label>
+            <input
+              type="date"
+              v-model="form.sessionDate"
+              class="qz-form-input"
+            />
+          </div>
+
+          <div class="qz-input-group">
             <label class="qz-input-label">Nombre o Etiqueta de la Sesión</label>
             <input
               type="text"
@@ -217,7 +243,76 @@
             :disabled="!form.label || isCreating"
           >
             <ion-icon :icon="saveOutline"></ion-icon>
-            <span>{{ isCreating ? "Creando sesión..." : "Guardar y Comenzar" }}</span>
+            <span>{{
+              isCreating ? "Creando sesión..." : "Guardar y Comenzar"
+            }}</span>
+          </qz-button>
+        </div>
+      </div>
+    </ion-modal>
+
+    <!-- MODAL QUEEZY PARA EDITAR SESIÓN -->
+    <ion-modal
+      :is-open="showEditModal"
+      @did-dismiss="closeEditModal"
+      class="qz-session-modal"
+    >
+      <div class="qz-modal-content">
+        <div class="qz-modal-header">
+          <div class="qz-modal-badge">EDITAR SESIÓN</div>
+          <h3 class="qz-modal-title">Modificar Sesión</h3>
+          <qz-button
+            circle
+            size="sm"
+            variant="ghost"
+            @click="closeEditModal"
+            aria-label="Cerrar"
+          >
+            <ion-icon :icon="closeOutline"></ion-icon>
+          </qz-button>
+        </div>
+
+        <div class="qz-modal-body">
+          <div class="qz-input-group">
+            <label class="qz-input-label">Año Lectivo o Periodo</label>
+            <input
+              type="number"
+              v-model.number="editForm.year"
+              :min="2020"
+              :max="2100"
+              class="qz-form-input"
+            />
+          </div>
+
+          <div class="qz-input-group">
+            <label class="qz-input-label">Fecha de la Sesión / Análisis</label>
+            <input
+              type="date"
+              v-model="editForm.sessionDate"
+              class="qz-form-input"
+            />
+          </div>
+
+          <div class="qz-input-group">
+            <label class="qz-input-label">Nombre o Etiqueta de la Sesión</label>
+            <input
+              type="text"
+              v-model="editForm.label"
+              placeholder="Ej: Grado 10-A, Sede Principal"
+              class="qz-form-input"
+              @keyup.enter="updateSession"
+            />
+          </div>
+
+          <qz-button
+            block
+            size="lg"
+            variant="primary"
+            @click="updateSession"
+            :disabled="!editForm.label || isUpdating"
+          >
+            <ion-icon :icon="saveOutline"></ion-icon>
+            <span>{{ isUpdating ? "Guardando..." : "Actualizar Sesión" }}</span>
           </qz-button>
         </div>
       </div>
@@ -233,6 +328,7 @@ import {
   IonSpinner,
   IonModal,
   alertController,
+  onIonViewWillEnter,
 } from "@ionic/vue";
 import { ref, computed, onMounted } from "vue";
 import { useRouter, useRoute } from "vue-router";
@@ -270,10 +366,20 @@ export default {
     const loading = ref(true);
     const showModal = ref(false);
     const isCreating = ref(false);
+    const showEditModal = ref(false);
+    const isUpdating = ref(false);
+    const editingSession = ref(null);
 
     const form = ref({
       year: new Date().getFullYear(),
       label: "",
+      sessionDate: new Date().toISOString().split("T")[0],
+    });
+
+    const editForm = ref({
+      year: new Date().getFullYear(),
+      label: "",
+      sessionDate: "",
     });
 
     const sectionCount = computed(() => {
@@ -321,7 +427,27 @@ export default {
         const res = await axios.get("/surveys/sessions", {
           params: { templateId: templateId.value },
         });
-        sessions.value = res.data || [];
+        const data = res.data || [];
+
+        // Totalizar hojas escaneadas por cada sesión
+        try {
+          const allRes = await axios.get("/surveys/responses", {
+            params: { templateId: templateId.value },
+          });
+          const responses = allRes.data || [];
+          const responseCounts = {};
+          for (const r of responses) {
+            const sid = r.session?.id || r.sessionId || 0;
+            responseCounts[sid] = (responseCounts[sid] || 0) + 1;
+          }
+          data.forEach((s) => {
+            s.responsesCount = responseCounts[s.id] || 0;
+          });
+        } catch (cErr) {
+          console.warn("No se pudieron cargar conteos de respuestas:", cErr);
+        }
+
+        sessions.value = data;
       } catch (err) {
         console.error("fetchSessions error:", err);
       }
@@ -331,12 +457,73 @@ export default {
       form.value = {
         year: new Date().getFullYear(),
         label: "",
+        sessionDate: new Date().toISOString().split("T")[0],
       };
       showModal.value = true;
     };
 
     const closeModal = () => {
       showModal.value = false;
+    };
+
+    const openEditModal = (session) => {
+      editingSession.value = session;
+      editForm.value = {
+        year: session.year || new Date().getFullYear(),
+        label: session.label || "",
+        sessionDate: session.sessionDate
+          ? session.sessionDate.split("T")[0]
+          : session.createdAt
+          ? session.createdAt.split("T")[0]
+          : new Date().toISOString().split("T")[0],
+      };
+      showEditModal.value = true;
+    };
+
+    const closeEditModal = () => {
+      showEditModal.value = false;
+      editingSession.value = null;
+    };
+
+    const updateSession = async () => {
+      if (!editingSession.value || !editForm.value.label.trim()) return;
+
+      isUpdating.value = true;
+      try {
+        tokenHeader();
+        const payload = {
+          label: editForm.value.label.trim(),
+          year: editForm.value.year,
+        };
+        if (editForm.value.sessionDate) {
+          payload.sessionDate = editForm.value.sessionDate;
+        }
+
+        await axios.patch(
+          `/surveys/sessions/${editingSession.value.id}`,
+          payload,
+        );
+
+        closeEditModal();
+        await fetchSessions();
+
+        const alert = await alertController.create({
+          header: "Sesión Actualizada",
+          message: "Los datos de la sesión se actualizaron exitosamente.",
+          buttons: ["OK"],
+        });
+        await alert.present();
+      } catch (err) {
+        console.error("updateSession error:", err);
+        const alert = await alertController.create({
+          header: "Error",
+          message: "No se pudo actualizar la sesión.",
+          buttons: ["OK"],
+        });
+        await alert.present();
+      } finally {
+        isUpdating.value = false;
+      }
     };
 
     const createSession = async () => {
@@ -349,6 +536,8 @@ export default {
           templateId: templateId.value,
           year: form.value.year,
           label: form.value.label.trim(),
+          sessionDate:
+            form.value.sessionDate || new Date().toISOString().split("T")[0],
         };
         const res = await axios.post("/surveys/sessions", payload);
         const newSession = res.data;
@@ -384,20 +573,8 @@ export default {
     };
 
     const goToScanner = (session) => {
-      // Rutas fijas para templates oficiales
-      if (template.value?.slug === "encuesta-estudiantes") {
-        router.push(`/omr-encuesta/estudiantes/${session.id}`);
-        return;
-      }
-      if (template.value?.slug === "encuesta-padres") {
-        router.push(`/omr-encuesta/padres/${session.id}`);
-        return;
-      }
-      // Para plantillas dinámicas
-      router.push({
-        path: `/omr-encuesta/dinamica/${template.value?.slug}`,
-        query: { sessionId: session.id },
-      });
+      // Navegación directa al escáner genérico OMR
+      router.push(`/omr-encuesta/personalizada/${session.id}`);
     };
 
     const goToResults = (session) => {
@@ -408,6 +585,10 @@ export default {
 
     const formatDate = (isoStr) => {
       if (!isoStr) return "";
+      if (typeof isoStr === "string" && /^\d{4}-\d{2}-\d{2}/.test(isoStr)) {
+        const [y, m, d] = isoStr.split("T")[0].split("-");
+        return `${d}/${m}/${y}`;
+      }
       try {
         const d = new Date(isoStr);
         return d.toLocaleDateString("es-CO", {
@@ -424,6 +605,10 @@ export default {
       fetchTemplateAndSessions();
     });
 
+    onIonViewWillEnter(() => {
+      fetchSessions();
+    });
+
     return {
       template,
       sessions,
@@ -431,11 +616,17 @@ export default {
       showModal,
       isCreating,
       form,
+      showEditModal,
+      isUpdating,
+      editForm,
       sectionCount,
       goBack,
       openTemplateEditor,
       openNewSessionModal,
       closeModal,
+      openEditModal,
+      closeEditModal,
+      updateSession,
       createSession,
       goToScanner,
       goToResults,

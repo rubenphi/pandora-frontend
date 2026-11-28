@@ -1,12 +1,7 @@
 <template>
   <ion-page class="ion-page qz-results-page">
     <header class="qz-top-bar">
-      <qz-button
-        circle
-        variant="ghost"
-        @click="goBack"
-        aria-label="Volver"
-      >
+      <qz-button circle variant="ghost" @click="goBack" aria-label="Volver">
         <ion-icon :icon="arrowBackOutline"></ion-icon>
       </qz-button>
       <div class="qz-top-bar__center">
@@ -44,8 +39,11 @@
           </div>
           <h2 class="qz-session-title-text">{{ session?.label }}</h2>
           <span class="qz-card-subtitle">
-            Plantilla: <code>{{ template?.slug }}</code> &bull; Creada:
-            {{ formatDate(session?.createdAt) }}
+            Plantilla: <code>{{ template?.slug }}</code> &bull; Fecha del
+            análisis:
+            <strong>{{
+              formatSessionDate(session?.sessionDate || session?.createdAt)
+            }}</strong>
           </span>
 
           <div class="metrics-grid">
@@ -65,7 +63,7 @@
 
           <!-- Botones de Acción y Exportación -->
           <div class="action-buttons-row">
-            <qz-button 
+            <qz-button
               variant="primary"
               pill
               size="md"
@@ -75,7 +73,18 @@
               <ion-icon :icon="pieChartOutline"></ion-icon>
               <span>Descargar Análisis Graficado (PDF)</span>
             </qz-button>
-            <qz-button 
+            <qz-button
+              variant="outline"
+              pill
+              size="md"
+              :disabled="responses.length === 0"
+              @click="downloadScansPDF"
+              title="Descargar compilación de todas las hojas escaneadas en PDF"
+            >
+              <ion-icon :icon="imagesOutline"></ion-icon>
+              <span>Hojas Escaneadas (PDF)</span>
+            </qz-button>
+            <qz-button
               variant="ghost"
               pill
               size="md"
@@ -85,12 +94,7 @@
               <ion-icon :icon="downloadOutline"></ion-icon>
               <span>Exportar CSV (Excel)</span>
             </qz-button>
-            <qz-button 
-              variant="outline"
-              pill
-              size="md"
-              @click="loadData"
-            >
+            <qz-button variant="outline" pill size="md" @click="loadData">
               <ion-icon :icon="refreshOutline"></ion-icon>
               <span>Actualizar</span>
             </qz-button>
@@ -431,8 +435,9 @@ import {
   IonSpinner,
   IonModal,
   alertController,
+  onIonViewWillEnter,
 } from "@ionic/vue";
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, onMounted, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import axios from "axios";
 import { tokenHeader } from "../globalService";
@@ -446,9 +451,11 @@ import {
   closeOutline,
   trashOutline,
   pieChartOutline,
+  imagesOutline,
 } from "ionicons/icons";
 import { normalizeSurveyTemplate } from "@/components/functions/omr/templateLoader.js";
 import { generateCustomSurveyReportPDF } from "@/components/functions/omr/customSurveyPdfGenerator.js";
+import { generateScansCompilationPDF } from "@/components/functions/omr/surveyPdfGenerator.js";
 
 export default {
   name: "OmrSurveyResultsView",
@@ -526,6 +533,19 @@ export default {
       loadData();
     });
 
+    onIonViewWillEnter(() => {
+      loadData();
+    });
+
+    watch(
+      () => route.params.sessionId,
+      (newId) => {
+        if (newId) {
+          loadData();
+        }
+      },
+    );
+
     const goBack = () => {
       if (template.value?.id) {
         router.push(`/omr-encuesta/sesiones/${template.value.id}`);
@@ -551,6 +571,24 @@ export default {
         });
       } catch {
         return isoStr;
+      }
+    };
+
+    const formatSessionDate = (val) => {
+      if (!val) return "";
+      if (typeof val === "string" && /^\d{4}-\d{2}-\d{2}/.test(val)) {
+        const [y, m, d] = val.split("T")[0].split("-");
+        return `${d}/${m}/${y}`;
+      }
+      try {
+        const d = new Date(val);
+        return d.toLocaleDateString("es-CO", {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+        });
+      } catch {
+        return val;
       }
     };
 
@@ -776,6 +814,26 @@ export default {
       });
     };
 
+    const downloadScansPDF = async () => {
+      if (!responses.value || responses.value.length === 0) return;
+      try {
+        const surveyName =
+          template.value?.name ||
+          (template.value?.slug?.includes("student")
+            ? "student"
+            : template.value?.slug?.includes("parent")
+            ? "parent"
+            : "Encuesta OMR");
+        await generateScansCompilationPDF(
+          responses.value,
+          session.value,
+          surveyName,
+        );
+      } catch (err) {
+        console.error("Error al exportar escaneos en PDF:", err);
+      }
+    };
+
     return {
       sessionId,
       loading,
@@ -792,6 +850,7 @@ export default {
       goBack,
       goToScanner,
       formatDate,
+      formatSessionDate,
       getQuestionPrompt,
       getQuestionHeaderLabel,
       getAnswerFor,
@@ -807,6 +866,7 @@ export default {
       deleteResponse,
       exportToCSV,
       downloadAnalysisPDF,
+      downloadScansPDF,
       arrowBackOutline,
       cameraOutline,
       downloadOutline,
@@ -816,6 +876,7 @@ export default {
       closeOutline,
       trashOutline,
       pieChartOutline,
+      imagesOutline,
     };
   },
 };
@@ -964,23 +1025,24 @@ export default {
 }
 
 .metric-box {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--qz-metric-box-bg, #f8fafc);
+  border: 1px solid var(--qz-metric-box-border, #e2e8f0);
   border-radius: 12px;
   padding: 12px 14px;
   text-align: center;
+  transition: all 0.2s ease;
 }
 
 .metric-value {
   display: block;
   font-size: 24px;
   font-weight: 800;
-  color: #6a5ae0;
+  color: var(--qz-metric-value-color, #6a5ae0);
 }
 
 .metric-label {
   font-size: 11px;
-  color: #64748b;
+  color: var(--qz-metric-label-color, #64748b);
   text-transform: uppercase;
   font-weight: 700;
   margin-top: 2px;
@@ -1072,10 +1134,12 @@ export default {
 /* TABS */
 .view-mode-tabs {
   display: flex;
-  background: #e9e8f4;
+  background: var(--qz-tabs-bg, #e9e8f4);
   padding: 4px;
   border-radius: 12px;
   max-width: 440px;
+  border: 1px solid var(--qz-tabs-border, transparent);
+  transition: all 0.2s ease;
 }
 
 .tab-btn {
@@ -1086,14 +1150,14 @@ export default {
   border-radius: 10px;
   font-weight: 700;
   font-size: 13px;
-  color: #64748b;
+  color: var(--qz-tab-color, #64748b);
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
 .tab-btn.active {
-  background: #ffffff;
-  color: #6a5ae0;
+  background: var(--qz-tab-active-bg, #ffffff);
+  color: var(--qz-tab-active-color, #6a5ae0);
   box-shadow: 0 2px 8px rgba(106, 90, 224, 0.12);
 }
 
@@ -1322,24 +1386,29 @@ export default {
 body.dark .qz-results-page,
 html.dark .qz-results-page,
 .dark .qz-results-page,
+:root[data-theme="dark"] .qz-results-page,
+.qz-results-page.dark,
 body.dark .qz-content-wrap,
 html.dark .qz-content-wrap,
-.dark .qz-content-wrap {
-  --background: #110d26;
-  background-color: #110d26;
+.dark .qz-content-wrap,
+:root[data-theme="dark"] .qz-content-wrap {
+  --background: #110d26 !important;
+  background-color: #110d26 !important;
 }
 
 body.dark .qz-top-bar,
 html.dark .qz-top-bar,
-.dark .qz-top-bar {
-  background: #1d1838;
-  border-color: rgba(255, 255, 255, 0.08);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+.dark .qz-top-bar,
+:root[data-theme="dark"] .qz-top-bar {
+  background: #1d1838 !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3) !important;
 }
 
 body.dark .qz-circle-btn,
 html.dark .qz-circle-btn,
-.dark .qz-circle-btn {
+.dark .qz-circle-btn,
+:root[data-theme="dark"] .qz-circle-btn {
   background: #252048;
   color: #f7f7fd;
   border-color: rgba(255, 255, 255, 0.1);
@@ -1347,66 +1416,82 @@ html.dark .qz-circle-btn,
 
 body.dark .qz-circle-btn:hover,
 html.dark .qz-circle-btn:hover,
-.dark .qz-circle-btn:hover {
+.dark .qz-circle-btn:hover,
+:root[data-theme="dark"] .qz-circle-btn:hover {
   background: #2e2858;
 }
 
 body.dark .qz-top-bar__title,
 html.dark .qz-top-bar__title,
 .dark .qz-top-bar__title,
+:root[data-theme="dark"] .qz-top-bar__title,
 body.dark .qz-session-title-text,
 html.dark .qz-session-title-text,
 .dark .qz-session-title-text,
+:root[data-theme="dark"] .qz-session-title-text,
 body.dark .section-stats-header h3,
 html.dark .section-stats-header h3,
 .dark .section-stats-header h3,
+:root[data-theme="dark"] .section-stats-header h3,
 body.dark .empty-state-box h3,
 html.dark .empty-state-box h3,
 .dark .empty-state-box h3,
+:root[data-theme="dark"] .empty-state-box h3,
 body.dark .freq-count,
 html.dark .freq-count,
-.dark .freq-count {
-  color: #f7f7fd;
+.dark .freq-count,
+:root[data-theme="dark"] .freq-count {
+  color: #f7f7fd !important;
 }
 
 body.dark .qz-top-bar__subtitle,
 html.dark .qz-top-bar__subtitle,
 .dark .qz-top-bar__subtitle,
+:root[data-theme="dark"] .qz-top-bar__subtitle,
 body.dark .qz-card-subtitle,
 html.dark .qz-card-subtitle,
 .dark .qz-card-subtitle,
+:root[data-theme="dark"] .qz-card-subtitle,
 body.dark .metric-label,
 html.dark .metric-label,
 .dark .metric-label,
+:root[data-theme="dark"] .metric-label,
 body.dark .q-prompt-text,
 html.dark .q-prompt-text,
 .dark .q-prompt-text,
+:root[data-theme="dark"] .q-prompt-text,
 body.dark .freq-pct,
 html.dark .freq-pct,
 .dark .freq-pct,
+:root[data-theme="dark"] .freq-pct,
 body.dark .empty-state-box p,
 html.dark .empty-state-box p,
 .dark .empty-state-box p,
+:root[data-theme="dark"] .empty-state-box p,
 body.dark .qz-empty-box,
 html.dark .qz-empty-box,
-.dark .qz-empty-box {
-  color: #9e9bb8;
+.dark .qz-empty-box,
+:root[data-theme="dark"] .qz-empty-box {
+  color: #9e9bb8 !important;
 }
 
 body.dark .qz-card,
 html.dark .qz-card,
 .dark .qz-card,
+:root[data-theme="dark"] .qz-card,
 body.dark .section-stats-card,
 html.dark .section-stats-card,
-.dark .section-stats-card {
-  background: #1d1838;
-  border-color: rgba(255, 255, 255, 0.08);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+.dark .section-stats-card,
+:root[data-theme="dark"] .section-stats-card {
+  background: #1d1838 !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;
 }
 
 body.dark .qz-card-subtitle code,
 html.dark .qz-card-subtitle code,
-.dark .qz-card-subtitle code {
+.dark .qz-card-subtitle code,
+:root[data-theme="dark"] .qz-card-subtitle code {
   background: #252048;
   color: #c0b7ff;
 }
@@ -1414,145 +1499,329 @@ html.dark .qz-card-subtitle code,
 body.dark .qz-tag--purple,
 html.dark .qz-tag--purple,
 .dark .qz-tag--purple,
+:root[data-theme="dark"] .qz-tag--purple,
 body.dark .section-info-badge,
 html.dark .section-info-badge,
 .dark .section-info-badge,
+:root[data-theme="dark"] .section-info-badge,
 body.dark .code-pill,
 html.dark .code-pill,
-.dark .code-pill {
-  background: #2a2353;
-  color: #c0b7ff;
+.dark .code-pill,
+:root[data-theme="dark"] .code-pill {
+  background: #2a2353 !important;
+  color: #c0b7ff !important;
 }
 
 body.dark .qz-tag--success,
 html.dark .qz-tag--success,
-.dark .qz-tag--success {
-  background: #142823;
-  color: #48db9b;
+.dark .qz-tag--success,
+:root[data-theme="dark"] .qz-tag--success {
+  background: #142823 !important;
+  color: #48db9b !important;
+}
+
+body.dark .metrics-grid,
+html.dark .metrics-grid,
+.dark .metrics-grid,
+:root[data-theme="dark"] .metrics-grid {
+  background: transparent;
 }
 
 body.dark .metric-box,
 html.dark .metric-box,
-.dark .metric-box {
-  background: #231d42;
-  border-color: rgba(255, 255, 255, 0.08);
+.dark .metric-box,
+:root[data-theme="dark"] .metric-box {
+  background: #231d42 !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
 }
 
 body.dark .metric-value,
 html.dark .metric-value,
-.dark .metric-value {
-  color: #a39bf0;
+.dark .metric-value,
+:root[data-theme="dark"] .metric-value {
+  color: #a39bf0 !important;
 }
 
 body.dark .view-mode-tabs,
 html.dark .view-mode-tabs,
-.dark .view-mode-tabs {
-  background: #231d42;
+.dark .view-mode-tabs,
+:root[data-theme="dark"] .view-mode-tabs {
+  background: #231d42 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
 }
 
 body.dark .tab-btn,
 html.dark .tab-btn,
-.dark .tab-btn {
-  color: #9e9bb8;
+.dark .tab-btn,
+:root[data-theme="dark"] .tab-btn {
+  color: #9e9bb8 !important;
 }
 
 body.dark .tab-btn.active,
 html.dark .tab-btn.active,
-.dark .tab-btn.active {
-  background: #2f2759;
-  color: #f7f7fd;
+.dark .tab-btn.active,
+:root[data-theme="dark"] .tab-btn.active {
+  background: #6a5ae0 !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(106, 90, 224, 0.4) !important;
 }
 
 body.dark .table-responsive,
 html.dark .table-responsive,
-.dark .table-responsive {
-  background: #1d1838;
-  border-color: rgba(255, 255, 255, 0.08);
+.dark .table-responsive,
+:root[data-theme="dark"] .table-responsive {
+  background: #1d1838 !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
 }
 
 body.dark .omr-table th,
 html.dark .omr-table th,
-.dark .omr-table th {
-  background: #231d42;
-  color: #9e9bb8;
-  border-bottom-color: rgba(255, 255, 255, 0.08);
+.dark .omr-table th,
+:root[data-theme="dark"] .omr-table th {
+  background: #231d42 !important;
+  color: #9e9bb8 !important;
+  border-bottom-color: rgba(255, 255, 255, 0.08) !important;
 }
 
 body.dark .omr-table td,
 html.dark .omr-table td,
-.dark .omr-table td {
-  border-bottom-color: rgba(255, 255, 255, 0.06);
-  color: #f7f7fd;
+.dark .omr-table td,
+:root[data-theme="dark"] .omr-table td {
+  border-bottom-color: rgba(255, 255, 255, 0.06) !important;
+  color: #f7f7fd !important;
 }
 
 body.dark .sticky-col,
 html.dark .sticky-col,
-.dark .sticky-col {
-  background: #1d1838;
-  border-right-color: rgba(255, 255, 255, 0.08);
+.dark .sticky-col,
+:root[data-theme="dark"] .sticky-col {
+  background: #1d1838 !important;
+  border-right-color: rgba(255, 255, 255, 0.08) !important;
 }
 
 body.dark .freq-bar-bg,
 html.dark .freq-bar-bg,
-.dark .freq-bar-bg {
-  background: #2a2353;
+.dark .freq-bar-bg,
+:root[data-theme="dark"] .freq-bar-bg {
+  background: #2a2353 !important;
 }
 
 body.dark .freq-bar-fill,
 html.dark .freq-bar-fill,
-.dark .freq-bar-fill {
-  background: #7c6ef2;
+.dark .freq-bar-fill,
+:root[data-theme="dark"] .freq-bar-fill {
+  background: #7c6ef2 !important;
 }
 
 body.dark .ans-marked,
 html.dark .ans-marked,
-.dark .ans-marked {
-  background: #142823;
-  color: #48db9b;
+.dark .ans-marked,
+:root[data-theme="dark"] .ans-marked {
+  background: #142823 !important;
+  color: #48db9b !important;
 }
 
 body.dark .ans-pill--active,
 html.dark .ans-pill--active,
-.dark .ans-pill--active {
-  background: #2a2353;
-  color: #c0b7ff;
-  border-color: rgba(124, 110, 242, 0.4);
+.dark .ans-pill--active,
+:root[data-theme="dark"] .ans-pill--active {
+  background: #2a2353 !important;
+  color: #c0b7ff !important;
+  border-color: rgba(124, 110, 242, 0.4) !important;
 }
 
 body.dark .qz-btn-outline,
 html.dark .qz-btn-outline,
-.dark .qz-btn-outline {
-  background: #231d42;
-  color: #a39bf0;
-  border-color: rgba(255, 255, 255, 0.12);
+.dark .qz-btn-outline,
+:root[data-theme="dark"] .qz-btn-outline {
+  background: #231d42 !important;
+  color: #a39bf0 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
 }
 
 body.dark .qz-btn-outline:hover,
 html.dark .qz-btn-outline:hover,
-.dark .qz-btn-outline:hover {
-  background: #2a2353;
-  color: #ffffff;
+.dark .qz-btn-outline:hover,
+:root[data-theme="dark"] .qz-btn-outline:hover {
+  background: #2a2353 !important;
+  color: #ffffff !important;
 }
 
 body.dark .qz-btn-action--secondary,
 html.dark .qz-btn-action--secondary,
-.dark .qz-btn-action--secondary {
-  background: #142823;
-  color: #48db9b;
-  border-color: rgba(72, 219, 155, 0.2);
+.dark .qz-btn-action--secondary,
+:root[data-theme="dark"] .qz-btn-action--secondary {
+  background: #142823 !important;
+  color: #48db9b !important;
+  border-color: rgba(72, 219, 155, 0.2) !important;
 }
 
 body.dark .qz-btn-action--secondary:hover,
 html.dark .qz-btn-action--secondary:hover,
-.dark .qz-btn-action--secondary:hover {
-  background: #16a34a;
-  color: #ffffff;
+.dark .qz-btn-action--secondary:hover,
+:root[data-theme="dark"] .qz-btn-action--secondary:hover {
+  background: #16a34a !important;
+  color: #ffffff !important;
 }
 
 body.dark .empty-state-box,
 html.dark .empty-state-box,
-.dark .empty-state-box {
-  background: #1d1838;
-  border-color: rgba(255, 255, 255, 0.12);
+.dark .empty-state-box,
+:root[data-theme="dark"] .empty-state-box {
+  background: #1d1838 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  .qz-results-page,
+  .qz-content-wrap {
+    --background: #110d26 !important;
+    background-color: #110d26 !important;
+  }
+
+  .qz-top-bar {
+    background: #1d1838 !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3) !important;
+  }
+
+  .qz-circle-btn {
+    background: #252048 !important;
+    color: #f7f7fd !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+  }
+
+  .qz-circle-btn:hover {
+    background: #2e2858 !important;
+  }
+
+  .qz-top-bar__title,
+  .qz-session-title-text,
+  .section-stats-header h3,
+  .empty-state-box h3,
+  .freq-count {
+    color: #f7f7fd !important;
+  }
+
+  .qz-top-bar__subtitle,
+  .qz-card-subtitle,
+  .metric-label,
+  .q-prompt-text,
+  .freq-pct,
+  .empty-state-box p,
+  .qz-empty-box {
+    color: #9e9bb8 !important;
+  }
+
+  .qz-card,
+  .section-stats-card {
+    background: #1d1838 !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;
+  }
+
+  .qz-card-subtitle code {
+    background: #252048 !important;
+    color: #c0b7ff !important;
+  }
+
+  .qz-tag--purple,
+  .section-info-badge,
+  .code-pill {
+    background: #2a2353 !important;
+    color: #c0b7ff !important;
+  }
+
+  .qz-tag--success {
+    background: #142823 !important;
+    color: #48db9b !important;
+  }
+
+  .metrics-grid {
+    background: transparent;
+  }
+
+  .metric-box {
+    background: #231d42 !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  }
+
+  .metric-value {
+    color: #a39bf0 !important;
+  }
+
+  .view-mode-tabs {
+    background: #231d42 !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  }
+
+  .tab-btn {
+    color: #9e9bb8 !important;
+  }
+
+  .tab-btn.active {
+    background: #6a5ae0 !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 14px rgba(106, 90, 224, 0.4) !important;
+  }
+
+  .table-responsive {
+    background: #1d1838 !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+  }
+
+  .omr-table th {
+    background: #231d42 !important;
+    color: #9e9bb8 !important;
+    border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+  }
+
+  .omr-table td {
+    border-bottom-color: rgba(255, 255, 255, 0.06) !important;
+    color: #f7f7fd !important;
+  }
+
+  .sticky-col {
+    background: #1d1838 !important;
+    border-right-color: rgba(255, 255, 255, 0.08) !important;
+  }
+
+  .freq-bar-bg {
+    background: #2a2353 !important;
+  }
+
+  .freq-bar-fill {
+    background: #7c6ef2 !important;
+  }
+
+  .ans-marked {
+    background: #142823 !important;
+    color: #48db9b !important;
+  }
+
+  .ans-pill--active {
+    background: #2a2353 !important;
+    color: #c0b7ff !important;
+    border-color: rgba(124, 110, 242, 0.4) !important;
+  }
+
+  .qz-btn-outline {
+    background: #231d42 !important;
+    color: #a39bf0 !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+  }
+
+  .qz-btn-action--secondary {
+    background: #142823 !important;
+    color: #48db9b !important;
+    border-color: rgba(72, 219, 155, 0.2) !important;
+  }
+
+  .empty-state-box {
+    background: #1d1838 !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+  }
 }
 </style>

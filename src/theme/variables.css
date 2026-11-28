@@ -100,6 +100,7 @@ ion-modal.font-caligrafia ion-content * {
   --qz-color-purple-soft: #9087e5;
   --qz-color-purple-light: #e1def9;
   --qz-color-purple-bg: #efeefc;
+  --qz-color-bg: #efeefc;
 
   --qz-color-pink-coral: #ff8fa2;
   --qz-color-pink-soft: #ffccd7;
@@ -309,6 +310,7 @@ body.dark,
   --qz-color-purple-soft: #a39bf0;
   --qz-color-purple-light: #2a2350;
   --qz-color-purple-bg: #120f24;
+  --qz-color-bg: #110d26;
 
   --qz-color-pink-coral: #ff8fa2;
   --qz-color-pink-soft: #ffccd7;
@@ -382,6 +384,7 @@ body.dark,
     --qz-color-purple-soft: #a39bf0;
     --qz-color-purple-light: #2a2350;
     --qz-color-purple-bg: #120f24;
+    --qz-color-bg: #110d26;
 
     --qz-color-pink-coral: #ff8fa2;
     --qz-color-pink-soft: #ffccd7;
@@ -2246,8 +2249,8 @@ ion-alert ion-backdrop {
   background: var(--qz-color-card-bg, #ffffff) !important;
   color: var(--qz-color-text-main, #0c092a) !important;
   padding: 24px 20px 20px 20px !important;
-  max-width: 330px !important;
-  width: 88% !important;
+  max-width: 380px !important;
+  width: 90% !important;
   border: 1px solid var(--qz-color-border, rgba(106, 90, 224, 0.08)) !important;
   text-align: center !important;
 }
@@ -2301,6 +2304,7 @@ ion-alert ion-backdrop {
 .alert-button-group {
   display: flex !important;
   flex-direction: row !important;
+  flex-wrap: wrap !important;
   align-items: center !important;
   justify-content: center !important;
   gap: 10px !important;
@@ -2309,25 +2313,56 @@ ion-alert ion-backdrop {
   box-sizing: border-box !important;
 }
 
-.alert-button {
-  flex: 1 1 0% !important;
+/* Apilado vertical para alert-button-group-vertical (múltiples botones o textos largos) */
+.alert-button-group.alert-button-group-vertical,
+.alert-button-group-vertical,
+.sc-ion-alert-md.alert-button-group-vertical,
+.sc-ion-alert-ios.alert-button-group-vertical {
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 8px !important;
   width: 100% !important;
+}
+
+.alert-button {
+  flex: 1 1 120px !important;
+  min-width: 90px !important;
+  max-width: 100% !important;
   margin: 0 !important;
-  height: 46px !important;
+  min-height: 44px !important;
+  height: auto !important;
+  padding: 10px 16px !important;
   border-radius: var(--qz-radius-full, 9999px) !important;
   font-family: var(--qz-font-family, "Rubik", sans-serif) !important;
-  font-size: 14px !important;
-  font-weight: 800 !important;
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
   text-transform: none !important;
   letter-spacing: 0 !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
   transition: transform 0.1s ease, filter 0.15s ease !important;
+  box-sizing: border-box !important;
+  white-space: normal !important;
+  line-height: 1.35 !important;
+  text-align: center !important;
+}
+
+.alert-button-group.alert-button-group-vertical .alert-button,
+.alert-button-group-vertical .alert-button,
+.sc-ion-alert-md.alert-button-group-vertical .alert-button,
+.sc-ion-alert-ios.alert-button-group-vertical .alert-button {
+  flex: none !important;
+  width: 100% !important;
+  min-height: 44px !important;
+  height: auto !important;
+  padding: 11px 18px !important;
+  border-radius: var(--qz-radius-full, 9999px) !important;
+  box-sizing: border-box !important;
 }
 
 .alert-button:active {
-  transform: scale(0.96) !important;
+  transform: scale(0.98) !important;
 }
 
 .alert-button .alert-button-inner {
@@ -2336,7 +2371,12 @@ ion-alert ion-backdrop {
   justify-content: center !important;
   width: 100% !important;
   font-family: var(--qz-font-family, "Rubik", sans-serif) !important;
-  font-weight: 800 !important;
+  font-weight: 700 !important;
+  white-space: normal !important;
+  text-align: center !important;
+  line-height: 1.35 !important;
+  overflow: visible !important;
+  word-break: normal !important;
 }
 
 /* Botón Cancelar */

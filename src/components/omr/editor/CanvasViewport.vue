@@ -259,70 +259,86 @@ export default {
   background: #ffffff;
 }
 
-@media (prefers-color-scheme: dark) {
-  .canvas-area {
-    background: #120f24;
-  }
-  .canvas-toolbar {
-    background: #1d1838;
-    border-bottom-color: rgba(255, 255, 255, 0.08);
-  }
+/* ==========================================================================
+   DARK MODE OVERRIDES
+   ========================================================================== */
+body.dark .canvas-area,
+html.dark .canvas-area,
+.dark .canvas-area {
+  background: #110d26;
 }
 
-:global(body.dark) .canvas-area,
-:global(html.dark) .canvas-area,
-:global(.dark) .canvas-area {
-  background: #120f24;
-}
-
-:global(body.dark) .canvas-toolbar,
-:global(html.dark) .canvas-toolbar,
-:global(.dark) .canvas-toolbar {
+body.dark .canvas-toolbar,
+html.dark .canvas-toolbar,
+.dark .canvas-toolbar {
   background: #1d1838;
-  border-bottom-color: rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-:global(body.dark) .zoom-btn,
-:global(html.dark) .zoom-btn,
-:global(.dark) .zoom-btn {
-  background: #2a2350;
-  border-color: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
-}
-
-:global(body.dark) .canvas-toolbar,
-:global(html.dark) .canvas-toolbar,
-:global(.dark) .canvas-toolbar {
-  background: #1d1838;
-  border-bottom-color: rgba(255, 255, 255, 0.08);
-}
-
-:global(body.dark) .canvas-label,
-:global(html.dark) .canvas-label,
-:global(.dark) .canvas-label {
+body.dark .canvas-label,
+html.dark .canvas-label,
+.dark .canvas-label {
   color: #f7f7fd;
 }
 
-:global(body.dark) .zoom-value,
-:global(html.dark) .zoom-value,
-:global(.dark) .zoom-value,
-:global(body.dark) .canvas-legend,
-:global(html.dark) .canvas-legend,
-:global(.dark) .canvas-legend {
+body.dark .zoom-value,
+html.dark .zoom-value,
+.dark .zoom-value {
+  color: #a39bf0;
+}
+
+body.dark .canvas-legend,
+html.dark .canvas-legend,
+.dark .canvas-legend {
   color: #9e9bb8;
 }
 
-:global(body.dark) .zoom-btn,
-:global(html.dark) .zoom-btn,
-:global(.dark) .zoom-btn {
+body.dark .zoom-btn,
+html.dark .zoom-btn,
+.dark .zoom-btn {
   background: #252048;
   color: #f7f7fd;
-  border-color: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
-:global(body.dark) .zoom-btn:hover,
-:global(html.dark) .zoom-btn:hover,
-:global(.dark) .zoom-btn:hover {
+body.dark .zoom-btn:hover,
+html.dark .zoom-btn:hover,
+.dark .zoom-btn:hover {
   background: #2e2858;
+  color: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  .canvas-area {
+    background: #110d26;
+  }
+
+  .canvas-toolbar {
+    background: #1d1838;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .canvas-label {
+    color: #f7f7fd;
+  }
+
+  .zoom-value {
+    color: #a39bf0;
+  }
+
+  .canvas-legend {
+    color: #9e9bb8;
+  }
+
+  .zoom-btn {
+    background: #252048;
+    color: #f7f7fd;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .zoom-btn:hover {
+    background: #2e2858;
+    color: #ffffff;
+  }
 }
 </style>

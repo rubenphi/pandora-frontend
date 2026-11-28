@@ -1178,69 +1178,152 @@ export default {
   margin-top: 6px;
 }
 
+/* ==========================================================================
+   DARK MODE OVERRIDES
+   ========================================================================== */
+body.dark .panel-card,
+html.dark .panel-card,
+.dark .panel-card {
+  background: #1d1838;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+body.dark .panel-card-title,
+html.dark .panel-card-title,
+.dark .panel-card-title,
+body.dark .props-group-title,
+html.dark .props-group-title,
+.dark .props-group-title {
+  color: #f7f7fd;
+}
+
+body.dark .num-field label,
+html.dark .num-field label,
+.dark .num-field label,
+body.dark .label-list-hint,
+html.dark .label-list-hint,
+.dark .label-list-hint {
+  color: #9e9bb8;
+}
+
+body.dark .num-input-box,
+html.dark .num-input-box,
+.dark .num-input-box {
+  background: #231d42;
+  color: #f7f7fd;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+body.dark .prompt-input,
+html.dark .prompt-input,
+.dark .prompt-input,
+body.dark .label-list-input,
+html.dark .label-list-input,
+.dark .label-list-input {
+  background: #231d42;
+  color: #f7f7fd;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+body.dark .prompt-pos,
+html.dark .prompt-pos,
+.dark .prompt-pos,
+body.dark .label-list-pos,
+html.dark .label-list-pos,
+.dark .label-list-pos {
+  background: #2a2353;
+  color: #c0b7ff;
+}
+
+body.dark .mode-btn,
+html.dark .mode-btn,
+.dark .mode-btn {
+  background: #231d42;
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #9e9bb8;
+}
+
+body.dark .mode-btn--active,
+html.dark .mode-btn--active,
+.dark .mode-btn--active {
+  background: #6a5ae0;
+  border-color: #6a5ae0;
+  color: #ffffff;
+}
+
+body.dark .compact-banner,
+html.dark .compact-banner,
+.dark .compact-banner {
+  background: #142823;
+  border-color: rgba(72, 219, 155, 0.25);
+  color: #48db9b;
+}
+
+body.dark .questionnaire-banner,
+html.dark .questionnaire-banner,
+.dark .questionnaire-banner {
+  background: #332410;
+  border-color: rgba(251, 191, 36, 0.25);
+  color: #fbbf24;
+}
+
 @media (prefers-color-scheme: dark) {
   .panel-card {
     background: #1d1838;
     border-color: rgba(255, 255, 255, 0.08);
   }
-  .prompt-input, .label-list-input {
+
+  .panel-card-title,
+  .props-group-title {
+    color: #f7f7fd;
+  }
+
+  .num-field label,
+  .label-list-hint {
+    color: #9e9bb8;
+  }
+
+  .num-input-box {
     background: #231d42;
     color: #f7f7fd;
-    border-color: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.12);
   }
-}
 
-:global(body.dark) .panel-card,
-:global(html.dark) .panel-card,
-:global(.dark) .panel-card {
-  background: #1d1838;
-  border-color: rgba(255, 255, 255, 0.08);
-}
+  .prompt-input,
+  .label-list-input {
+    background: #231d42;
+    color: #f7f7fd;
+    border-color: rgba(255, 255, 255, 0.12);
+  }
 
-:global(body.dark) .panel-card-title,
-:global(html.dark) .panel-card-title,
-:global(.dark) .panel-card-title,
-:global(body.dark) .props-group-title,
-:global(html.dark) .props-group-title,
-:global(.dark) .props-group-title {
-  color: #f7f7fd;
-}
+  .prompt-pos,
+  .label-list-pos {
+    background: #2a2353;
+    color: #c0b7ff;
+  }
 
-:global(body.dark) .num-field label,
-:global(html.dark) .num-field label,
-:global(.dark) .num-field label,
-:global(body.dark) .label-list-hint,
-:global(html.dark) .label-list-hint,
-:global(.dark) .label-list-hint {
-  color: #9e9bb8;
-}
+  .mode-btn {
+    background: #231d42;
+    border-color: rgba(255, 255, 255, 0.1);
+    color: #9e9bb8;
+  }
 
-:global(body.dark) .num-input-box,
-:global(html.dark) .num-input-box,
-:global(.dark) .num-input-box {
-  background: #231d42;
-  color: #f7f7fd;
-  border-color: rgba(255, 255, 255, 0.12);
-}
+  .mode-btn--active {
+    background: #6a5ae0;
+    border-color: #6a5ae0;
+    color: #ffffff;
+  }
 
-:global(body.dark) .prompt-input,
-:global(html.dark) .prompt-input,
-:global(.dark) .prompt-input,
-:global(body.dark) .label-list-input,
-:global(html.dark) .label-list-input,
-:global(.dark) .label-list-input {
-  background: #231d42;
-  color: #f7f7fd;
-  border-color: rgba(255, 255, 255, 0.12);
-}
+  .compact-banner {
+    background: #142823;
+    border-color: rgba(72, 219, 155, 0.25);
+    color: #48db9b;
+  }
 
-:global(body.dark) .prompt-pos,
-:global(html.dark) .prompt-pos,
-:global(.dark) .prompt-pos,
-:global(body.dark) .label-list-pos,
-:global(html.dark) .label-list-pos,
-:global(.dark) .label-list-pos {
-  background: #2a2353;
-  color: #c0b7ff;
+  .questionnaire-banner {
+    background: #332410;
+    border-color: rgba(251, 191, 36, 0.25);
+    color: #fbbf24;
+  }
 }
 </style>

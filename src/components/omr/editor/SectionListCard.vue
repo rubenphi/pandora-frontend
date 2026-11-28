@@ -2,15 +2,15 @@
   <div class="panel-card">
     <div class="panel-card-title-row">
       <span class="panel-card-title">Secciones</span>
-      <ion-button
-        size="small"
-        color="success"
-        fill="solid"
+      <qz-button
+        size="sm"
+        pill
+        variant="primary"
         @click="$emit('add-section')"
       >
-        <ion-icon :icon="addOutline" slot="start"></ion-icon>
-        Añadir
-      </ion-button>
+        <ion-icon :icon="addOutline"></ion-icon>
+        <span>Añadir</span>
+      </qz-button>
     </div>
 
     <div
@@ -64,13 +64,12 @@
 </template>
 
 <script>
-import { IonButton, IonIcon } from "@ionic/vue";
+import { IonIcon } from "@ionic/vue";
 import { addOutline, chevronUpOutline, chevronDownOutline } from "ionicons/icons";
 
 export default {
   name: "SectionListCard",
   components: {
-    IonButton,
     IonIcon,
   },
   props: {
@@ -219,64 +218,128 @@ export default {
   padding: 16px 0;
 }
 
+/* ==========================================================================
+   DARK MODE OVERRIDES
+   ========================================================================== */
+body.dark .panel-card,
+html.dark .panel-card,
+.dark .panel-card {
+  background: #1d1838;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+body.dark .panel-card-title,
+html.dark .panel-card-title,
+.dark .panel-card-title,
+body.dark .section-list-name,
+html.dark .section-list-name,
+.dark .section-list-name {
+  color: #f7f7fd;
+}
+
+body.dark .section-list-meta,
+html.dark .section-list-meta,
+.dark .section-list-meta,
+body.dark .empty-sections-hint,
+html.dark .empty-sections-hint,
+.dark .empty-sections-hint {
+  color: #9e9bb8;
+}
+
+body.dark .section-list-item,
+html.dark .section-list-item,
+.dark .section-list-item {
+  background: #231d42;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+body.dark .section-list-item:hover,
+html.dark .section-list-item:hover,
+.dark .section-list-item:hover {
+  background: #2a2353;
+}
+
+body.dark .section-list-item--active,
+html.dark .section-list-item--active,
+.dark .section-list-item--active {
+  background: #2f2759;
+  border-left: 3px solid #7c6ef2;
+}
+
+body.dark .section-move-btn,
+html.dark .section-move-btn,
+.dark .section-move-btn {
+  background: #252048;
+  color: #a39bf0;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+body.dark .section-move-btn:hover:not(:disabled),
+html.dark .section-move-btn:hover:not(:disabled),
+.dark .section-move-btn:hover:not(:disabled) {
+  background: #2e2858;
+  color: #f7f7fd;
+}
+
+body.dark .section-delete-btn,
+html.dark .section-delete-btn,
+.dark .section-delete-btn {
+  color: #ff6b6b;
+}
+
+body.dark .section-delete-btn:hover,
+html.dark .section-delete-btn:hover,
+.dark .section-delete-btn:hover {
+  background: rgba(255, 107, 107, 0.15);
+}
+
 @media (prefers-color-scheme: dark) {
   .panel-card {
     background: #1d1838;
     border-color: rgba(255, 255, 255, 0.08);
   }
-}
 
-:global(body.dark) .panel-card,
-:global(html.dark) .panel-card,
-:global(.dark) .panel-card {
-  background: #1d1838;
-  border-color: rgba(255, 255, 255, 0.08);
-}
+  .panel-card-title,
+  .section-list-name {
+    color: #f7f7fd;
+  }
 
-:global(body.dark) .panel-card-title,
-:global(html.dark) .panel-card-title,
-:global(.dark) .panel-card-title {
-  color: #f7f7fd;
-}
+  .section-list-meta,
+  .empty-sections-hint {
+    color: #9e9bb8;
+  }
 
-:global(body.dark) .section-list-item,
-:global(html.dark) .section-list-item,
-:global(.dark) .section-list-item {
-  background: #231d42;
-  border-color: rgba(255, 255, 255, 0.08);
-}
+  .section-list-item {
+    background: #231d42;
+    border-color: rgba(255, 255, 255, 0.08);
+  }
 
-:global(body.dark) .section-list-name,
-:global(html.dark) .section-list-name,
-:global(.dark) .section-list-name {
-  color: #f7f7fd;
-}
+  .section-list-item:hover {
+    background: #2a2353;
+  }
 
-:global(body.dark) .section-list-meta,
-:global(html.dark) .section-list-meta,
-:global(.dark) .section-list-meta {
-  color: #9e9bb8;
-}
+  .section-list-item--active {
+    background: #2f2759;
+    border-left: 3px solid #7c6ef2;
+  }
 
-:global(body.dark) .section-list-item--active,
-:global(html.dark) .section-list-item--active,
-:global(.dark) .section-list-item--active {
-  background: #2a2353;
-  border-color: #7c6ef2;
-}
+  .section-move-btn {
+    background: #252048;
+    color: #a39bf0;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
 
-:global(body.dark) .section-move-btn,
-:global(html.dark) .section-move-btn,
-:global(.dark) .section-move-btn {
-  background: #252048;
-  color: #a39bf0;
-  border-color: rgba(255, 255, 255, 0.1);
-}
+  .section-move-btn:hover:not(:disabled) {
+    background: #2e2858;
+    color: #f7f7fd;
+  }
 
-:global(body.dark) .section-move-btn:hover:not(:disabled),
-:global(html.dark) .section-move-btn:hover:not(:disabled),
-:global(.dark) .section-move-btn:hover:not(:disabled) {
-  background: #2e2858;
-  color: #f7f7fd;
+  .section-delete-btn {
+    color: #ff6b6b;
+  }
+
+  .section-delete-btn:hover {
+    background: rgba(255, 107, 107, 0.15);
+  }
 }
 </style>
