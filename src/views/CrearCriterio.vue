@@ -249,10 +249,10 @@
                   class="qz-import-btn qz-btn--secondary"
                   @click="openImportModal"
                 >
-                  <ion-icon :icon="documentTextOutline"></ion-icon>
+                  <ion-icon :icon="sparklesOutline"></ion-icon>
                   <div class="qz-import-btn-text">
-                    <strong>Importar JSON</strong>
-                    <span>Pega un arreglo de criterios con puntos</span>
+                    <strong>Asistente IA & JSON</strong>
+                    <span>Genera un prompt con IA y pega el JSON</span>
                   </div>
                 </button>
 
@@ -289,9 +289,10 @@
         </div>
       </div>
 
-      <!-- Modal de Importación JSON -->
+      <!-- Modal de Asistente IA para Criterios -->
       <import-criteria-modal
         :is-open="isImportModalOpen"
+        :activity-title="activityDetails?.title"
         @close="closeImportModal"
         @import="handleImport"
       ></import-criteria-modal>
@@ -326,6 +327,7 @@ import {
   reorderThreeOutline,
   documentTextOutline,
   copyOutline,
+  sparklesOutline,
   ribbonOutline,
   alertCircleOutline,
   closeOutline,
@@ -618,6 +620,7 @@ export default {
       reorderThreeOutline,
       documentTextOutline,
       copyOutline,
+      sparklesOutline,
       ribbonOutline,
       alertCircleOutline,
       closeOutline,

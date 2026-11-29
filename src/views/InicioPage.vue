@@ -109,7 +109,7 @@ import {
   onIonViewWillEnter,
 } from "@ionic/vue";
 import { ref, computed, onMounted, watch } from "vue";
-import { tokenHeader, usuarioGet } from "../globalService";
+import { tokenHeader, usuarioGet, esAdmin } from "../globalService";
 import router from "../router";
 import {
   exitOutline,
@@ -149,12 +149,16 @@ export default {
     });
 
     const userRoleLabel = computed(() => {
-      const rol = user.value?.rol;
+      const rol = String(user.value?.rol || "")
+        .trim()
+        .toLowerCase();
       if (rol === "admin") return "Administrador";
-      if (rol === "director") return "Director / Docente";
+      if (rol === "director") return "Director";
       if (rol === "coordinator") return "Coordinador";
       if (rol === "teacher") return "Profesor";
-      if (rol === "student") return "Estudiante";
+      if (rol === "student" || rol === "user") return "Estudiante";
+      // Si el usuario tiene privilegios de administración, no se clasifica como Docente.
+      if (rol === "" && esAdmin()) return "Administrador";
       return "Docente";
     });
 

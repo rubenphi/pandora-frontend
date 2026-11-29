@@ -11,7 +11,7 @@
             </div>
 
             <div class="qz-admin-badge" v-if="admin">
-              <span>{{ usuario?.rol === 'director' ? 'Director' : 'Admin' }}</span>
+              <span>{{ badgeLabel }}</span>
             </div>
             <div
               class="qz-admin-badge qz-badge--teacher"
@@ -192,8 +192,21 @@ export default {
     const admin = ref(esAdmin());
 
     const esProfesor = computed(() => {
-      const rol = usuario.value?.rol;
+      const rol = String(usuario.value?.rol || "")
+        .trim()
+        .toLowerCase();
       return rol === "teacher";
+    });
+
+    const badgeLabel = computed(() => {
+      const rol = String(usuario.value?.rol || "")
+        .trim()
+        .toLowerCase();
+      if (rol === "director") return "Director";
+      if (rol === "coordinator") return "Coordinador";
+      if (rol === "teacher") return "Docente";
+      if (rol === "admin" || rol === "") return "Admin";
+      return "Admin";
     });
 
     onIonViewWillEnter(async () => {
@@ -210,6 +223,7 @@ export default {
       usuario,
       admin,
       esProfesor,
+      badgeLabel,
       navigateTo,
       // Iconos
       helpCircleOutline,

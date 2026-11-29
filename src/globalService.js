@@ -491,41 +491,45 @@ export function getAlphabeticalIdentifier(index) {
   return String.fromCharCode(65 + index); // 65 is ASCII for 'A'
 }
 
+export function normalizeRol(rol) {
+  return String(rol || "")
+    .trim()
+    .toLowerCase();
+}
+
 export function adminOprofesor() {
   tokenHeader();
+  const rol = normalizeRol(usuarioGet()?.rol);
   if (
-    usuarioGet().rol == "admin" ||
-    usuarioGet().rol == "director" ||
-    usuarioGet().rol == "teacher" ||
-    usuarioGet().rol == "coordinator"
+    rol === "admin" ||
+    rol === "director" ||
+    rol === "teacher" ||
+    rol === "coordinator"
   ) {
     return true;
-  } else if (usuarioGet().rol == "student") {
+  } else if (rol === "student" || rol === "user") {
     return false;
   }
+  return false;
 }
 
 export function adminOdirectivo() {
   tokenHeader();
-  if (
-    usuarioGet().rol == "admin" ||
-    usuarioGet().rol == "director" ||
-    usuarioGet().rol == "coordinator"
-  ) {
+  const rol = normalizeRol(usuarioGet()?.rol);
+  if (rol === "admin" || rol === "director" || rol === "coordinator") {
     return true;
-  } else if (usuarioGet().rol == "student") {
+  } else if (rol === "student" || rol === "user") {
     return false;
-  } else if (usuarioGet().rol == "teacher") {
+  } else if (rol === "teacher") {
     return false;
   }
+  return false;
 }
 
 export function esAdmin() {
   tokenHeader();
-  if (
-    usuarioGet().rol == "admin" ||
-    usuarioGet().rol == "director"
-  ) {
+  const rol = normalizeRol(usuarioGet()?.rol);
+  if (rol === "admin" || rol === "director") {
     return true;
   } else {
     return false;
