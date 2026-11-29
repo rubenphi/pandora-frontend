@@ -503,6 +503,86 @@
                         </div>
                       </div>
                     </div>
+                    <!-- MÓDULO 5: Planeador de clase -->
+                    <div class="qz-module-block">
+                      <div
+                        class="qz-module-row"
+                        :class="{
+                          'is-expanded':
+                            openedLessonId === leccion.id &&
+                            openedSection === 'planeador',
+                        }"
+                        @click="toggleSection(leccion.id, 'planeador')"
+                      >
+                        <div class="qz-module-icon qz-icon--amber">
+                          <ion-icon :icon="clipboardOutline"></ion-icon>
+                        </div>
+                        <div class="qz-module-info">
+                          <div class="qz-module-title-wrap">
+                            <span class="qz-module-title">Planeador de clase</span>
+                            <span
+                              v-if="planeadorStatus[leccion.id] === true"
+                              class="qz-status-chip is-done"
+                            >
+                              Diligenciado
+                            </span>
+                            <span
+                              v-else-if="planeadorStatus[leccion.id] === false"
+                              class="qz-status-chip is-pending"
+                            >
+                              Sin planeador
+                            </span>
+                          </div>
+                          <span class="qz-module-desc"
+                            >Objetivos, metodología y estrategias pedagógicas</span
+                          >
+                        </div>
+                        <div
+                          class="qz-module-chevron"
+                          :class="{
+                            'is-open':
+                              openedLessonId === leccion.id &&
+                              openedSection === 'planeador',
+                          }"
+                        >
+                          <ion-icon :icon="chevronForwardOutline"></ion-icon>
+                        </div>
+                      </div>
+
+                      <div
+                        v-if="
+                          openedLessonId === leccion.id &&
+                          openedSection === 'planeador'
+                        "
+                        class="qz-expanded-drawer"
+                      >
+                        <div v-if="isLoadingPlaneador" class="qz-loading-box">
+                          <ion-spinner
+                            name="crescent"
+                            color="primary"
+                          ></ion-spinner>
+                          <span>Cargando planeador...</span>
+                        </div>
+                        <div v-else class="qz-planeador-drawer">
+                          <p class="qz-planeador-status-text">
+                            Estado:
+                            <strong>{{
+                              planeadorStatus[leccion.id] === true
+                                ? "Diligenciado"
+                                : "Sin planeador registrado"
+                            }}</strong>
+                          </p>
+                          <button
+                            type="button"
+                            class="qz-add-item-btn"
+                            @click="openPlaneadorModal(leccion)"
+                          >
+                            <ion-icon :icon="createOutline"></ion-icon>
+                            <span>Ver / Diligenciar Planeador</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </transition>
               </div>
@@ -572,6 +652,28 @@
           </div>
         </div>
       </ion-modal>
+
+      <!-- Modal Planeador de Clase -->
+      <ion-modal
+        :is-open="isPlaneadorModalOpen"
+        @didDismiss="closePlaneadorModal"
+        class="qz-planeador-modal"
+      >
+        <PlaneadorFormModal
+          v-if="selectedPlaneadorLesson"
+          :lesson-id="selectedPlaneadorLesson.id"
+          :institute-id="usuario?.institute?.id"
+          :year="year"
+          :teacher-id="usuario?.id"
+          :lesson-topic="selectedPlaneadorLesson.topic"
+          :course-name="
+            selectedPlaneadorLesson.course?.name || cursoActual?.name || ''
+          "
+          :area-name="selectedPlaneadorLesson.area?.name || ''"
+          @close="closePlaneadorModal"
+          @saved="planeadorConsulta(selectedPlaneadorLesson.id)"
+        />
+      </ion-modal>
     </ion-content>
   </ion-page>
 </template>
@@ -606,11 +708,13 @@ import {
   bookOutline,
   checkmarkDoneOutline,
   closeOutline,
+  clipboardOutline,
 } from "ionicons/icons";
 import MaterialSelectionModal from "../components/MaterialSelectionModal.vue";
 import ImportActivityModal from "../components/ImportActivityModal.vue";
 import DuplicateLessonModal from "../components/DuplicateLessonModal.vue";
 import AttendanceTaker from "../components/AttendanceTaker.vue";
+import PlaneadorFormModal from "../components/lesson-plan/PlaneadorFormModal.vue";
 import {
   actionSheetController,
   alertController,
@@ -632,6 +736,7 @@ export default {
     IonSpinner,
     IonModal,
     AttendanceTaker,
+    PlaneadorFormModal,
   },
   setup() {
     const mroute = useRoute();
@@ -686,6 +791,34 @@ export default {
       }
       isAttendanceModalOpen.value = false;
       selectedAttendanceLesson.value = null;
+    };
+
+    const isPlaneadorModalOpen = ref(false);
+    const selectedPlaneadorLesson = ref(null);
+    const planeadorStatus = ref({});
+    const isLoadingPlaneador = ref(false);
+
+    const openPlaneadorModal = (leccion) => {
+      selectedPlaneadorLesson.value = leccion;
+      isPlaneadorModalOpen.value = true;
+    };
+
+    const closePlaneadorModal = () => {
+      isPlaneadorModalOpen.value = false;
+      selectedPlaneadorLesson.value = null;
+    };
+
+    const planeadorConsulta = async (lessonId) => {
+      isLoadingPlaneador.value = true;
+      tokenHeader();
+      try {
+        const res = await axios.get(`/lesson-plans/lesson/${lessonId}`);
+        planeadorStatus.value[lessonId] = !!res.data;
+      } catch (e) {
+        planeadorStatus.value[lessonId] = false;
+      } finally {
+        isLoadingPlaneador.value = false;
+      }
     };
 
     const formatLessonDateIso = (dateInput) => {
@@ -901,6 +1034,9 @@ export default {
           case "actividades":
             actividadesConsulta(leccionId);
             break;
+          case "planeador":
+            planeadorConsulta(leccionId);
+            break;
         }
       }
     };
@@ -1070,8 +1206,8 @@ export default {
                     id: l.id,
                     topic: l.topic,
                     date: l.date,
-                    area: { id: l.area.id },
-                    course: { id: l.course.id },
+                    area: { id: l.area.id, name: l.area.name || "" },
+                    course: { id: l.course.id, name: l.course.name || "" },
                     year: l.year,
                     type: l.type,
                   }))
@@ -1239,8 +1375,8 @@ export default {
               id: leccion.id,
               topic: leccion.topic,
               date: leccion.date,
-              area: { id: leccion.area.id },
-              course: { id: leccion.course.id },
+              area: { id: leccion.area.id, name: leccion.area.name || "" },
+              course: { id: leccion.course.id, name: leccion.course.name || "" },
               year: leccion.year,
               type: leccion.type,
             }))
@@ -1356,6 +1492,15 @@ export default {
       openLessonAttendance,
       closeLessonAttendance,
       formatLessonDateIso,
+      usuario,
+      isPlaneadorModalOpen,
+      selectedPlaneadorLesson,
+      planeadorStatus,
+      isLoadingPlaneador,
+      openPlaneadorModal,
+      closePlaneadorModal,
+      planeadorConsulta,
+      clipboardOutline,
       year,
     };
   },
@@ -1771,6 +1916,11 @@ export default {
   color: #0582ca;
 }
 
+.qz-icon--amber {
+  background: #fff4e0;
+  color: #b45309;
+}
+
 .qz-module-info {
   flex: 1;
   min-width: 0;
@@ -1780,6 +1930,8 @@ export default {
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-wrap: nowrap;
+  min-width: 0;
 }
 
 .qz-module-title {
@@ -1787,6 +1939,10 @@ export default {
   font-size: 14px;
   font-weight: 700;
   color: #0c092a;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .qz-alert-pill {
@@ -1797,6 +1953,27 @@ export default {
   padding: 1px 7px;
   border-radius: 9999px;
   border: 1px solid #ffe2be;
+}
+
+.qz-status-chip {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  flex-shrink: 0;
+  line-height: 1.4;
+}
+.qz-status-chip.is-done {
+  background: rgba(16, 185, 129, 0.15);
+  color: #059669;
+  border-color: rgba(16, 185, 129, 0.3);
+}
+.qz-status-chip.is-pending {
+  background: rgba(245, 158, 11, 0.15);
+  color: #b45309;
+  border-color: rgba(245, 158, 11, 0.3);
 }
 
 .qz-module-desc {
@@ -2382,6 +2559,22 @@ export default {
 }
 
 .qz-attendance-modal::part(content) {
+  border-radius: 28px !important;
+  overflow: hidden !important;
+}
+
+/* Modal del planeador: tamaño explícito para evitar ciclos de alto al
+   usar porcentajes dentro de un modal con altura automática. */
+.qz-planeador-modal {
+  --background: var(--qz-color-purple-bg, #efeefc);
+  --border-radius: 28px !important;
+  --width: 92%;
+  --height: 85%;
+  --max-width: 680px;
+  --max-height: 850px;
+}
+
+.qz-planeador-modal::part(content) {
   border-radius: 28px !important;
   overflow: hidden !important;
 }

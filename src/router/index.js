@@ -2,7 +2,11 @@ import { createRouter, createWebHistory } from "@ionic/vue-router";
 import TabsPage from "../views/TabsPage.vue";
 import QrScannerOnboarding from "../views/QrScannerOnboarding.vue";
 import axios from "axios";
-import { adminOprofesor, apiState } from "../globalService"; // <-- MODIFIED
+import {
+  adminOprofesor,
+  adminOdirectivo,
+  apiState,
+} from "../globalService"; // <-- MODIFIED
 import { courseAccessGuard } from "../courseAccessService";
 import { Device } from "@capacitor/device";
 import { resetDemoLock } from "../utils/demoLicense";
@@ -179,6 +183,14 @@ const routes = [
         component: () => import("@/views/PanelPage.vue"),
         beforeEnter: (to, from, next) => {
           if (adminOprofesor()) next();
+          else next({ path: "/inicio" });
+        },
+      },
+      {
+        path: "admin/planeador-formato",
+        component: () => import("@/views/PlaneadorFormatoPage.vue"),
+        beforeEnter: (to, from, next) => {
+          if (adminOdirectivo()) next();
           else next({ path: "/inicio" });
         },
       },

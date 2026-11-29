@@ -54,6 +54,21 @@
               </div>
             </div>
 
+            <!-- Tarjeta: Formatos del Planeador (Admin o Coordinador) -->
+            <div
+              v-if="puedeConfigurarPlaneador"
+              class="qz-panel-card"
+              @click="navigateTo('/admin/planeador-formato')"
+            >
+              <div class="qz-card-icon-squircle qz-icon--amber">
+                <ion-icon :icon="clipboardOutline"></ion-icon>
+              </div>
+              <div class="qz-card-text">
+                <h3 class="qz-card-name">Planeador</h3>
+                <p class="qz-card-sub">Formatos de clase</p>
+              </div>
+            </div>
+
             <!-- Tarjeta 3: Gestionar Usuarios (Solo Admin) -->
             <div
               v-if="admin"
@@ -175,6 +190,7 @@ import {
   printOutline,
   checkmarkDoneOutline,
   ribbonOutline,
+  clipboardOutline,
 } from "ionicons/icons";
 
 import { onIonViewWillEnter, IonPage, IonContent, IonIcon } from "@ionic/vue";
@@ -196,6 +212,13 @@ export default {
         .trim()
         .toLowerCase();
       return rol === "teacher";
+    });
+
+    const puedeConfigurarPlaneador = computed(() => {
+      const rol = String(usuario.value?.rol || "")
+        .trim()
+        .toLowerCase();
+      return rol === "admin" || rol === "director" || rol === "coordinator";
     });
 
     const badgeLabel = computed(() => {
@@ -223,6 +246,7 @@ export default {
       usuario,
       admin,
       esProfesor,
+      puedeConfigurarPlaneador,
       badgeLabel,
       navigateTo,
       // Iconos
@@ -236,6 +260,7 @@ export default {
       printOutline,
       checkmarkDoneOutline,
       ribbonOutline,
+      clipboardOutline,
     };
   },
 };
@@ -388,6 +413,11 @@ export default {
 .qz-icon--gold {
   background-color: var(--qz-color-gold-bg, #fff6e7);
   color: var(--qz-color-gold, #ffae33);
+}
+
+.qz-icon--amber {
+  background-color: #fff6e7;
+  color: #d97706;
 }
 
 .qz-icon--coral {

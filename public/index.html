@@ -35,19 +35,36 @@
           return toastContainer;
         }
 
+        var formattingConsoleArg = false;
+        var creatingConsoleToast = false;
+
         function formatLogArg(arg) {
           if (arg === null) return "null";
           if (arg === undefined) return "undefined";
-          if (typeof arg === "string") return arg;
-          if (arg instanceof Error) return arg.message || String(arg);
-          try {
-            return JSON.stringify(arg);
-          } catch (e) {
+          var type = typeof arg;
+          if (type === "string") return arg;
+          if (type === "number" || type === "boolean" || type === "bigint") {
             return String(arg);
+          }
+          if (type === "function") return "[Function]";
+          if (arg instanceof Error) return arg.message || "Error";
+          // No serializar proxies de Vue: convertirlos a texto dispara nuevos
+          // avisos de Vue y puede entrar en recursión infinita.
+          if (formattingConsoleArg) return "[objeto]";
+          formattingConsoleArg = true;
+          try {
+            var value = JSON.stringify(arg);
+            return value === undefined ? "[objeto]" : value;
+          } catch (e) {
+            return "[objeto]";
+          } finally {
+            formattingConsoleArg = false;
           }
         }
 
         function createConsoleToast(type, args) {
+          if (creatingConsoleToast) return;
+          creatingConsoleToast = true;
           try {
             var msg = "";
             for (var i = 0; i < args.length; i++) {
@@ -120,6 +137,8 @@
             }, TOAST_DURATION_MS);
           } catch (e) {
             // Silencioso
+          } finally {
+            creatingConsoleToast = false;
           }
         }
 

@@ -63,6 +63,32 @@ ion-modal .modal-wrapper {
   overflow: hidden !important;
 }
 
+/* Ocultar la barra de desplazamiento dentro de los modales sin desactivar
+   el scroll. Aplica al content de Ionic, al ion-content y a cualquier
+   contenedor interno con overflow auto. */
+ion-modal::part(content),
+ion-modal .modal-wrapper,
+ion-modal ion-content,
+ion-modal ion-content::part(scroll),
+ion-modal *,
+ion-modal *::before,
+ion-modal *::after {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+ion-modal::part(content)::-webkit-scrollbar,
+ion-modal .modal-wrapper::-webkit-scrollbar,
+ion-modal ion-content::-webkit-scrollbar,
+ion-modal ion-content::part(scroll)::-webkit-scrollbar,
+ion-modal *::-webkit-scrollbar,
+ion-modal *::before::-webkit-scrollbar,
+ion-modal *::after::-webkit-scrollbar {
+  width: 0 !important;
+  height: 0 !important;
+  display: none !important;
+}
+
 /* Hoja Queezy y contenidos de modales redondeados */
 .qz-modal-sheet {
   border-radius: 28px !important;
