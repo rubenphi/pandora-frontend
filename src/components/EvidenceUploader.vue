@@ -609,6 +609,8 @@ export default {
     const evidence = ref(null);
     const capturedPhotos = ref([]);
     const currentAuthCode = ref("");
+    // El borrado exige su propio código: cada alcance se consume por operación.
+    const deleteAuthCode = ref("");
     const statusData = ref(null);
 
     // Team delivery modal state
@@ -871,12 +873,18 @@ export default {
               }
 
               try {
-                const response = await axios.get(
-                  `/invitations?code=${code}&valid=true&exist=true`,
-                  tokenHeader(),
+                const response = await axios.post(
+                  `/invitations/check`,
+                  {
+                    code,
+                    scope: "evidence_upload",
+                    instituteId:
+                      props.instituteId || usuarioGet()?.institute?.id || null,
+                  },
+                  { headers: tokenHeader().headers },
                 );
 
-                if (response.data && response.data.length > 0) {
+                if (response.data?.valid) {
                   currentAuthCode.value = code;
                   const okAlert = await alertController.create({
                     header: "Código Validado",
@@ -934,6 +942,54 @@ export default {
         ],
       });
       await alert.present();
+    };
+
+    const requestDeleteAuthorizationCode = async () => {
+      const alert = await alertController.create({
+        header: "Autorización para retirar evidencia",
+        message:
+          "La actividad ya está calificada. Ingresa un código de autorización de borrado proporcionado por tu docente:",
+        inputs: [
+          {
+            name: "authCode",
+            type: "text",
+            placeholder: "Código de autorización de borrado",
+          },
+        ],
+        buttons: [
+          { text: "Cancelar", role: "cancel" },
+          {
+            text: "Validar",
+            handler: async (data) => {
+              const code = (data.authCode || "").trim();
+              if (!code) return false;
+              try {
+                const response = await axios.post(
+                  `/invitations/check`,
+                  {
+                    code,
+                    scope: "evidence_delete",
+                    instituteId:
+                      props.instituteId || usuarioGet()?.institute?.id || null,
+                  },
+                  { headers: tokenHeader().headers },
+                );
+                if (response.data?.valid) {
+                  deleteAuthCode.value = code;
+                } else {
+                  deleteAuthCode.value = "";
+                }
+              } catch (error) {
+                console.error("Error validando código de borrado:", error);
+                deleteAuthCode.value = "";
+              }
+              return true;
+            },
+          },
+        ],
+      });
+      await alert.present();
+      return Boolean(deleteAuthCode.value);
     };
 
     const presentUploadOptions = async () => {
@@ -1398,16 +1454,22 @@ export default {
 
     const deleteEvidence = async (deleteShared = false) => {
       if (!evidence.value || !evidence.value.id) return;
+      if (!isStaff.value && resolvedHasGrade.value && !deleteAuthCode.value) {
+        const autorizado = await requestDeleteAuthorizationCode();
+        if (!autorizado) return;
+      }
       isLoading.value = true;
       tokenHeader();
       const targetPdfUrl = evidence.value.pdfUrl;
-      const authQuery = currentAuthCode.value
-        ? `&authCode=${encodeURIComponent(currentAuthCode.value)}`
+      const authQuery = deleteAuthCode.value
+        ? `&authCode=${encodeURIComponent(deleteAuthCode.value)}`
         : "";
       try {
         await axios.delete(
           `/activity-evidences/${evidence.value.id}?deleteShared=${deleteShared}${authQuery}`,
         );
+        // El backend consume el código en la operación; no se reutiliza.
+        deleteAuthCode.value = "";
 
         if (
           deleteShared &&
@@ -1438,6 +1500,7 @@ export default {
 
         if (isAuthError) {
           currentAuthCode.value = "";
+          deleteAuthCode.value = "";
         }
 
         const alert = await alertController.create({

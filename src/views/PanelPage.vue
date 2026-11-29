@@ -166,7 +166,22 @@
               </div>
             </div>
 
-            <!-- Tarjeta 10: Observador del alumno -->
+            <!-- Tarjeta 10: Informes por periodo -->
+            <div
+              v-if="admin || esProfesor || puedeConfigurarPlaneador"
+              class="qz-panel-card"
+              @click="navigateTo('/admin/informes')"
+            >
+              <div class="qz-card-icon-squircle qz-icon--cyan">
+                <ion-icon :icon="documentTextOutline"></ion-icon>
+              </div>
+              <div class="qz-card-text">
+                <h3 class="qz-card-name">Informes</h3>
+                <p class="qz-card-sub">Boletines por periodo</p>
+              </div>
+            </div>
+
+            <!-- Tarjeta 11: Observador del alumno -->
             <div
               v-if="admin || esProfesor || puedeConfigurarPlaneador"
               class="qz-panel-card"
@@ -219,6 +234,7 @@ import {
   checkmarkDoneOutline,
   ribbonOutline,
   clipboardOutline,
+  documentTextOutline,
 } from "ionicons/icons";
 
 import { onIonViewWillEnter, IonPage, IonContent, IonIcon } from "@ionic/vue";
@@ -297,6 +313,7 @@ export default {
       checkmarkDoneOutline,
       ribbonOutline,
       clipboardOutline,
+      documentTextOutline,
     };
   },
 };

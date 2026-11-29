@@ -2,7 +2,7 @@
   <ion-page class="ion-page qz-academic-page">
     <ion-content :fullscreen="true" class="qz-academic-content">
       <div class="qz-academic-wrapper">
-        <!-- 1. CABECERA HERO QUEEZY PÃšRPURA -->
+        <!-- 1. CABECERA HERO QUEEZY PÚRPURA -->
         <header class="qz-hero-header">
           <div class="qz-hero-top">
             <button
@@ -47,11 +47,11 @@
 
           <div class="qz-hero-titles">
             <div class="qz-hero-badge-row">
-              <span class="qz-hero-tag">ADMINISTRACIÃ“N ACADÃ‰MICA</span>
+              <span class="qz-hero-tag">ADMINISTRACIÓN ACADÉMICA</span>
             </div>
-            <h1 class="qz-hero-title">GestiÃ³n AcadÃ©mica</h1>
+            <h1 class="qz-hero-title">Gestión Académica</h1>
             <p class="qz-hero-subtitle">
-              Administre cursos, Ã¡reas de conocimiento y periodos lectivos
+              Administre cursos, áreas de conocimiento y periodos lectivos
               institucionales.
             </p>
           </div>
@@ -60,7 +60,7 @@
         <!-- 2. CUERPO PRINCIPAL -->
         <main class="qz-main-body">
           <div class="qz-academic-container">
-            <!-- PESTAÃ‘AS SEGMENT QUEEZY -->
+            <!-- PESTAÑAS SEGMENT QUEEZY -->
             <div class="qz-segment-wrap">
               <div class="qz-tabs-nav">
                 <button
@@ -148,11 +148,11 @@
               </div>
             </div>
 
-            <!-- SECCIÃ“N 1: CURSOS -->
+            <!-- SECCIÓN 1: CURSOS -->
             <div v-if="selectedTab === 'courses'" class="qz-tab-content">
               <!-- VISTA ACTIVOS -->
               <div v-if="sectionViewMode.courses === 'active'">
-                <!-- BotÃ³n RÃ¡pido Crear Curso -->
+                <!-- Botón Rápido Crear Curso -->
                 <button
                   type="button"
                   class="qz-quick-btn qz-quick-btn--primary"
@@ -164,7 +164,7 @@
                   <div class="qz-quick-btn__text">
                     <span class="qz-quick-btn__title">Nuevo Curso</span>
                     <span class="qz-quick-btn__sub"
-                      >Crear grupo acadÃ©mico activo</span
+                      >Crear grupo académico activo</span
                     >
                   </div>
                 </button>
@@ -202,7 +202,7 @@
                         <button
                           type="button"
                           class="qz-academic-pill-btn"
-                          title="Gestionar materias y asignaciÃ³n docente del curso"
+                          title="Gestionar materias y asignación docente del curso"
                           aria-label="Asignaturas y Docentes"
                           @click="openCourseAcademicModal(curso)"
                         >
@@ -240,7 +240,7 @@
                     <h4 class="qz-empty-title">No hay cursos activos</h4>
                     <p class="qz-empty-desc">
                       Cree un nuevo curso para comenzar a asignar estudiantes y
-                      Ã¡reas.
+                      áreas.
                     </p>
                     <button
                       type="button"
@@ -265,9 +265,9 @@
                       Papelera / Archivo de Cursos
                     </h4>
                     <p class="qz-archive-banner__desc">
-                      Los cursos archivados no se eliminan fÃ­sicamente
+                      Los cursos archivados no se eliminan físicamente
                       (active=false) para proteger sus grupos, notas y datos de
-                      aÃ±os anteriores. Puede reactivarlos en cualquier momento.
+                      años anteriores. Puede reactivarlos en cualquier momento.
                     </p>
                   </div>
                 </div>
@@ -315,7 +315,7 @@
                   <div class="qz-empty-icon-circle qz-empty-icon--muted">
                     <ion-icon :icon="archiveOutline"></ion-icon>
                   </div>
-                  <h4 class="qz-empty-title">Papelera vacÃ­a</h4>
+                  <h4 class="qz-empty-title">Papelera vacía</h4>
                   <p class="qz-empty-desc">
                     No hay cursos archivados en la papelera.
                   </p>
@@ -323,11 +323,11 @@
               </div>
             </div>
 
-            <!-- SECCIÃ“N 2: ÁREAS -->
+            <!-- SECCIÓN 2: ÁREAS -->
             <div v-if="selectedTab === 'areas'" class="qz-tab-content">
               <!-- VISTA ACTIVOS -->
               <div v-if="sectionViewMode.areas === 'active'">
-                <!-- BotÃ³n RÃ¡pido Crear Área -->
+                <!-- Botón Rápido Crear Área -->
                 <button
                   type="button"
                   class="qz-quick-btn qz-quick-btn--primary"
@@ -339,7 +339,7 @@
                   <div class="qz-quick-btn__text">
                     <span class="qz-quick-btn__title">Nueva Área</span>
                     <span class="qz-quick-btn__sub"
-                      >AÃ±adir Ã¡rea de conocimiento activa</span
+                      >Añadir área de conocimiento activa</span
                     >
                   </div>
                 </button>
@@ -375,7 +375,7 @@
                         <button
                           type="button"
                           class="qz-action-btn-circle qz-btn-edit"
-                          title="Editar Ã¡rea"
+                          title="Editar área"
                           @click="openEditAreaModal(area)"
                         >
                           <ion-icon :icon="createOutline"></ion-icon>
@@ -383,7 +383,7 @@
                         <button
                           type="button"
                           class="qz-action-btn-circle qz-btn-archive"
-                          title="Archivar Ã¡rea"
+                          title="Archivar área"
                           @click="archiveArea(area)"
                         >
                           <ion-icon :icon="archiveOutline"></ion-icon>
@@ -396,10 +396,10 @@
                     <div class="qz-empty-icon-circle">
                       <ion-icon :icon="bookOutline"></ion-icon>
                     </div>
-                    <h4 class="qz-empty-title">No hay Ã¡reas activas</h4>
+                    <h4 class="qz-empty-title">No hay áreas activas</h4>
                     <p class="qz-empty-desc">
-                      Cree una nueva Ã¡rea acadÃ©mica para asignarla a los cursos
-                      de la instituciÃ³n.
+                      Cree una nueva área académica para asignarla a los cursos
+                      de la institución.
                     </p>
                     <button
                       type="button"
@@ -424,8 +424,8 @@
                       Papelera / Archivo de Áreas
                     </h4>
                     <p class="qz-archive-banner__desc">
-                      Las Ã¡reas archivadas preservan sus lecciones, actividades
-                      y notas histÃ³ricas (active=false) para no romper
+                      Las áreas archivadas preservan sus lecciones, actividades
+                      y notas históricas (active=false) para no romper
                       relaciones del pensum. Puede reactivarlas cuando lo
                       requiera.
                     </p>
@@ -434,7 +434,7 @@
 
                 <div v-if="isArchivedLoading.areas" class="qz-loading-state">
                   <ion-spinner name="crescent"></ion-spinner>
-                  <span>Cargando Ã¡reas archivadas...</span>
+                  <span>Cargando áreas archivadas...</span>
                 </div>
 
                 <div v-else-if="archivedAreas.length > 0" class="qz-items-grid">
@@ -458,7 +458,7 @@
                       <button
                         type="button"
                         class="qz-btn-pill-action qz-btn-pill--success"
-                        title="Reactivar Ã¡rea"
+                        title="Reactivar área"
                         @click="reactivateArea(area)"
                       >
                         <ion-icon :icon="refreshOutline"></ion-icon>
@@ -472,19 +472,19 @@
                   <div class="qz-empty-icon-circle qz-empty-icon--muted">
                     <ion-icon :icon="archiveOutline"></ion-icon>
                   </div>
-                  <h4 class="qz-empty-title">Papelera vacÃ­a</h4>
+                  <h4 class="qz-empty-title">Papelera vacía</h4>
                   <p class="qz-empty-desc">
-                    No hay Ã¡reas archivadas en la papelera.
+                    No hay áreas archivadas en la papelera.
                   </p>
                 </div>
               </div>
             </div>
 
-            <!-- SECCIÃ“N 3: PERIODOS -->
+            <!-- SECCIÓN 3: PERIODOS -->
             <div v-if="selectedTab === 'periods'" class="qz-tab-content">
               <!-- VISTA ACTIVOS -->
               <div v-if="sectionViewMode.periods === 'active'">
-                <!-- BotÃ³n RÃ¡pido Crear Periodo -->
+                <!-- Botón Rápido Crear Periodo -->
                 <button
                   type="button"
                   class="qz-quick-btn qz-quick-btn--primary"
@@ -555,8 +555,8 @@
                     </div>
                     <h4 class="qz-empty-title">No hay periodos activos</h4>
                     <p class="qz-empty-desc">
-                      Cree los periodos lectivos (ej. 1Âº Periodo, 2Âº Periodo)
-                      para la calificaciÃ³n acadÃ©mica.
+                      Cree los periodos lectivos (ej. 1º Periodo, 2º Periodo)
+                      para la calificación académica.
                     </p>
                     <button
                       type="button"
@@ -582,7 +582,7 @@
                     </h4>
                     <p class="qz-archive-banner__desc">
                       Los periodos archivados protegen las calificaciones y
-                      reportes histÃ³ricos de los estudiantes (active=false).
+                      reportes históricos de los estudiantes (active=false).
                       Puede reactivarlos cuando sea necesario.
                     </p>
                   </div>
@@ -631,7 +631,7 @@
                   <div class="qz-empty-icon-circle qz-empty-icon--muted">
                     <ion-icon :icon="archiveOutline"></ion-icon>
                   </div>
-                  <h4 class="qz-empty-title">Papelera vacÃ­a</h4>
+                  <h4 class="qz-empty-title">Papelera vacía</h4>
                   <p class="qz-empty-desc">
                     No hay periodos archivados en la papelera.
                   </p>
@@ -668,7 +668,7 @@
             <input
               type="text"
               v-model="newCourse.name"
-              placeholder="Ej: 1Âº Bachillerato A"
+              placeholder="Ej: 1º Bachillerato A"
               class="qz-form-input"
               @keyup.enter="createCourse"
             />
@@ -769,7 +769,7 @@
               </div>
             </div>
             <div v-else class="qz-empty-notice">
-              No hay Ã¡reas registradas aÃºn. Cree Ã¡reas en la pestaÃ±a de Áreas
+              No hay áreas registradas aún. Cree áreas en la pestaña de Áreas
               para poder asignarlas a este curso.
             </div>
           </div>
@@ -811,7 +811,7 @@
             <input
               type="text"
               v-model="newArea.name"
-              placeholder="Ej: MatemÃ¡ticas, Lenguaje, etc."
+              placeholder="Ej: Matemáticas, Lenguaje, etc."
               class="qz-form-input"
               @keyup.enter="createArea"
             />
@@ -854,7 +854,7 @@
             <input
               type="text"
               v-model="editedArea.name"
-              placeholder="Nombre del Ã¡rea"
+              placeholder="Nombre del área"
               class="qz-form-input"
               @keyup.enter="editArea"
             />
@@ -897,7 +897,7 @@
             <input
               type="text"
               v-model="newPeriod.name"
-              placeholder="Ej: 1Âº Trimestre, Periodo 1, etc."
+              placeholder="Ej: 1º Trimestre, Periodo 1, etc."
               class="qz-form-input"
               @keyup.enter="createPeriod"
             />
@@ -958,7 +958,7 @@
       </div>
     </ion-modal>
 
-    <!-- MODAL DE ASIGNACIÃ“N ACADÃ‰MICA (ÁREAS Y DOCENTES DEL CURSO) -->
+    <!-- MODAL DE ASIGNACIÓN ACADÉMICA (ÁREAS Y DOCENTES DEL CURSO) -->
     <ion-modal
       :is-open="isAcademicModalOpen"
       @did-dismiss="closeCourseAcademicModal"
@@ -972,7 +972,7 @@
           <div>
             <div class="qz-modal-badge">ASIGNATURAS Y DOCENTES</div>
             <h3 class="qz-modal-title">
-              AsignaciÃ³n AcadÃ©mica: {{ selectedCourseForAcademic.name }}
+              Asignación Académica: {{ selectedCourseForAcademic.name }}
             </h3>
           </div>
           <button
@@ -986,10 +986,10 @@
         </div>
 
         <div class="qz-modal-body">
-          <!-- Barra de Control: AÃ±o Lectivo y BotÃ³n de Vincular Asignatura -->
+          <!-- Barra de Control: Año Lectivo y Botón de Vincular Asignatura -->
           <div class="qz-academic-bar-row">
             <div class="qz-academic-year-wrap">
-              <label class="qz-academic-year-label">AÃ±o Lectivo:</label>
+              <label class="qz-academic-year-label">Año Lectivo:</label>
               <div class="qz-select-wrapper">
                 <ion-icon :icon="calendarOutline" class="qz-field-icon"></ion-icon>
                 <ion-select
@@ -1022,7 +1022,7 @@
             <span>Cargando asignaturas y docentes...</span>
           </div>
 
-          <!-- Si no tiene Ã¡reas -->
+          <!-- Si no tiene áreas -->
           <div
             v-else-if="courseAreasList.length === 0"
             class="qz-empty-card qz-empty--academic"
@@ -1032,7 +1032,7 @@
             </div>
             <h4 class="qz-empty-title">Sin asignaturas</h4>
             <p class="qz-empty-desc">
-              Este curso aÃºn no tiene materias vinculadas. Vincule las
+              Este curso aún no tiene materias vinculadas. Vincule las
               asignaturas institucionales para poder asignar a los docentes
               encargados en {{ academicYear }}.
             </p>
@@ -1207,7 +1207,7 @@ const fetchArchivedCurrentTab = async () => {
   }
 };
 
-// --- Contadores y TÃ­tulo Computados ---
+// --- Contadores y Título Computados ---
 const totalActiveCourses = computed(() => cursosInstituto.value.length);
 const totalAreas = computed(() => areas.value.length);
 const totalPeriods = computed(() => periods.value.length);
@@ -1303,7 +1303,7 @@ const createCourse = async () => {
   if (!newCourse.value.name) {
     const alert = await alertController.create({
       header: "Error",
-      message: "El nombre del curso no puede estar vacÃ­o.",
+      message: "El nombre del curso no puede estar vacío.",
       buttons: ["OK"],
     });
     await alert.present();
@@ -1315,7 +1315,7 @@ const createCourse = async () => {
     sectionViewMode.value.courses = "active";
     await fetchCourses();
     const alert = await alertController.create({
-      header: "Ã‰xito",
+      header: "Éxito",
       message: "Curso creado exitosamente.",
       buttons: ["OK"],
     });
@@ -1367,7 +1367,7 @@ const editCourse = async () => {
   if (!editedCourse.value.name) {
     const alert = await alertController.create({
       header: "Error",
-      message: "El nombre del curso no puede estar vacÃ­o.",
+      message: "El nombre del curso no puede estar vacío.",
       buttons: ["OK"],
     });
     await alert.present();
@@ -1415,7 +1415,7 @@ const editCourse = async () => {
     closeEditCourseModal();
     await fetchCourses();
     const alert = await alertController.create({
-      header: "Ã‰xito",
+      header: "Éxito",
       message: "Curso actualizado exitosamente.",
       buttons: ["OK"],
     });
@@ -1431,7 +1431,7 @@ const editCourse = async () => {
   }
 };
 
-// --- AsignaciÃ³n AcadÃ©mica (Áreas y Docentes de Cursos) ---
+// --- Asignación Académica (Áreas y Docentes de Cursos) ---
 const isAcademicModalOpen = ref(false);
 const selectedCourseForAcademic = ref(null);
 const currentYearVal = new Date().getFullYear();
@@ -1516,7 +1516,7 @@ const loadAcademicDataForCourse = async () => {
       (a.lastName || "").localeCompare(b.lastName || ""),
     );
   } catch (err) {
-    console.error("Error al cargar datos acadÃ©micos del curso:", err);
+    console.error("Error al cargar datos académicos del curso:", err);
   } finally {
     loadingAcademicData.value = false;
   }
@@ -1537,7 +1537,7 @@ const openAddAreaPicker = async () => {
     const alert = await alertController.create({
       header: "Sin Asignaturas Pendientes",
       message:
-        "Todas las asignaturas activas del instituto ya estÃ¡n vinculadas a este curso.",
+        "Todas las asignaturas activas del instituto ya están vinculadas a este curso.",
       buttons: ["Entendido"],
     });
     await alert.present();
@@ -1573,7 +1573,7 @@ const openAddAreaPicker = async () => {
             );
             await loadAcademicDataForCourse();
           } catch (err) {
-            console.error("Error al vincular Ã¡reas al curso:", err);
+            console.error("Error al vincular áreas al curso:", err);
           }
         },
       },
@@ -1601,7 +1601,7 @@ const openTeacherPickerForArea = async (area) => {
 
   const alert = await alertController.create({
     header: `Docente de ${area.name}`,
-    subHeader: `Curso ${selectedCourseForAcademic.value?.name} Â· AÃ±o ${academicYear.value}`,
+    subHeader: `Curso ${selectedCourseForAcademic.value?.name} · Año ${academicYear.value}`,
     inputs,
     buttons: [
       { text: "Cancelar", role: "cancel" },
@@ -1621,7 +1621,7 @@ const openTeacherPickerForArea = async (area) => {
             );
             await loadAcademicDataForCourse();
           } catch (err) {
-            console.error("Error al asignar docente a Ã¡rea:", err);
+            console.error("Error al asignar docente a área:", err);
           }
         },
       },
@@ -1633,7 +1633,7 @@ const openTeacherPickerForArea = async (area) => {
 const confirmRemoveAreaFromCourse = async (area) => {
   const alert = await alertController.create({
     header: "Desvincular Asignatura",
-    message: `Â¿Desea retirar "${area.name}" del curso ${selectedCourseForAcademic.value?.name}? La asignatura seguirÃ¡ existiendo en el instituto.`,
+    message: `¿Desea retirar "${area.name}" del curso ${selectedCourseForAcademic.value?.name}? La asignatura seguirá existiendo en el instituto.`,
     buttons: [
       { text: "Cancelar", role: "cancel" },
       {
@@ -1650,7 +1650,7 @@ const confirmRemoveAreaFromCourse = async (area) => {
             );
             await loadAcademicDataForCourse();
           } catch (err) {
-            console.error("Error al desvincular Ã¡rea del curso:", err);
+            console.error("Error al desvincular área del curso:", err);
           }
         },
       },
@@ -1661,8 +1661,8 @@ const confirmRemoveAreaFromCourse = async (area) => {
 
 const archiveCourse = async (course) => {
   const alert = await alertController.create({
-    header: "Confirmar ArchivaciÃ³n",
-    message: `Â¿EstÃ¡s seguro de que quieres archivar el curso "${course.name}"? Los datos no se eliminarÃ¡n pero dejarÃ¡n de aparecer en las listas activas.`,
+    header: "Confirmar Archivación",
+    message: `¿Estás seguro de que quieres archivar el curso "${course.name}"? Los datos no se eliminarán pero dejarán de aparecer en las listas activas.`,
     buttons: [
       { text: "Cancelar", role: "cancel" },
       {
@@ -1681,7 +1681,7 @@ const archiveCourse = async (course) => {
               await fetchArchivedCourses();
             }
             const successAlert = await alertController.create({
-              header: "Ã‰xito",
+              header: "Éxito",
               message: `El curso "${course.name}" ha sido enviado al archivo/papelera.`,
               buttons: ["OK"],
             });
@@ -1704,8 +1704,8 @@ const archiveCourse = async (course) => {
 
 const reactivateCourse = async (course) => {
   const alert = await alertController.create({
-    header: "Confirmar ReactivaciÃ³n",
-    message: `Â¿EstÃ¡s seguro de que quieres reactivar el curso "${course.name}"? VolverÃ¡ a estar visible en la lista de cursos activos.`,
+    header: "Confirmar Reactivación",
+    message: `¿Estás seguro de que quieres reactivar el curso "${course.name}"? Volverá a estar visible en la lista de cursos activos.`,
     buttons: [
       { text: "Cancelar", role: "cancel" },
       {
@@ -1722,7 +1722,7 @@ const reactivateCourse = async (course) => {
             );
             await fetchCourses();
             const successAlert = await alertController.create({
-              header: "Ã‰xito",
+              header: "Éxito",
               message: `El curso "${course.name}" ha sido reactivado exitosamente.`,
               buttons: ["OK"],
             });
@@ -1799,7 +1799,7 @@ const createArea = async () => {
   if (!newArea.value.name) {
     const alert = await alertController.create({
       header: "Error",
-      message: "El nombre del Ã¡rea no puede estar vacÃ­o.",
+      message: "El nombre del área no puede estar vacío.",
       buttons: ["OK"],
     });
     await alert.present();
@@ -1811,7 +1811,7 @@ const createArea = async () => {
     sectionViewMode.value.areas = "active";
     await fetchAreas();
     const alert = await alertController.create({
-      header: "Ã‰xito",
+      header: "Éxito",
       message: "Área creada exitosamente.",
       buttons: ["OK"],
     });
@@ -1820,7 +1820,7 @@ const createArea = async () => {
     console.error("Error creating area:", error);
     const alert = await alertController.create({
       header: "Error",
-      message: "Hubo un error al crear el Ã¡rea.",
+      message: "Hubo un error al crear el área.",
       buttons: ["OK"],
     });
     await alert.present();
@@ -1840,7 +1840,7 @@ const editArea = async () => {
   if (!editedArea.value.name) {
     const alert = await alertController.create({
       header: "Error",
-      message: "El nombre del Ã¡rea no puede estar vacÃ­o.",
+      message: "El nombre del área no puede estar vacío.",
       buttons: ["OK"],
     });
     await alert.present();
@@ -1858,7 +1858,7 @@ const editArea = async () => {
     closeEditAreaModal();
     await fetchAreas();
     const alert = await alertController.create({
-      header: "Ã‰xito",
+      header: "Éxito",
       message: "Área actualizada exitosamente.",
       buttons: ["OK"],
     });
@@ -1867,7 +1867,7 @@ const editArea = async () => {
     console.error("Error updating area:", error);
     const alert = await alertController.create({
       header: "Error",
-      message: "Hubo un error al actualizar el Ã¡rea.",
+      message: "Hubo un error al actualizar el área.",
       buttons: ["OK"],
     });
     await alert.present();
@@ -1876,8 +1876,8 @@ const editArea = async () => {
 
 const archiveArea = async (area) => {
   const alert = await alertController.create({
-    header: "Confirmar ArchivaciÃ³n",
-    message: `Â¿EstÃ¡s seguro de que quieres archivar el Ã¡rea "${area.name}"? Los datos no se eliminarÃ¡n pero dejarÃ¡n de aparecer en las listas activas.`,
+    header: "Confirmar Archivación",
+    message: `¿Estás seguro de que quieres archivar el área "${area.name}"? Los datos no se eliminarán pero dejarán de aparecer en las listas activas.`,
     buttons: [
       { text: "Cancelar", role: "cancel" },
       {
@@ -1899,8 +1899,8 @@ const archiveArea = async (area) => {
               await fetchArchivedAreas();
             }
             const successAlert = await alertController.create({
-              header: "Ã‰xito",
-              message: `El Ã¡rea "${area.name}" ha sido enviada al archivo/papelera.`,
+              header: "Éxito",
+              message: `El área "${area.name}" ha sido enviada al archivo/papelera.`,
               buttons: ["OK"],
             });
             await successAlert.present();
@@ -1908,7 +1908,7 @@ const archiveArea = async (area) => {
             console.error("Error archiving area:", error);
             const errorAlert = await alertController.create({
               header: "Error",
-              message: "Hubo un error al archivar el Ã¡rea.",
+              message: "Hubo un error al archivar el área.",
               buttons: ["OK"],
             });
             await errorAlert.present();
@@ -1922,8 +1922,8 @@ const archiveArea = async (area) => {
 
 const reactivateArea = async (area) => {
   const alert = await alertController.create({
-    header: "Confirmar ReactivaciÃ³n",
-    message: `Â¿EstÃ¡s seguro de que quieres reactivar el Ã¡rea "${area.name}"? VolverÃ¡ a estar disponible para asignaciones y cursos activos.`,
+    header: "Confirmar Reactivación",
+    message: `¿Estás seguro de que quieres reactivar el área "${area.name}"? Volverá a estar disponible para asignaciones y cursos activos.`,
     buttons: [
       { text: "Cancelar", role: "cancel" },
       {
@@ -1944,8 +1944,8 @@ const reactivateArea = async (area) => {
             );
             await fetchAreas();
             const successAlert = await alertController.create({
-              header: "Ã‰xito",
-              message: `El Ã¡rea "${area.name}" ha sido reactivada exitosamente.`,
+              header: "Éxito",
+              message: `El área "${area.name}" ha sido reactivada exitosamente.`,
               buttons: ["OK"],
             });
             await successAlert.present();
@@ -1953,7 +1953,7 @@ const reactivateArea = async (area) => {
             console.error("Error reactivating area:", error);
             const errorAlert = await alertController.create({
               header: "Error",
-              message: "Hubo un error al reactivar el Ã¡rea.",
+              message: "Hubo un error al reactivar el área.",
               buttons: ["OK"],
             });
             await errorAlert.present();
@@ -2017,7 +2017,7 @@ const createPeriod = async () => {
   if (!newPeriod.value.name) {
     const alert = await alertController.create({
       header: "Error",
-      message: "El nombre del periodo no puede estar vacÃ­o.",
+      message: "El nombre del periodo no puede estar vacío.",
       buttons: ["OK"],
     });
     await alert.present();
@@ -2029,7 +2029,7 @@ const createPeriod = async () => {
     sectionViewMode.value.periods = "active";
     await fetchPeriods();
     const alert = await alertController.create({
-      header: "Ã‰xito",
+      header: "Éxito",
       message: "Periodo creado exitosamente.",
       buttons: ["OK"],
     });
@@ -2062,7 +2062,7 @@ const editPeriod = async () => {
   if (!editedPeriod.value.name) {
     const alert = await alertController.create({
       header: "Error",
-      message: "El nombre del periodo no puede estar vacÃ­o.",
+      message: "El nombre del periodo no puede estar vacío.",
       buttons: ["OK"],
     });
     await alert.present();
@@ -2080,7 +2080,7 @@ const editPeriod = async () => {
     closeEditPeriodModal();
     await fetchPeriods();
     const alert = await alertController.create({
-      header: "Ã‰xito",
+      header: "Éxito",
       message: "Periodo actualizado exitosamente.",
       buttons: ["OK"],
     });
@@ -2098,8 +2098,8 @@ const editPeriod = async () => {
 
 const archivePeriod = async (period) => {
   const alert = await alertController.create({
-    header: "Confirmar ArchivaciÃ³n",
-    message: `Â¿EstÃ¡s seguro de que quieres archivar el periodo "${period.name}"? Sus notas, evaluaciones y datos histÃ³ricos se preservarÃ¡n intactos.`,
+    header: "Confirmar Archivación",
+    message: `¿Estás seguro de que quieres archivar el periodo "${period.name}"? Sus notas, evaluaciones y datos históricos se preservarán intactos.`,
     buttons: [
       { text: "Cancelar", role: "cancel" },
       {
@@ -2120,7 +2120,7 @@ const archivePeriod = async (period) => {
               await fetchArchivedPeriods();
             }
             const successAlert = await alertController.create({
-              header: "Ã‰xito",
+              header: "Éxito",
               message: `El periodo "${period.name}" ha sido enviado al archivo/papelera.`,
               buttons: ["OK"],
             });
@@ -2143,8 +2143,8 @@ const archivePeriod = async (period) => {
 
 const reactivatePeriod = async (period) => {
   const alert = await alertController.create({
-    header: "Confirmar ReactivaciÃ³n",
-    message: `Â¿EstÃ¡s seguro de que quieres reactivar el periodo "${period.name}"? VolverÃ¡ a estar activo para el ingreso de calificaciones.`,
+    header: "Confirmar Reactivación",
+    message: `¿Estás seguro de que quieres reactivar el periodo "${period.name}"? Volverá a estar activo para el ingreso de calificaciones.`,
     buttons: [
       { text: "Cancelar", role: "cancel" },
       {
@@ -2165,7 +2165,7 @@ const reactivatePeriod = async (period) => {
             );
             await fetchPeriods();
             const successAlert = await alertController.create({
-              header: "Ã‰xito",
+              header: "Éxito",
               message: `El periodo "${period.name}" ha sido reactivado exitosamente.`,
               buttons: ["OK"],
             });
@@ -2198,7 +2198,7 @@ onMounted(async () => {
 
 <style scoped>
 /* ==========================================================================
-   QUEEZY DESIGN SYSTEM - GESTIÃ“N ACADÃ‰MICA
+   QUEEZY DESIGN SYSTEM - GESTIÓN ACADÉMICA
    ========================================================================== */
 
 .qz-academic-page {
@@ -2216,7 +2216,7 @@ onMounted(async () => {
   flex-direction: column;
 }
 
-/* 1. HERO HEADER PÃšRPURA */
+/* 1. HERO HEADER PÚRPURA */
 .qz-hero-header {
   background: linear-gradient(135deg, #6a5ae0 0%, #5345c7 50%, #4637b8 100%);
   padding: 24px 20px 28px 20px;
@@ -2321,7 +2321,7 @@ onMounted(async () => {
   gap: 16px;
 }
 
-/* PESTAÃ‘AS SEGMENT QUEEZY */
+/* PESTAÑAS SEGMENT QUEEZY */
 .qz-segment-wrap {
   margin-top: -8px;
   margin-bottom: 4px;
@@ -2542,7 +2542,7 @@ onMounted(async () => {
   margin: 0;
 }
 
-/* BOTÃ“N ARCHIVAR EN TARJETAS ACTIVAS */
+/* BOTÓN ARCHIVAR EN TARJETAS ACTIVAS */
 .qz-btn-archive {
   background: rgba(245, 158, 11, 0.08);
   color: #d97706;
@@ -2573,7 +2573,7 @@ onMounted(async () => {
   color: #858494 !important;
 }
 
-/* BOTÃ“N RÁPIDO DE ACCIÃ“N */
+/* BOTÓN RÁPIDO DE ACCIÓN */
 .qz-quick-btn {
   width: 100%;
   display: flex;
@@ -2629,7 +2629,7 @@ onMounted(async () => {
   margin-top: 2px;
 }
 
-/* BLOQUES DE SECCIÃ“N */
+/* BLOQUES DE SECCIÓN */
 .qz-section-block {
   display: flex;
   flex-direction: column;
@@ -3155,7 +3155,7 @@ onMounted(async () => {
 }
 
 /* ==========================================================================
-   ASIGNACIÃ“N ACADÃ‰MICA (PLAN DE ESTUDIOS Y DOCENTES)
+   ASIGNACIÓN ACADÉMICA (PLAN DE ESTUDIOS Y DOCENTES)
    ========================================================================== */
 .qz-academic-pill-btn {
   display: inline-flex;

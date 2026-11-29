@@ -1179,18 +1179,19 @@ export default {
       try {
         const instituteId =
           detail.value?.curso?.institute?.id || usuario.value?.institute?.id;
-        const params = { code, valid: true, exist: true };
-        if (instituteId) params.instituteId = instituteId;
-        const res = await axios.get("/invitations", {
-          params,
-          headers: tokenHeader().headers,
-        });
-        const hoy = toIsoDate(currentServerDate());
-        const vigente = (res.data || []).find((inv) => {
-          const vencimiento = String(inv?.expirationDate || "").slice(0, 10);
-          return Boolean(vencimiento) && vencimiento >= hoy;
-        });
-        if (!vigente) {
+        // Comprobación sin consumo: el backend consume el código al guardar el
+        // descargo, con el mismo alcance y instituto.
+        const res = await axios.post(
+          "/invitations/check",
+          {
+            code,
+            scope: "observation_appeal",
+            instituteId: instituteId || null,
+            targetId: detail.value?.id || null,
+          },
+          { headers: tokenHeader().headers },
+        );
+        if (!res.data?.valid) {
           throw new Error("El código de autorización no es válido o ha expirado.");
         }
         codigoAutorizacionValidado.value = code;
@@ -1226,6 +1227,8 @@ export default {
             instituteId: Number(instituteId),
             exist: true,
             valid: true,
+            scope: "observation_appeal",
+            targetId: detail.value?.id || null,
           },
           authConfig(),
         );

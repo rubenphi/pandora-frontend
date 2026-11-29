@@ -54,6 +54,7 @@ Estas reglas aplican a los 22 planes y deben pegarse también en el chat de cada
 | 20 | [Acceso móvil / QR](20-acceso-movil-qr.md) | `guiaqrdocente.php` | Media |
 | 21 | [Roles y permisos transversales](21-roles-y-permisos.md) | Comportamiento observado en varios módulos | Alta |
 | 22 | [Alcances para códigos de autorización](22-alcances-codigos-autorizacion.md) | Modelo `Invitation` y sus 8 consumos en Pandora | Alta |
+| 23 | [Intensidad Horaria Semanal (IHS) por asignatura y curso](23-intensidad-horaria-semanal-ihs.md) | Requerimiento interno; columna IHS en informes valorativos | Media-Alta |
 
 ## Convenciones usadas en cada plan
 

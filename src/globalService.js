@@ -536,6 +536,13 @@ export function esAdmin() {
   }
 }
 
+// Solo el administrador (rol 10) tiene los filtros de usuario del panel de autorizaciones.
+// `esAdmin()` incluye también a director, por eso se necesita esta función aparte.
+export function esSuperAdmin() {
+  tokenHeader();
+  return normalizeRol(usuarioGet()?.rol) === "admin";
+}
+
 export function defaultFile(name) {
   var retorno = "";
   switch (name) {

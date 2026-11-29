@@ -40,6 +40,17 @@
               <ion-icon :icon="documentTextOutline"></ion-icon>
               <span class="qz-pill-text-hide-sm">Reportes</span>
             </button>
+
+            <!-- Botón Desbloqueo de notas/reportes (plan 22) -->
+            <button
+              type="button"
+              class="qz-header-action-pill pill-secondary"
+              title="Desbloquear notas y reportes"
+              @click="desbloquearReportes"
+            >
+              <ion-icon :icon="lockClosedOutline"></ion-icon>
+              <span class="qz-pill-text-hide-sm">Desbloquear</span>
+            </button>
           </div>
         </div>
 
@@ -92,6 +103,20 @@
                   {{ periodo.name }}
                 </ion-select-option>
               </ion-select>
+            </div>
+          </div>
+          <div class="qz-period-status" v-if="periodReportStatus">
+            <div class="qz-period-status-row">
+              <span class="qz-status-pill" :class="periodReportStatus.hasOfficial ? 'is-locked' : (periodReportStatus.deadlinePassed ? 'is-warn' : 'is-open')">
+                {{ periodReportStatus.hasOfficial ? 'Informe oficial generado' : (periodReportStatus.deadlinePassed ? 'Fecha límite vencida' : 'Periodo abierto') }}
+              </span>
+              <span v-if="periodReportStatus.deadline" class="qz-status-meta">Límite: {{ formatStatusDate(periodReportStatus.deadline) }}</span>
+            </div>
+            <p v-if="periodReportStatus.hasOfficial" class="qz-status-note">Las notas están bloqueadas por informe oficial. Para corregir, usa autorización <strong>grades_report_unlock</strong>.</p>
+            <p v-else-if="periodReportStatus.deadlinePassed" class="qz-status-note">Venció la fecha límite: no se pueden enviar planillas de promedios.</p>
+            <div v-if="periodReportMismatches.length" class="qz-mismatch-box">
+              <div class="qz-mismatch-title"><ion-icon :icon="alertCircleOutline"></ion-icon> Hay diferencias entre el promedio en notas y el snapshot reportado</div>
+              <p class="qz-mismatch-text">Revisa con coordinación antes de generar o regenerar el informe oficial. {{ periodReportMismatches.length }} estudiante(s) con diferencia.</p>
             </div>
           </div>
         </div>
@@ -1592,6 +1617,7 @@ import {
   tokenHeader,
   usuarioGet,
   currentServerDate,
+  adminOdirectivo,
   getAcademicConfigForYear,
   getPerformanceLevel,
 } from "../globalService";
@@ -1657,6 +1683,7 @@ import {
   funnelOutline,
   listOutline,
   readerOutline,
+  lockClosedOutline,
 } from "ionicons/icons";
 import { LessonType } from "../globalService";
 import GeneradorPlanilla from "../components/GeneradorPlanilla.vue";
@@ -2334,6 +2361,7 @@ export default {
         : periodos.value[0]?.id || null;
 
       await getNotas();
+      await fetchPeriodReportStatus();
     });
 
     const blurActiveElement = () => {
@@ -2348,6 +2376,7 @@ export default {
 
     const actualizarNotas = async () => {
       await getNotas();
+      await fetchPeriodReportStatus();
     };
 
     const mostrarModalNuevaNota = async (estudianteId) => {
@@ -3244,6 +3273,148 @@ export default {
       }
     };
 
+    // ==========================================
+    // PLAN 02 - INFORMES / BLOQUEO / SNAPSHOT
+    // ==========================================
+    const periodReportStatus = ref(null);
+    const periodReportMismatches = computed(() =>
+      (periodReportStatus.value?.discrepancies || []).filter((d) => d.mismatch),
+    );
+    const reportUnlockTargetId = () =>
+      `report-lock:${usuario.value?.institute?.id}:${cursoId}:${periodoSelected.value}:${year}`;
+    const formatStatusDate = (d) => {
+      if (!d) return "";
+      try { return new Date(d).toLocaleString(); } catch { return d; }
+    };
+    const fetchPeriodReportStatus = async () => {
+      if (!periodoSelected.value) return;
+      try {
+        const { data } = await axios.get(
+          `/period-reports/status?courseId=${cursoId}&periodId=${periodoSelected.value}&year=${year}`,
+          tokenHeader(),
+        );
+        periodReportStatus.value = data;
+      } catch (e) {
+        console.error("Error cargando estado de informes:", e);
+        periodReportStatus.value = null;
+      }
+    };
+    const enviarPlanillaPromedios = async () => {
+      if (!periodoSelected.value) return;
+      try {
+        const payload = {
+          courseId: Number(cursoId),
+          periodId: Number(periodoSelected.value),
+          year: Number(year),
+          students: usuariosEstudiantes.value.map((e) => ({ studentId: e.id, reportedAverage: e.promedio != null ? Number(e.promedio) : null })),
+        };
+        const { data } = await axios.post("/period-reports/sheet/submit", payload, tokenHeader());
+        periodReportStatus.value = data;
+        const ok = await alertController.create({ header: "Planilla enviada", message: "Se guardó la planilla interna de promedios.", buttons: ["OK"] });
+        await ok.present();
+      } catch (e) {
+        const msg = e?.response?.data?.message || "No se pudo enviar la planilla de promedios";
+        const a = await alertController.create({ header: "No se pudo enviar", message: msg, buttons: ["OK"] });
+        await a.present();
+      }
+    };
+
+    // ==========================================
+    // DESBLOQUEO DE NOTAS / REPORTES (PLAN 22)
+    // ==========================================
+    const reportesDesbloqueados = computed(() => !!periodReportStatus.value?.unlock);
+
+    const paramsDesbloqueo = () => ({
+      scope: "grades_report_unlock",
+      instituteId: Number(usuarioGet()?.institute?.id) || 1,
+      targetId: reportUnlockTargetId(),
+    });
+
+    const desbloquearReportes = async () => {
+      const alert = await alertController.create({
+        header: "Desbloquear notas y reportes",
+        message:
+          "Ingresa el código de autorización de desbloqueo proporcionado por dirección o coordinación.",
+        inputs: [
+          {
+            name: "authCode",
+            type: "text",
+            placeholder: "Código de autorización",
+          },
+        ],
+        buttons: [
+          { text: "Cancelar", role: "cancel" },
+          {
+            text: "Desbloquear",
+            handler: async (data) => {
+              const code = (data.authCode || "").trim();
+              if (!code) return;
+              try {
+                const response = await axios.post(
+                  "/invitations/consume",
+                  { code, ...paramsDesbloqueo() },
+                  { headers: tokenHeader().headers },
+                );
+                if (!response.data?.valid) {
+                  throw new Error("Código no válido");
+                }
+                reportesDesbloqueados.value = true;
+                const ok = await alertController.create({
+                  header: "Reportes desbloqueados",
+                  message: "Ya puedes consultar y generar reportes de este curso.",
+                  buttons: ["OK"],
+                });
+                await ok.present();
+              } catch (error) {
+                const err = await alertController.create({
+                  header: "Error de autorización",
+                  message:
+                    error?.response?.data?.message ||
+                    "El código no es válido, ha expirado o ya fue usado.",
+                  buttons: ["OK"],
+                });
+                await err.present();
+              }
+            },
+          },
+        ],
+      });
+      await alert.present();
+    };
+
+    const generarCodigoDesbloqueo = async () => {
+      try {
+        const ahora = currentServerDate();
+        const expira = new Date(ahora.getTime() + 2 * 60 * 60 * 1000);
+        const response = await axios.post(
+          "/invitations",
+          {
+            expirationDate: expira.toISOString(),
+            instituteId: Number(usuarioGet()?.institute?.id) || 1,
+            exist: true,
+            valid: true,
+            scope: "grades_report_unlock",
+            targetId: cursoId || null,
+          },
+          { headers: tokenHeader().headers },
+        );
+        const ok = await alertController.create({
+          header: "Código generado",
+          message: `Código: ${response.data?.code || ""} (vigencia de 2 horas)`,
+          buttons: ["OK"],
+        });
+        await ok.present();
+      } catch (error) {
+        const err = await alertController.create({
+          header: "Error",
+          message:
+            error?.response?.data?.message || "No fue posible generar el código.",
+          buttons: ["OK"],
+        });
+        await err.present();
+      }
+    };
+
     const presentReportActionSheet = async () => {
       const actionSheet = await actionSheetController.create({
         header: "Opciones de Reporte",
@@ -3261,12 +3432,36 @@ export default {
             },
           },
           {
+            text: "Enviar planilla de promedios (interna)",
+            handler: () => {
+              enviarPlanillaPromedios();
+            },
+          },
+          {
             text: "Descargar Planilla para Plataforma de Notas",
             handler: () => {
               descargarPlanilla();
             },
           },
 
+          {
+            text: reportesDesbloqueados.value
+              ? "Reportes desbloqueados"
+              : "Desbloquear notas/reportes con código",
+            handler: () => {
+              desbloquearReportes();
+            },
+          },
+          ...(adminOdirectivo()
+            ? [
+                {
+                  text: "Generar código de desbloqueo",
+                  handler: () => {
+                    generarCodigoDesbloqueo();
+                  },
+                },
+              ]
+            : []),
           {
             text: "Cancelar",
             role: "cancel",
@@ -3640,6 +3835,14 @@ export default {
       shareOutline,
       presentShareActionSheet,
       presentReportActionSheet,
+      desbloquearReportes,
+      generarCodigoDesbloqueo,
+      reportesDesbloqueados,
+      periodReportStatus,
+      periodReportMismatches,
+      formatStatusDate,
+      enviarPlanillaPromedios,
+      lockClosedOutline,
       descargarPlanilla,
       mostrarModalGeneradorPlanilla,
       reportContent,
@@ -6967,3 +7170,28 @@ export default {
   }
 }
 </style>
+
+.qz-period-status { margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(106,90,224,.12); }
+.qz-period-status-row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.qz-status-pill { font-size:12px; font-weight:700; padding:4px 10px; border-radius:999px; }
+.qz-status-pill.is-open { background: rgba(83,223,131,.16); color: #1f8a4c; }
+.qz-status-pill.is-warn { background: rgba(255,174,51,.18); color: #a35d00; }
+.qz-status-pill.is-locked { background: rgba(255,143,162,.18); color: #b03a52; }
+.qz-status-meta, .qz-status-note { font-size:12px; color: var(--qz-color-text-muted, #666); margin:6px 0 0; }
+.qz-mismatch-box { margin-top:10px; padding:10px 12px; border-radius:12px; background: rgba(255,174,51,.12); border:1px solid rgba(255,174,51,.28); }
+.qz-mismatch-title { display:flex; gap:6px; align-items:center; font-size:13px; font-weight:700; color:#8a4b00; }
+.qz-mismatch-text { margin:4px 0 0; font-size:12px; color:#7a5a2e; }
+@media (prefers-color-scheme: dark) {
+  body:not(.light) .qz-status-pill.is-open { color:#53df83; }
+  body:not(.light) .qz-status-pill.is-warn { color:#ffae33; }
+  body:not(.light) .qz-status-pill.is-locked { color:#ff8fa2; }
+  body:not(.light) .qz-status-meta, body:not(.light) .qz-status-note { color:#b8b3d6; }
+  body:not(.light) .qz-mismatch-title { color:#ffcf80; }
+  body:not(.light) .qz-mismatch-text { color:#e4d2b0; }
+}
+:global(body.dark) .qz-status-pill.is-open, :global(.dark) .qz-status-pill.is-open { color:#53df83; }
+:global(body.dark) .qz-status-pill.is-warn, :global(.dark) .qz-status-pill.is-warn { color:#ffae33; }
+:global(body.dark) .qz-status-pill.is-locked, :global(.dark) .qz-status-pill.is-locked { color:#ff8fa2; }
+:global(body.dark) .qz-status-meta, :global(body.dark) .qz-status-note, :global(.dark) .qz-status-meta, :global(.dark) .qz-status-note { color:#b8b3d6; }
+:global(body.dark) .qz-mismatch-title, :global(.dark) .qz-mismatch-title { color:#ffcf80; }
+:global(body.dark) .qz-mismatch-text, :global(.dark) .qz-mismatch-text { color:#e4d2b0; }

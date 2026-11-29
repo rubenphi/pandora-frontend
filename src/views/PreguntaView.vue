@@ -359,19 +359,25 @@ export default {
       const storedRandomizationKey = localStorage.getItem("ordenOpcionesKey");
       if (storedRandomizationKey) {
         try {
-          const { quizId, authCode } = JSON.parse(storedRandomizationKey);
-          const invitationResponse = await axios.get(
-            `/invitations?code=${authCode}&valid=true&exist=true`,
-            tokenHeader()
-          );
-
-          if (invitationResponse.data && invitationResponse.data.length > 0) {
-            if (quizId === question.value.quiz?.id) {
-              disableRandomization.value = true;
-            }
-          } else {
+          const { quizId, grantId } = JSON.parse(storedRandomizationKey);
+          if (!grantId || String(quizId) !== String(question.value.quiz?.id)) {
             disableRandomization.value = false;
             localStorage.removeItem("ordenOpcionesKey");
+          } else {
+            // El código ya fue consumido al activar el orden fijo; aquí solo se
+            // comprueba el permiso derivado emitido por el backend.
+            const grantResponse = await axios.post(
+              `/invitations/fixed-order/validate`,
+              { grantId, quizId },
+              { headers: tokenHeader().headers }
+            );
+
+            if (grantResponse.data?.valid) {
+              disableRandomization.value = true;
+            } else {
+              disableRandomization.value = false;
+              localStorage.removeItem("ordenOpcionesKey");
+            }
           }
         } catch (e) {
           localStorage.removeItem("ordenOpcionesKey");
@@ -389,11 +395,7 @@ export default {
       );
 
       let processedOptions;
-      if (
-        admin ||
-        (disableRandomization.value &&
-          question.value.quiz?.id === question.value.quiz?.id)
-      ) {
+      if (admin || disableRandomization.value) {
         processedOptions = baseOptions.sort((a, b) =>
           a.identifier.localeCompare(b.identifier)
         );

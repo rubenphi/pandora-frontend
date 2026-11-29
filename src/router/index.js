@@ -257,6 +257,15 @@ const routes = [
         },
       },
       {
+        path: "admin/informes",
+        name: "InformesPeriodo",
+        component: () => import("@/views/InformesPeriodoPage.vue"),
+        beforeEnter: (to, from, next) => {
+          if (adminOprofesor()) next();
+          else next({ path: "/inicio" });
+        },
+      },
+      {
         path: "admin/imprimir-lista-estudiantes",
         name: "PrintableStudentList",
         component: () => import("@/views/PrintableStudentList.vue"),

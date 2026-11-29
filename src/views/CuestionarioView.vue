@@ -633,15 +633,23 @@ export default {
               }
 
               try {
-                const response = await axios.get(
-                  `/invitations?code=${authCode}&valid=true&exist=true`,
-                  tokenHeader(),
+                // El código se consume aquí; las preguntas posteriores usarán
+                // el permiso derivado (grantId), nunca el código en claro.
+                const response = await axios.post(
+                  `/invitations/consume`,
+                  {
+                    code: String(authCode).trim(),
+                    scope: "fixed_option_order",
+                    targetId: cuestionario.value.id,
+                    instituteId: cuestionario.value.institute?.id,
+                  },
+                  { headers: tokenHeader().headers },
                 );
 
-                if (response.data && response.data.length > 0) {
+                if (response.data?.valid) {
                   const dataToStore = {
                     quizId: cuestionario.value.id,
-                    authCode: authCode,
+                    grantId: response.data.grantId,
                   };
                   localStorage.setItem(
                     "ordenOpcionesKey",

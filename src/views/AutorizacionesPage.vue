@@ -45,6 +45,36 @@
                 </div>
               </div>
 
+              <div class="qz-field-group">
+                <label class="qz-field-label" for="scopeSeleccionado">
+                  Alcance
+                </label>
+                <div class="qz-select-wrapper">
+                  <ion-icon
+                    :icon="keyOutline"
+                    class="qz-field-icon"
+                  ></ion-icon>
+                  <ion-select
+                    id="scopeSeleccionado"
+                    v-model="scopeSeleccionado"
+                    interface="popover"
+                    :interface-options="{ cssClass: 'qz-popover-filter' }"
+                    class="qz-compact-select"
+                  >
+                    <ion-select-option
+                      v-for="alcance in scopesPermitidos"
+                      :key="alcance.value"
+                      :value="alcance.value"
+                    >
+                      {{ alcance.label }}
+                    </ion-select-option>
+                  </ion-select>
+                </div>
+                <p class="qz-scope-hint">
+                  {{ alcanceSeleccionado().descripcion }}
+                </p>
+              </div>
+
               <button
                 type="button"
                 class="qz-primary-btn"
@@ -53,6 +83,67 @@
                 <ion-icon :icon="addCircleOutline"></ion-icon>
                 <span>Generar Códigos</span>
               </button>
+            </div>
+          </section>
+
+          <!-- Filtros de la lista -->
+          <section class="qz-card qz-filters-card">
+            <div class="qz-field-group">
+              <label class="qz-field-label" for="filtroScope">
+                Filtrar por alcance
+              </label>
+              <div class="qz-select-wrapper">
+                <ion-icon
+                  :icon="funnelOutline"
+                  class="qz-field-icon"
+                ></ion-icon>
+                <ion-select
+                  id="filtroScope"
+                  v-model="filtroScope"
+                  interface="popover"
+                  :interface-options="{ cssClass: 'qz-popover-filter' }"
+                  class="qz-compact-select"
+                >
+                  <ion-select-option value="">Todos los alcances</ion-select-option>
+                  <ion-select-option
+                    v-for="alcance in INVITATION_SCOPES"
+                    :key="alcance.value"
+                    :value="alcance.value"
+                  >
+                    {{ alcance.label }}
+                  </ion-select-option>
+                </ion-select>
+              </div>
+            </div>
+
+            <div v-if="esSuperAdmin()" class="qz-field-group">
+              <label class="qz-field-label" for="filtroUsuario">
+                Consultar códigos de
+              </label>
+              <div class="qz-select-wrapper">
+                <ion-icon
+                  :icon="peopleOutline"
+                  class="qz-field-icon"
+                ></ion-icon>
+                <ion-select
+                  id="filtroUsuario"
+                  v-model="filtroUsuario"
+                  interface="popover"
+                  :interface-options="{ cssClass: 'qz-popover-filter' }"
+                  class="qz-compact-select"
+                >
+                  <ion-select-option value="">Mis códigos</ion-select-option>
+                  <ion-select-option
+                    v-for="usuario in usuariosFiltrables"
+                    :key="usuario.id"
+                    :value="usuario.id"
+                  >
+                    {{ usuario.name }} {{ usuario.lastName }} ({{
+                      rolEnEspanol(usuario.rol)
+                    }})
+                  </ion-select-option>
+                </ion-select>
+              </div>
             </div>
           </section>
 
@@ -95,9 +186,19 @@
                   </span>
                 </div>
                 <div class="qz-code-meta">
+                  <span class="qz-scope-badge">
+                    {{ scopeLabel(codigo.scope) }}
+                  </span>
+                  <span v-if="esSuperAdmin() && codigo.createdBy" class="qz-code-owner">
+                    Creado por:
+                    {{ codigo.createdBy.name }} {{ codigo.createdBy.lastName }}
+                  </span>
                   <span>
                     Expira:
                     {{ new Date(codigo.expirationDate).toLocaleString() }}
+                  </span>
+                  <span v-if="codigo.usedAt" class="qz-used-badge">
+                    Usado: {{ new Date(codigo.usedAt).toLocaleString() }}
                   </span>
                   <span class="qz-copy-hint">
                     <ion-icon :icon="copyOutline"></ion-icon>
@@ -106,7 +207,7 @@
                 </div>
               </div>
 
-              <div class="qz-code-actions">
+              <div v-if="puedeGestionar(codigo)" class="qz-code-actions">
                 <button
                   v-if="codigo.valid"
                   type="button"
@@ -158,13 +259,33 @@ import {
   trashOutline,
   closeCircleOutline,
   checkmarkCircleOutline,
+  funnelOutline,
+  peopleOutline,
 } from "ionicons/icons";
 import axios from "axios";
-import { ref } from "vue";
+import { ref, watch } from "vue";
 import { useRouter } from "vue-router";
 
-import { tokenHeader, currentServerDate, usuarioGet } from "../globalService";
-import { onIonViewWillEnter, IonIcon, IonPage, IonContent } from "@ionic/vue";
+import {
+  tokenHeader,
+  currentServerDate,
+  usuarioGet,
+  esSuperAdmin,
+} from "../globalService";
+import {
+  INVITATION_SCOPES,
+  scopesForRole,
+  expirationForScope,
+  scopeLabel,
+} from "../utils/invitationScopes";
+import {
+  onIonViewWillEnter,
+  IonIcon,
+  IonPage,
+  IonContent,
+  IonSelect,
+  IonSelectOption,
+} from "@ionic/vue";
 
 export default {
   name: "AutorizacionesPage",
@@ -172,12 +293,45 @@ export default {
     IonContent,
     IonPage,
     IonIcon,
+    IonSelect,
+    IonSelectOption,
   },
   setup() {
     const router = useRouter();
     const codigos = ref([]);
     const numeroDeCodigos = ref(1); // Valor inicial para el número de códigos
     const mostrarMensaje = ref(false);
+    const scopesPermitidos = scopesForRole(usuarioGet()?.rol);
+    const scopeSeleccionado = ref(
+      scopesPermitidos[0]?.value || INVITATION_SCOPES[0].value,
+    );
+    const filtroScope = ref("");
+    const filtroUsuario = ref("");
+    const usuariosFiltrables = ref([]);
+
+    const ROLES_EN_ESPAÑOL = {
+      admin: "Administrador",
+      teacher: "Docente",
+      director: "Director",
+      coordinator: "Coordinador",
+      student: "Estudiante",
+      user: "Usuario",
+    };
+    const rolEnEspanol = (rol) =>
+      ROLES_EN_ESPAÑOL[String(rol || "").toLowerCase()] || rol || "—";
+
+    const alcanceSeleccionado = () =>
+      INVITATION_SCOPES.find((item) => item.value === scopeSeleccionado.value) ||
+      scopesPermitidos[0] ||
+      INVITATION_SCOPES[0];
+
+    // El backend aplica el guard de propiedad; aquí solo se ocultan las acciones.
+    const puedeGestionar = (codigo) => {
+      if (esSuperAdmin()) return true;
+      const usuario = usuarioGet();
+      const creador = codigo.createdBy || codigo.created_by;
+      return Number(creador?.id) === Number(usuario?.id);
+    };
 
     const goBack = () => {
       if (window.history.length > 1) {
@@ -190,12 +344,36 @@ export default {
     const cargarCodigos = async () => {
       tokenHeader();
       try {
-        const response = await axios.get(`/invitations`);
+        const params = {};
+        if (filtroScope.value) params.scope = filtroScope.value;
+        if (esSuperAdmin() && filtroUsuario.value) {
+          params.userId = filtroUsuario.value;
+        }
+        const response = await axios.get(`/invitations`, {
+          params,
+          headers: tokenHeader().headers,
+        });
         codigos.value = response.data.filter((c) => c.exist);
       } catch (error) {
         console.error("Error al cargar los códigos:", error);
       }
     };
+
+    const cargarUsuariosFiltrables = async () => {
+      if (!esSuperAdmin()) return;
+      try {
+        const response = await axios.get(`/invitations/assignable-users`, {
+          headers: tokenHeader().headers,
+        });
+        usuariosFiltrables.value = response.data;
+      } catch (error) {
+        console.error("Error al cargar los usuarios filtrables:", error);
+      }
+    };
+
+    watch([filtroScope, filtroUsuario], () => {
+      cargarCodigos();
+    });
 
     const copiarCodigo = async (codigo) => {
       let exitoso = false;
@@ -251,19 +429,25 @@ export default {
       return exitoso;
     };
 
+    const payloadBase = (codigo) => ({
+      expirationDate: codigo.expirationDate,
+      code: codigo.code,
+      instituteId: Number(
+        codigo.institute?.id || usuarioGet()?.institute?.id || 1,
+      ),
+      exist: codigo.exist,
+      valid: codigo.valid,
+      scope: codigo.scope,
+      targetId: codigo.targetId || null,
+    });
+
     const eliminarCodigo = async (codigo) => {
       try {
-        const usuario = usuarioGet();
-        const instituteId = Number(
-          codigo.institute?.id || usuario?.institute?.id || 1,
+        await axios.patch(
+          `/invitations/${codigo.id}`,
+          { ...payloadBase(codigo), exist: false },
+          { headers: tokenHeader().headers },
         );
-        await axios.patch(`/invitations/${codigo.id}`, {
-          expirationDate: codigo.expirationDate,
-          code: codigo.code,
-          instituteId: instituteId,
-          exist: false,
-          valid: codigo.valid,
-        });
         codigos.value = codigos.value.filter((c) => c.id !== codigo.id);
       } catch (error) {
         console.error("Error al eliminar el código:", error);
@@ -272,71 +456,66 @@ export default {
 
     const invalidarCodigo = async (codigo) => {
       try {
-        const usuario = usuarioGet();
-        const instituteId = Number(
-          codigo.institute?.id || usuario?.institute?.id || 1,
+        const headers = { headers: tokenHeader().headers };
+        if (codigo.valid) {
+          await axios.patch(
+            `/invitations/${codigo.id}`,
+            { ...payloadBase(codigo), valid: false },
+            headers,
+          );
+          const actualizado = codigos.value.find((c) => c.id === codigo.id);
+          if (actualizado) actualizado.valid = false;
+          return;
+        }
+
+        // La reactivación la resuelve el backend según la vigencia del alcance.
+        const response = await axios.post(
+          `/invitations/${codigo.id}/reactivate`,
+          {},
+          headers,
         );
-        const willBeValid = !codigo.valid;
-
-        // Si se va a reactivar un código que ya expiró, renovamos su expiración para las próximas 24 horas
-        let expirationDate = codigo.expirationDate;
-        if (willBeValid) {
-          const now = currentServerDate();
-          if (!expirationDate || new Date(expirationDate) <= now) {
-            const nuevaExpiracion = new Date(now);
-            nuevaExpiracion.setDate(now.getDate() + 1);
-            expirationDate = nuevaExpiracion.toISOString();
-          }
-        }
-
-        await axios.patch(`/invitations/${codigo.id}`, {
-          expirationDate: expirationDate,
-          code: codigo.code,
-          instituteId: instituteId,
-          exist: codigo.exist,
-          valid: willBeValid,
-        });
-        const codigoActualizado = codigos.value.find((c) => c.id === codigo.id);
-        if (codigoActualizado) {
-          codigoActualizado.valid = willBeValid;
-          codigoActualizado.expirationDate = expirationDate;
-        }
+        await cargarCodigos();
+        if (!response?.data) return;
       } catch (error) {
         console.error("Error al invalidar/reactivar el código:", error);
       }
     };
 
     const generarCodigos = async () => {
-      const hoy = currentServerDate();
-      const fechaExpiracion = new Date(hoy);
-      fechaExpiracion.setDate(hoy.getDate() + 1); // Establecer la fecha de expiración al día siguiente
-
+      const fechaExpiracion = expirationForScope(
+        scopeSeleccionado.value,
+        currentServerDate(),
+      );
       const usuario = usuarioGet();
       const instituteId = Number(usuario?.institute?.id) || 1;
 
-      const nuevosCodigos = [];
       for (let i = 0; i < numeroDeCodigos.value; i++) {
         const nuevoCodigo = {
-          expirationDate: fechaExpiracion.toISOString(),
+          expirationDate: fechaExpiracion,
           instituteId: instituteId,
           exist: true,
           valid: true,
+          scope: scopeSeleccionado.value,
         };
-        nuevosCodigos.push(nuevoCodigo);
 
-        // Aquí se pueden realizar la lógica de envío a la API para guardar los códigos
+        // El backend asigna siempre createdBy = usuario autenticado, incluso si el
+        // admin está filtrando a otro usuario.
         try {
-          await axios.post(`/invitations`, nuevoCodigo);
+          await axios.post(`/invitations`, nuevoCodigo, {
+            headers: tokenHeader().headers,
+          });
         } catch (error) {
           console.error("Error al generar el código:", error);
         }
       }
 
-      // Actualizamos la lista de códigos después de la creación
-      cargarCodigos();
+      await cargarCodigos();
     };
 
-    onIonViewWillEnter(cargarCodigos);
+    onIonViewWillEnter(() => {
+      cargarCodigos();
+      cargarUsuariosFiltrables();
+    });
 
     return {
       codigos,
@@ -347,6 +526,8 @@ export default {
       trashOutline,
       closeCircleOutline,
       checkmarkCircleOutline,
+      funnelOutline,
+      peopleOutline,
       goBack,
       eliminarCodigo,
       invalidarCodigo,
@@ -354,6 +535,17 @@ export default {
       generarCodigos,
       copiarCodigo,
       mostrarMensaje,
+      scopeSeleccionado,
+      scopesPermitidos,
+      INVITATION_SCOPES,
+      alcanceSeleccionado,
+      filtroScope,
+      filtroUsuario,
+      usuariosFiltrables,
+      rolEnEspanol,
+      esSuperAdmin,
+      scopeLabel,
+      puedeGestionar,
     };
   },
 };
@@ -530,6 +722,19 @@ export default {
   outline: none;
 }
 
+.qz-scope-hint {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--qz-color-text-muted, #858494);
+}
+
+.qz-filters-card {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
 .qz-primary-btn {
   display: inline-flex;
   align-items: center;
@@ -567,6 +772,10 @@ export default {
 
   .qz-primary-btn {
     width: 100%;
+  }
+
+  .qz-filters-card {
+    flex-direction: column;
   }
 }
 
@@ -702,6 +911,28 @@ export default {
   color: #858494;
 }
 
+.qz-scope-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--qz-color-purple-bg, #efeefc);
+  color: var(--qz-color-purple-primary, #6a5ae0);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.qz-code-owner,
+.qz-used-badge {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.qz-used-badge {
+  color: var(--qz-color-red-wrong, #ff5656);
+}
+
 .qz-copy-hint {
   display: inline-flex;
   align-items: center;
@@ -835,6 +1066,7 @@ export default {
     border-color: rgba(255, 255, 255, 0.12);
   }
 
+
   body:not(.light) .qz-number-input,
   body:not(.light) .qz-code-value,
   body:not(.light) .qz-empty-title {
@@ -949,6 +1181,7 @@ export default {
   background: #241d42;
   border-color: rgba(255, 255, 255, 0.12);
 }
+
 
 :global(body.dark) .qz-number-input,
 :global(html.dark) .qz-number-input,

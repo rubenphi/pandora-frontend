@@ -1,17 +1,53 @@
 # Plan de trabajo — Alcances para códigos de autorización
 
 - **Origen:** Modelo `Invitation` de Pandora (panel `/admin/autorizaciones/` y sus 8 consumos en frontend/backend).
-- **Estado:** En curso
+- **Estado:** Implementado en local (sin commitear ni pushear; pendiente de autorización explícita)
 - **Prioridad:** Alta
 - **Destino sugerido en Pandora:** `pandora-nest/src/modules/invitations/`, los servicios backend que consumen códigos y `AutorizacionesPage.vue` + las vistas que solicitan el código.
 
+## Implementación ya realizada (guía rápida para quien continúe el plan)
+
+La solución descrita en este documento **está implementada en el código local de ambos repositorios**. Los cambios aún no están commiteados ni pusheados; la migración destructiva sí se ejecutó en `pandora-nest/pandora_storage/data/pandora.sqlite`.
+
+### Backend (`pandora-nest`)
+
+- `src/modules/invitations/invitation-scopes.ts`: enum `InvitationScope` con los 8 alcances y una matriz única de roles por alcance. El admin puede emitir los 8; los docentes pueden emitir `fixed_option_order`, `evidence_upload`, `evidence_delete`, `observation_appeal` y `group_join`; director/coordinador emiten los de registro, grupo y notas, y `institute_reassign` queda para admin/director.
+- `invitation.entity.ts`: `Invitation` incorpora `scope`, `createdBy` (FK a `User`), `usedAt` y `targetId`. Se crearon `InvitationAudit` y `FixedOrderGrant`, registradas en `src/database/entities.ts`.
+- DTOs: `scope` es obligatorio y se valida contra el enum; `createdBy` **nunca** se recibe en el body (se toma de `@User()`); `QueryInvitationDto` añade filtros por `scope` y por `userId`.
+- Migración `1795968000000-AddInvitationScopes.ts`: borró las 56 filas antiguas, creó las columnas nuevas y las tablas de auditoría y permiso derivado. Se aplicó con `npm run migration:run`; no existe compatibilidad con códigos legados ni alcance comodín.
+- `InvitationsService`: `consumeCode` / `consumeOrFail` comprueban `exist`, `valid`, `usedAt`, expiración contra la hora del servidor, instituto y coincidencia exacta de alcance, y en la misma transacción marcan `valid=false` + `usedAt` y escriben la auditoría. `checkCode` valida sin consumir. `reactivate` exige ser el creador o admin y renueva la vigencia (24 h por defecto; 2 h para `fixed_option_order` y `grades_report_unlock`). `validateFixedOrder` emite y verifica el `FixedOrderGrant`. `getAssignableUsers` devuelve solo director/coordinador/docente; `findAudit` queda restringido a admin/director/coordinador.
+- Controlador: `POST /invitations/consume`, `POST /invitations/check`, `POST /invitations/fixed-order/validate`, `POST /invitations/:id/reactivate`, `GET /invitations/assignable-users` y `GET /invitations/audit`. `GET /invitations` sigue existiendo **solo como consulta del panel** y el servidor fuerza el filtro por creador; nunca se usa como validador público.
+- Consumidores migrados: `users.service.ts` (3 flujos), `activity-evidences.service.ts` (2), `observations.service.ts` (1), además de los flujos frontend de orden fijo y desbloqueo de notas.
+
+### Frontend (`pandora-frontend`)
+
+- `src/utils/invitationScopes.js`: catálogo `INVITATION_SCOPES` y helpers `scopesForRole`, `expirationForScope` y `scopeLabel`. El admin ve los 8 alcances. `globalService.js` añade `esSuperAdmin()` (`rol === 'admin'`), porque `esAdmin()` también incluye al director.
+- `AutorizacionesPage.vue`: selector de alcance y filtros de alcance/usuario con el mismo estilo que el selector de fecha de `GestionAcademica.vue` (`ion-select` + `qz-select-wrapper` + `qz-compact-select`). La lista de usuarios traduce los roles desde `ROLES_EN_ESPAÑOL` (`admin → Administrador`, `teacher → Docente`, `director → Director`, `coordinator → Coordinador`, `student → Estudiante`, `user → Usuario`, sin distinción de mayúsculas). El admin crea siempre sus códigos, aunque esté filtrando a otro usuario.
+- `CuestionarioView.vue` / `PreguntaView.vue`: envían `fixed_option_order`; tras consumir el código se guarda solo un `grantId` en `localStorage` (nunca el código) y cada pregunta se valida contra `FixedOrderGrant`.
+- `EvidenceUploader.vue`: `evidence_upload` y `evidence_delete`; `ObservadorPage.vue`: `observation_appeal`; `NotasPage.vue`: genera y consume `grades_report_unlock` con auditoría del desbloqueo.
+- `GestionAcademica.vue`: corrección de acentos en textos existentes (sin cambios funcionales).
+
+### Cómo funciona en la práctica
+
+1. En `/admin/autorizaciones/` se elige alcance y cantidad. El frontend envía `scope`, `instituteId`, `expirationDate`, `exist` y `valid`; el backend asigna automáticamente el dueño con `@User()` y verifica que el rol pueda emitir ese alcance.
+2. Los usuarios no-admin ven únicamente sus códigos y no ven los controles de filtro por usuario. El admin puede filtrar por docente/director/coordinador para consultar, inutilizar o reactivar; no puede crear en nombre de otro usuario ni consultar códigos de otros admins.
+3. Cada flujo consumidor valida con su alcance exacto. Un código de otro alcance, expirado, ya usado o de otro instituto se rechaza. El consumo es atómico y deja registrado `usedAt`; `check` solo da feedback previo sin consumir.
+4. Para volver a usar un código, su creador (o el admin) llama a `/invitations/:id/reactivate`: se limpia `usedAt` y se recalcula la expiración según el alcance. Alta, consumo, consulta ajena, inutilización y reactivación quedan en `InvitationAudit`.
+5. En el orden fijo el código se usa una sola vez y el permiso derivado `FixedOrderGrant` sostiene el recorrido de las preguntas; en notas, `grades_report_unlock` se genera y consume desde `NotasPage.vue`, dejando auditoría.
+
+### Verificación y estado
+
+- Backend: `npm run build` correcto; tests focalizados de `invitations`, `activity-evidences`, `users.service` y `observations.service`: **38/38 en verde**. La suite completa mantiene fallos previos y no relacionados por stubs de DI en otros módulos.
+- Frontend: lint de `AutorizacionesPage.vue` e `invitationScopes.js` sin errores; `npm run build` correcto.
+- Todo sigue **sin commitear en ambos repositorios**; se requiere autorización explícita antes de hacer commit o push.
+
 ## 1. Descripción
 
-Hoy existe **un único modelo genérico `Invitation`** (`code`, `expirationDate`, `instituteId`, `valid`, `exist`) reutilizado para todas las autorizaciones. No hay campo `type` ni `scope`: **el mismo código sirve para cualquier flujo** y ningún consumidor comprueba *para qué* fue emitido.
+Antes de la implementación existía **un único modelo genérico `Invitation`** (`code`, `expirationDate`, `instituteId`, `valid`, `exist`) reutilizado para todas las autorizaciones. No había campo `type` ni `scope`: **el mismo código servía para cualquier flujo** y ningún consumidor comprobaba *para qué* fue emitido.
 
-El objetivo es añadir una columna de **alcance (`scope`)** que identifique el propósito del código, incorporar un alcance nuevo para **desbloqueo de notas/reportes** y reorganizar la propiedad de los códigos. Como no hay clases en curso, los códigos actuales se eliminan: no se necesita compatibilidad con datos legados ni un alcance comodín.
+El objetivo era añadir una columna de **alcance (`scope`)** que identificara el propósito del código, incorporar un alcance nuevo para **desbloqueo de notas/reportes** y reorganizar la propiedad de los códigos. Como no hay clases en curso, los códigos actuales se eliminaron: no se necesita compatibilidad con datos legados ni un alcance comodín.
 
-Se añaden las siguientes reglas de negocio obligatorias:
+Se añadieron las siguientes reglas de negocio obligatorias:
 
 - **Un solo uso:** al consumirse, el código se marca `valid=false` y se registra `usedAt`; deja de servir aunque no haya expirado. Para volver a usarlo, su **creador** debe reactivarlo, con nueva vigencia.
 - **Propiedad individual:** cada autorización pertenece a quien la crea (`createdBy`). Todo usuario que no sea admin solo **ve y crea sus propias** autorizaciones y elige su alcance al crearla; desactivar, reactivar y borrar también son acciones exclusivas del creador.
@@ -78,10 +114,10 @@ Se añaden las siguientes reglas de negocio obligatorias:
 
    | Alcance | Propósito | Generación permitida (backend) | Consumo |
    |---|---|---|---|
-   | `fixed_option_order` | Orden fijo de opciones en cuestionario | Docente | Un solo uso; necesita permiso derivado para seguir respondiendo |
+   | `fixed_option_order` | Orden fijo de opciones en cuestionario | Admin, docente | Un solo uso; necesita permiso derivado para seguir respondiendo |
    | `student_registration` | Registro de estudiantes | Admin, director, coordinador | Un solo uso |
-   | `evidence_upload` / `evidence_delete` | Subir/borrar intento o evidencia calificada | Docente | Un solo uso (uno por operación) |
-   | `observation_appeal` | Corregir descargo de observación | Docente | Un solo uso; 24 h; validar instituto |
+   | `evidence_upload` / `evidence_delete` | Subir/borrar intento o evidencia calificada | Admin, docente | Un solo uso (uno por operación) |
+   | `observation_appeal` | Corregir descargo de observación | Admin, docente | Un solo uso; 24 h; validar instituto |
    | `group_join` | Unirse/cambiar de grupo | Admin, director, coordinador, docente | Un solo uso |
    | `institute_reassign` | Reasignar instituto al editar usuario | Admin, director | Un solo uso |
    | `grades_report_unlock` **(nuevo)** | Desbloquear notas/reportes | Admin, director, coordinador | Un solo uso; vigencia corta configurable; auditoría de cada desbloqueo |
@@ -153,7 +189,7 @@ Se añaden las siguientes reglas de negocio obligatorias:
 
 **Cerradas durante la revisión del plan:**
 
-- El admin crea siempre sus propios códigos; sobre los códigos de docentes/directores/coordinadores solo consulta y gestiona (inutilizar/reactivar), nunca crea en su nombre.
+- El admin crea siempre sus propios códigos; sobre los códigos de docentes/directores/coordinadores solo consulta y gestiona (inutilizar/reactivar), nunca crea en su nombre. El admin puede emitir los 8 alcances, incluidos los que operativamente usa el docente; backend y generador comparten esa matriz de roles.
 - El filtro de usuario incluye solo docentes, directores y coordinadores; no incluye a otros admins.
 - El helper de frontend para el filtro se llama `esSuperAdmin()` (`rol === 'admin'`), porque `esAdmin()` también incluye a director.
 
