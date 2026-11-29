@@ -1,43 +1,79 @@
 <template>
-  <ion-header>
-    <ion-toolbar>
+  <ion-header class="ion-no-border qz-material-modal-header">
+    <ion-toolbar class="qz-material-modal-toolbar">
       <ion-buttons slot="start">
-        <ion-button v-if="isAdminOrProfessor" @click="editMaterial()">
+        <button
+          v-if="isAdminOrProfessor"
+          type="button"
+          class="qz-modal-nav-btn"
+          @click="editMaterial()"
+        >
           Editar
-        </ion-button>
+        </button>
       </ion-buttons>
-      <ion-title class="ion-text-center">{{ material.title }}</ion-title>
+      <ion-title class="ion-text-center qz-material-modal-title">
+        {{ material.title }}
+      </ion-title>
       <ion-buttons slot="end">
-        <ion-button @click="toggleFont()">Aa</ion-button>
-        <ion-button v-if="canExport" @click="exportToPdf()">
+        <button
+          type="button"
+          class="qz-modal-nav-btn"
+          title="Cambiar tipografía"
+          @click="toggleFont()"
+        >
+          Aa
+        </button>
+        <button
+          v-if="canExport"
+          type="button"
+          class="qz-modal-nav-btn"
+          title="Exportar a PDF"
+          @click="exportToPdf()"
+        >
           <ion-icon :icon="downloadOutline"></ion-icon>
-        </ion-button>
-        <ion-button @click="dismissModal()">Cerrar</ion-button>
+        </button>
+        <button
+          type="button"
+          class="qz-modal-nav-btn qz-modal-nav-btn--close"
+          @click="dismissModal()"
+        >
+          Cerrar
+        </button>
       </ion-buttons>
     </ion-toolbar>
   </ion-header>
-  <ion-content class="ion-padding">
-    <div v-if="material.content" v-html="material.content"></div>
-    <div v-if="material.type === MaterialType.VIDEO">
+  <ion-content class="ion-padding qz-material-modal-content">
+    <div v-if="material.content" class="qz-material-rich-body" v-html="material.content"></div>
+    <div v-if="material.type === MaterialType.VIDEO" class="qz-media-wrap">
       <video controls :src="material.url" style="width: 100%"></video>
     </div>
-    <div v-else-if="material.type === MaterialType.IMAGE">
+    <div v-else-if="material.type === MaterialType.IMAGE" class="qz-media-wrap">
       <img :src="material.url" style="width: 100%" />
-      <ion-button expand="full" @click="openInNewTab(material.url)"
-        >Abrir en nueva pestaña</ion-button
+      <button
+        type="button"
+        class="qz-btn qz-btn--primary qz-btn--block"
+        style="margin-top: 12px;"
+        @click="openInNewTab(material.url)"
       >
+        Abrir en nueva pestaña
+      </button>
     </div>
-    <div v-else-if="material.type === MaterialType.PDF">
-      <ion-button expand="full" @click="openInNewTab(material.url)"
-        >Abrir en nueva pestaña</ion-button
+    <div v-else-if="material.type === MaterialType.PDF" class="qz-media-wrap">
+      <button
+        type="button"
+        class="qz-btn qz-btn--primary qz-btn--block"
+        style="margin-bottom: 12px;"
+        @click="openInNewTab(material.url)"
       >
+        Abrir en nueva pestaña
+      </button>
       <iframe
         :src="material.url"
         style="width: 100%; height: 80vh"
         frameborder="0"
       ></iframe>
     </div>
-    <div v-else-if="material.type === MaterialType.AUDIO">
+    <div v-else-if="material.type === MaterialType.AUDIO" class="qz-media-wrap">
       <audio controls :src="material.url" style="width: 100%"></audio>
     </div>
     <div
@@ -46,14 +82,17 @@
         material.type === MaterialType.TEXT_SHORT
       "
     >
-      <!-- Content already displayed above, this block can be removed or kept for specific text formatting if needed -->
+      <!-- Content displayed above -->
     </div>
-    <div v-else>
-      <br />
-      <p>Tipo de material no soportado para visualización en el navegador.</p>
-      <ion-button expand="full" @click="openInNewTab(material.url)"
-        >Abrir</ion-button
+    <div v-else class="qz-unsupported-wrap">
+      <p>Tipo de material no soportado para visualización directa en el navegador.</p>
+      <button
+        type="button"
+        class="qz-btn qz-btn--primary qz-btn--block"
+        @click="openInNewTab(material.url)"
       >
+        Abrir Enlace
+      </button>
     </div>
   </ion-content>
 </template>
@@ -604,3 +643,158 @@ export default defineComponent({
   },
 });
 </script>
+
+<style scoped>
+.qz-material-modal-header {
+  background: var(--qz-color-card-bg, #ffffff);
+  border-bottom: 1px solid var(--qz-color-border, rgba(106, 90, 224, 0.08));
+}
+
+.qz-material-modal-toolbar {
+  --background: var(--qz-color-card-bg, #ffffff);
+  --color: var(--qz-color-text-main, #0c092a);
+  --border-width: 0;
+  font-family: var(--qz-font-family, "Rubik", sans-serif);
+  padding: 4px 8px;
+}
+
+.qz-material-modal-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--qz-color-text-main, #0c092a);
+}
+
+.qz-modal-nav-btn {
+  background: var(--qz-color-purple-bg, #efeefc);
+  color: var(--ion-color-primary, #6a5ae0);
+  border: 1px solid transparent;
+  border-radius: var(--qz-radius-full, 9999px);
+  padding: 6px 14px;
+  font-family: var(--qz-font-family, "Rubik", sans-serif);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 3px;
+  transition: all 0.15s ease;
+}
+
+.qz-modal-nav-btn:hover {
+  background: var(--qz-color-purple-light, #e5e2fa);
+}
+
+.qz-modal-nav-btn--close {
+  background: rgba(255, 86, 86, 0.12);
+  color: #ff5656;
+}
+
+.qz-modal-nav-btn--close:hover {
+  background: rgba(255, 86, 86, 0.2);
+}
+
+.qz-material-modal-content {
+  --background: var(--qz-color-purple-bg, #efeefc);
+  color: var(--qz-color-text-main, #0c092a);
+  font-family: var(--qz-font-family, "Rubik", sans-serif);
+}
+
+.qz-material-rich-body {
+  background: var(--qz-color-card-bg, #ffffff);
+  border-radius: 20px;
+  padding: 20px;
+  border: 1px solid var(--qz-color-border, rgba(106, 90, 224, 0.08));
+  box-shadow: 0 4px 14px rgba(106, 90, 224, 0.04);
+  line-height: 1.6;
+}
+
+.qz-media-wrap {
+  background: var(--qz-color-card-bg, #ffffff);
+  border-radius: 20px;
+  padding: 16px;
+  border: 1px solid var(--qz-color-border, rgba(106, 90, 224, 0.08));
+  margin-top: 10px;
+}
+
+.qz-unsupported-wrap {
+  background: var(--qz-color-card-bg, #ffffff);
+  border-radius: 20px;
+  padding: 24px;
+  text-align: center;
+  color: var(--qz-color-text-muted, #858494);
+}
+
+/* Modo oscuro */
+@media (prefers-color-scheme: dark) {
+  body:not(.light) .qz-material-modal-header,
+  body:not(.light) .qz-material-modal-toolbar {
+    background: #1d1838;
+    --background: #1d1838;
+    border-bottom-color: rgba(255, 255, 255, 0.08);
+  }
+  body:not(.light) .qz-material-modal-title {
+    color: #f7f7fd;
+  }
+  body:not(.light) .qz-modal-nav-btn {
+    background: #28214b;
+    color: #a39bf0;
+  }
+  body:not(.light) .qz-material-modal-content {
+    --background: #120f24;
+    color: #f7f7fd;
+  }
+  body:not(.light) .qz-material-rich-body,
+  body:not(.light) .qz-media-wrap,
+  body:not(.light) .qz-unsupported-wrap {
+    background: #1d1838;
+    border-color: rgba(255, 255, 255, 0.08);
+    color: #f7f7fd;
+  }
+}
+
+:global(body.dark) .qz-material-modal-header,
+:global(body.dark) .qz-material-modal-toolbar,
+:global(html.dark) .qz-material-modal-header,
+:global(html.dark) .qz-material-modal-toolbar,
+:global(.dark) .qz-material-modal-header,
+:global(.dark) .qz-material-modal-toolbar {
+  background: #1d1838;
+  --background: #1d1838;
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+:global(body.dark) .qz-material-modal-title,
+:global(html.dark) .qz-material-modal-title,
+:global(.dark) .qz-material-modal-title {
+  color: #f7f7fd;
+}
+
+:global(body.dark) .qz-modal-nav-btn,
+:global(html.dark) .qz-modal-nav-btn,
+:global(.dark) .qz-modal-nav-btn {
+  background: #28214b;
+  color: #a39bf0;
+}
+
+:global(body.dark) .qz-material-modal-content,
+:global(html.dark) .qz-material-modal-content,
+:global(.dark) .qz-material-modal-content {
+  --background: #120f24;
+  color: #f7f7fd;
+}
+
+:global(body.dark) .qz-material-rich-body,
+:global(body.dark) .qz-media-wrap,
+:global(body.dark) .qz-unsupported-wrap,
+:global(html.dark) .qz-material-rich-body,
+:global(html.dark) .qz-media-wrap,
+:global(html.dark) .qz-unsupported-wrap,
+:global(.dark) .qz-material-rich-body,
+:global(.dark) .qz-media-wrap,
+:global(.dark) .qz-unsupported-wrap {
+  background: #1d1838;
+  border-color: rgba(255, 255, 255, 0.08);
+  color: #f7f7fd;
+}
+</style>

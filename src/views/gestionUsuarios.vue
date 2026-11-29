@@ -2465,7 +2465,12 @@ export default {
 /* MODALES MODERNOS */
 .qz-modal-modern {
   --background: #ffffff;
-  --border-radius: 28px;
+  --border-radius: 28px !important;
+}
+
+.qz-modal-modern::part(content) {
+  border-radius: 28px !important;
+  overflow: hidden !important;
 }
 
 .qz-modal-container {
@@ -2475,6 +2480,7 @@ export default {
   height: 100%;
   overflow-y: auto;
   background: #ffffff;
+  border-radius: 28px;
 }
 
 .qz-modal-header {

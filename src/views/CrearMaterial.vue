@@ -1,67 +1,149 @@
 <template>
-  <ion-page>
-    <ion-header>
-      <ion-toolbar>
-        <ion-buttons slot="start">
-          <ion-button @click="goBack">
+  <ion-page class="ion-page qz-activity-page">
+    <ion-content :fullscreen="true" class="qz-activity-content">
+      <div class="qz-page-container">
+        <!-- 1. Barra Superior de Navegación -->
+        <header class="qz-top-bar">
+          <button
+            type="button"
+            class="qz-circle-btn"
+            title="Regresar a lecciones"
+            @click="goBack"
+          >
             <ion-icon :icon="arrowBackOutline"></ion-icon>
-          </ion-button>
-        </ion-buttons>
-        <ion-title>{{ pageTitle }}</ion-title>
-        <ion-buttons v-if="activityId" slot="end">
-          <ion-button @click="eliminarActividad">
-            <ion-icon :icon="trashOutline"></ion-icon>
-          </ion-button>
-        </ion-buttons>
-      </ion-toolbar>
-    </ion-header>
-    <ion-content :fullscreen="true">
-      <ion-list>
-        <ion-item>
-          <ion-label position="stacked">Título</ion-label>
-          <ion-input
-            v-model="activityForm.title"
-            type="text"
-            required
-          ></ion-input>
-        </ion-item>
+          </button>
 
-        <ion-item>
-          <ion-label position="stacked"
-            >Clasificaciones (Dimensiones)</ion-label
-          >
-          <ion-select
-            v-model="activityForm.classifications"
-            multiple="true"
-            placeholder="Seleccione dimensiones"
-            ok-text="Aceptar"
-            cancel-text="Cancelar"
-          >
-            <ion-select-option value="knowledge"
-              >Saber (Conocimiento)</ion-select-option
-            >
-            <ion-select-option value="execution"
-              >Hacer (Ejecución)</ion-select-option
-            >
-            <ion-select-option value="behavior"
-              >Ser (Comportamiento)</ion-select-option
-            >
-          </ion-select>
-        </ion-item>
+          <h1 class="qz-top-title">{{ pageTitle }}</h1>
 
-        <ion-item lines="none">
-          <ion-label position="stacked">Instrucciones (Opcional)</ion-label>
-        </ion-item>
-        <div class="ion-padding-start ion-padding-end ion-padding-bottom">
-          <tiptap-editor v-model="activityForm.instructions" />
+          <div class="qz-top-actions">
+            <button
+              v-if="activityId"
+              type="button"
+              class="qz-circle-btn qz-btn--delete"
+              title="Eliminar actividad"
+              @click="eliminarActividad"
+            >
+              <ion-icon :icon="trashOutline"></ion-icon>
+            </button>
+            <div v-else class="qz-placeholder-btn"></div>
+          </div>
+        </header>
+
+        <!-- 2. Tarjeta Informativa de Lección Asociada -->
+        <div v-if="lessonDetails" class="qz-lesson-chip-card">
+          <div class="qz-lesson-icon-box">
+            <ion-icon :icon="schoolOutline"></ion-icon>
+          </div>
+          <div class="qz-lesson-info">
+            <span class="qz-lesson-pre">LECCIÓN ASOCIADA</span>
+            <h2 class="qz-lesson-title">
+              {{ lessonDetails.topic || `Lección #${lessonId}` }}
+            </h2>
+            <span
+              v-if="lessonDetails.course?.name || lessonDetails.area?.name"
+              class="qz-lesson-course"
+            >
+              {{ lessonDetails.course?.name || "" }}
+              <template v-if="lessonDetails.course?.name && lessonDetails.area?.name"> · </template>
+              {{ lessonDetails.area?.name || "" }}
+            </span>
+          </div>
         </div>
 
-        <!-- instituteId will be handled by globalService.usuario.institute.id -->
-      </ion-list>
-      <div class="ion-padding">
-        <ion-button expand="block" @click="saveActivity"
-          >Guardar Actividad</ion-button
-        >
+        <!-- 3. Formulario Queezy -->
+        <form class="qz-form-container" @submit.prevent="saveActivity">
+          <!-- CAMPO 1: Título -->
+          <div class="qz-form-card">
+            <div class="qz-card-header">
+              <div class="qz-field-icon qz-icon--purple">
+                <ion-icon :icon="createOutline"></ion-icon>
+              </div>
+              <div class="qz-card-header-texts">
+                <label class="qz-field-label">Título</label>
+                <p class="qz-field-desc">
+                  Nombre descriptivo para la actividad o material
+                </p>
+              </div>
+            </div>
+            <div class="qz-input-wrap">
+              <input
+                type="text"
+                v-model="activityForm.title"
+                placeholder="Ej. Guía de Estudio y Ejercicios"
+                class="qz-text-input"
+                required
+              />
+            </div>
+          </div>
+
+          <!-- CAMPO 2: Clasificaciones / Dimensiones -->
+          <div class="qz-form-card">
+            <div class="qz-card-header">
+              <div class="qz-field-icon qz-icon--gold">
+                <ion-icon :icon="ribbonOutline"></ion-icon>
+              </div>
+              <div class="qz-card-header-texts">
+                <label class="qz-field-label">Dimensiones Formativas</label>
+                <p class="qz-field-desc">
+                  Selecciona dimensiones evaluativas aplicables
+                </p>
+              </div>
+            </div>
+            <div class="qz-input-wrap">
+              <ion-select
+                v-model="activityForm.classifications"
+                multiple="true"
+                placeholder="Seleccione dimensiones"
+                class="qz-text-input qz-select-input"
+                ok-text="Aceptar"
+                cancel-text="Cancelar"
+              >
+                <ion-select-option value="knowledge">
+                  Saber (Conocimiento)
+                </ion-select-option>
+                <ion-select-option value="execution">
+                  Hacer (Ejecución y Desempeño)
+                </ion-select-option>
+                <ion-select-option value="behavior">
+                  Ser (Comportamiento y Actitud)
+                </ion-select-option>
+              </ion-select>
+            </div>
+          </div>
+
+          <!-- CAMPO 3: Instrucciones con Tiptap -->
+          <div class="qz-form-card">
+            <div class="qz-card-header">
+              <div class="qz-field-icon qz-icon--purple">
+                <ion-icon :icon="documentTextOutline"></ion-icon>
+              </div>
+              <div class="qz-card-header-texts">
+                <label class="qz-field-label">Instrucciones y Contenido</label>
+                <p class="qz-field-desc">
+                  Texto explicativo, pautas o enlaces de interés (opcional)
+                </p>
+              </div>
+            </div>
+            <div class="qz-editor-container">
+              <tiptap-editor v-model="activityForm.instructions" />
+            </div>
+          </div>
+
+          <!-- BOTÓN DE ACCIÓN FINAL -->
+          <div class="qz-actions-footer">
+            <button
+              type="submit"
+              class="qz-submit-btn"
+              :disabled="isSaving"
+            >
+              <ion-spinner v-if="isSaving" name="crescent" class="qz-btn-spinner"></ion-spinner>
+              <template v-else>
+                <ion-icon :icon="checkmarkOutline"></ion-icon>
+                <span>{{ activityId ? "Guardar Cambios" : "Guardar Actividad" }}</span>
+              </template>
+            </button>
+          </div>
+        </form>
       </div>
     </ion-content>
   </ion-page>
@@ -74,41 +156,34 @@ import { useRouter, useRoute } from "vue-router";
 import {
   onIonViewWillEnter,
   IonPage,
-  IonHeader,
-  IonToolbar,
-  IonTitle,
   IonContent,
-  IonList,
-  IonItem,
-  IonLabel,
-  IonInput,
-  IonButton,
-  IonButtons,
   IonIcon,
   IonSelect,
   IonSelectOption,
+  IonSpinner,
   alertController,
 } from "@ionic/vue";
 import { tokenHeader, usuarioGet } from "../globalService";
-import { arrowBackOutline, trashOutline } from "ionicons/icons";
+import {
+  arrowBackOutline,
+  trashOutline,
+  createOutline,
+  ribbonOutline,
+  documentTextOutline,
+  checkmarkOutline,
+  schoolOutline,
+} from "ionicons/icons";
 import TiptapEditor from "../components/TiptapEditor.vue";
 
 export default {
+  name: "CrearMaterial",
   components: {
     IonPage,
-    IonHeader,
-    IonToolbar,
-    IonTitle,
     IonContent,
-    IonList,
-    IonItem,
-    IonLabel,
-    IonInput,
-    IonButton,
-    IonButtons,
     IonIcon,
     IonSelect,
     IonSelectOption,
+    IonSpinner,
     TiptapEditor,
   },
   setup() {
@@ -116,8 +191,10 @@ export default {
     const mroute = useRoute();
     const lessonId = parseInt(mroute.params.lessonId, 10);
     const activityId = ref(
-      mroute.params.id ? parseInt(mroute.params.id, 10) : null,
+      mroute.params.id ? parseInt(mroute.params.id, 10) : null
     );
+
+    const isSaving = ref(false);
 
     const activityForm = ref({
       id: activityId.value,
@@ -129,7 +206,6 @@ export default {
     });
     const usuario = ref(null);
     const lessonDetails = ref(null);
-
     const backUrl = ref("");
 
     const pageTitle = computed(() => {
@@ -138,58 +214,67 @@ export default {
 
     onIonViewWillEnter(async () => {
       usuario.value = usuarioGet();
-      activityForm.value.instituteId = usuario.value.institute.id;
+      activityForm.value.instituteId = usuario.value?.institute?.id || 1;
 
       try {
         const response = await axios.get(`/lessons/${lessonId}`, tokenHeader());
         lessonDetails.value = response.data;
 
         const { course, area, period, year, type } = lessonDetails.value;
-        backUrl.value = `/lecciones/${course.id}/${area.id}/${
-          period.id
-        }/${year}${type ? "/" + type : ""}`;
+        backUrl.value = `/lecciones/${course.id}/${area.id}/${period.id}/${year}${
+          type ? "/" + type : ""
+        }`;
 
         if (activityId.value) {
           const activityResponse = await axios.get(
             `/activities/${activityId.value}`,
-            tokenHeader(),
+            tokenHeader()
           );
-          activityForm.value.title = activityResponse.data.title;
-          activityForm.value.instructions = activityResponse.data.instructions;
+          activityForm.value.title = activityResponse.data.title || "";
+          activityForm.value.instructions =
+            activityResponse.data.instructions || "";
           activityForm.value.classifications = activityResponse.data
             .classifications?.length
             ? activityResponse.data.classifications
             : ["execution"];
-          activityForm.value.lessonId = activityResponse.data.lesson.id;
-          activityForm.value.instituteId = activityResponse.data.institute.id;
+          activityForm.value.lessonId = activityResponse.data.lesson?.id || lessonId;
+          activityForm.value.instituteId =
+            activityResponse.data.institute?.id || activityForm.value.instituteId;
         }
       } catch (error) {
-        console.error("Error fetching lesson or activity details:", error);
-        return;
+        console.error("Error fetching lesson details:", error);
       }
     });
 
     const saveActivity = async () => {
+      if (!activityForm.value.title?.trim()) {
+        alert("Debe ingresar un título.");
+        return;
+      }
+      isSaving.value = true;
       try {
         if (activityId.value) {
           delete activityForm.value.id;
           await axios.patch(
             `/activities/${activityId.value}`,
             activityForm.value,
-            tokenHeader(),
+            tokenHeader()
           );
         } else {
           delete activityForm.value.id;
-          await axios
-            .post("/activities", activityForm.value, tokenHeader())
-            .then((response) => {
-              activityId.value = response.data.id;
-            });
+          const response = await axios.post(
+            "/activities",
+            activityForm.value,
+            tokenHeader()
+          );
+          activityId.value = response.data.id;
         }
         router.push(`/actividades/${activityId.value}`);
       } catch (error) {
         console.error("Error saving activity:", error);
-        alert("Error al guardar la actividad. Por favor, intente de nuevo.");
+        alert("Error al guardar. Por favor intente de nuevo.");
+      } finally {
+        isSaving.value = false;
       }
     };
 
@@ -209,7 +294,7 @@ export default {
       const alert = await alertController.create({
         header: "Confirmar eliminación",
         message:
-          "¿Estás seguro de que quieres eliminar esta actividad permanentemente?",
+          "¿Estás seguro de que quieres eliminar este elemento permanentemente?",
         buttons: [
           { text: "Cancelar", role: "cancel" },
           {
@@ -219,23 +304,23 @@ export default {
               try {
                 const criteriaRes = await axios.get(
                   `/criteria?activityId=${activityId.value}`,
-                  tokenHeader(),
+                  tokenHeader()
                 );
                 const deleteCriteria = (criteriaRes.data || []).map((c) =>
-                  axios.delete(`/criteria/${c.id}`, tokenHeader()),
+                  axios.delete(`/criteria/${c.id}`, tokenHeader())
                 );
                 await Promise.all(deleteCriteria);
                 await axios.delete(
                   `/activities/${activityId.value}`,
-                  tokenHeader(),
+                  tokenHeader()
                 );
                 localStorage.setItem(
                   "error",
-                  "Actividad eliminada exitosamente.",
+                  "Elemento eliminado exitosamente."
                 );
                 router.push(backUrl.value || "/lecciones");
               } catch (err) {
-                console.error("Error deleting activity:", err);
+                console.error("Error deleting item:", err);
               }
             },
           },
@@ -247,56 +332,514 @@ export default {
     return {
       activityId,
       activityForm,
+      lessonDetails,
+      lessonId,
       saveActivity,
       backUrl,
-      arrowBackOutline,
-      trashOutline,
       pageTitle,
       goBack,
       eliminarActividad,
+      isSaving,
+      arrowBackOutline,
+      trashOutline,
+      createOutline,
+      ribbonOutline,
+      documentTextOutline,
+      checkmarkOutline,
+      schoolOutline,
     };
   },
 };
 </script>
 
-<style>
-/* Remove default Tiptap/ProseMirror styles that might conflict */
-.ProseMirror {
-  outline: none !important;
-  height: 100%; /* Ensure ProseMirror itself takes full height */
+<style scoped>
+/* ==========================================================================
+   ESTRUCTURA GENERAL
+   ========================================================================== */
+.qz-activity-page {
+  background-color: var(--qz-color-purple-bg, #efeefc);
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
 }
 
-.ProseMirror :focus {
-  outline: none !important; /* Remove focus outline */
-}
-.ProseMirror p {
-  margin: 0; /* Remove default paragraph margins */
+.qz-activity-content {
+  --background: var(--qz-color-purple-bg, #efeefc);
+  font-family: var(--qz-font-family, "Rubik", sans-serif);
 }
 
-.margen {
-  font-family: serif;
-  margin-left: 0px;
-  margin-right: 3px;
-  font-size: 12pt;
+.qz-page-container {
+  max-width: 580px;
+  margin: 0 auto;
+  padding: 16px 16px 28px 16px;
 }
 
-.editor-content {
-  min-height: 25vh; /* 25% de la altura del viewport */
-  border: 1px solid var(--ion-color-step-150, #d7d8da); /* Borde para visualizar la altura */
-  border-radius: 4px;
-  padding: 8px;
-  box-sizing: border-box; /* Incluye padding y borde en el cálculo de la altura */
-  margin: 16px;
-  display: flex; /* Make it a flex container */
-  flex-direction: column; /* Stack children vertically */
-  overflow: hidden; /* Hide overflow to prevent scrollbars on the container */
+/* ==========================================================================
+   1. BARRA SUPERIOR QUEEZY
+   ========================================================================== */
+.qz-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
 }
 
-.tiptap-editor-area {
-  flex-grow: 1; /* Allow the editor content to grow and fill available space */
-  min-height: 100%; /* Ensure it takes at least 100% of the flex container's height */
-  outline: none !important; /* Remove the outline on focus */
-  text-align: left; /* Ensure text aligns to the left */
-  overflow-y: auto; /* Add scrollbar if content overflows vertically */
+.qz-top-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--qz-color-text-main, #0c092a);
+  text-align: center;
+  letter-spacing: -0.3px;
+}
+
+.qz-circle-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: var(--qz-radius-full, 9999px);
+  background: var(--qz-color-card-bg, #ffffff);
+  border: 1px solid var(--qz-color-border, #eceaf9);
+  color: var(--qz-color-text-main, #0c092a);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(106, 90, 224, 0.06);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.qz-circle-btn:active {
+  transform: scale(0.92);
+}
+
+.qz-btn--delete {
+  color: #ff5656;
+  border-color: rgba(255, 86, 86, 0.25);
+  background: var(--qz-color-card-bg, #ffffff);
+}
+
+.qz-placeholder-btn {
+  width: 42px;
+  height: 42px;
+}
+
+/* ==========================================================================
+   2. TARJETA LECCIÓN ASOCIADA
+   ========================================================================== */
+.qz-lesson-chip-card {
+  background: var(--qz-color-card-bg, #ffffff);
+  border-radius: 20px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  box-shadow: 0 4px 14px rgba(106, 90, 224, 0.05);
+  border: 1px solid var(--qz-color-border, rgba(106, 90, 224, 0.06));
+}
+
+.qz-lesson-icon-box {
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  background: var(--qz-color-purple-light, #efeefc);
+  color: var(--ion-color-primary, #6a5ae0);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.qz-lesson-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.qz-lesson-pre {
+  display: block;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  color: var(--qz-color-text-muted, #858494);
+  text-transform: uppercase;
+}
+
+.qz-lesson-title {
+  margin: 1px 0 0 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--qz-color-text-main, #0c092a);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.qz-lesson-course {
+  display: block;
+  font-size: 11px;
+  color: var(--qz-color-text-muted, #858494);
+  margin-top: 1px;
+}
+
+/* ==========================================================================
+   3. FORMULARIO Y TARJETAS
+   ========================================================================== */
+.qz-form-container {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.qz-form-card {
+  background: var(--qz-color-card-bg, #ffffff);
+  border-radius: 24px;
+  padding: 16px;
+  box-shadow: 0 6px 18px rgba(106, 90, 224, 0.06);
+  border: 1px solid var(--qz-color-border, rgba(106, 90, 224, 0.04));
+}
+
+.qz-card-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.qz-field-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.qz-icon--purple {
+  background: var(--qz-color-purple-light, #efeefc);
+  color: #6a5ae0;
+}
+
+.qz-icon--gold {
+  background: rgba(255, 174, 51, 0.16);
+  color: #e59800;
+}
+
+.qz-card-header-texts {
+  flex: 1;
+}
+
+.qz-field-label {
+  display: block;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--qz-color-text-main, #0c092a);
+  margin-bottom: 2px;
+}
+
+.qz-field-desc {
+  margin: 0;
+  font-size: 11px;
+  color: var(--qz-color-text-muted, #858494);
+  line-height: 1.35;
+}
+
+.qz-input-wrap {
+  margin-top: 4px;
+}
+
+.qz-text-input {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--qz-color-purple-bg, #efeefc);
+  border: 1.5px solid transparent;
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-family: var(--qz-font-family, "Rubik", sans-serif);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--qz-color-text-main, #0c092a);
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.qz-text-input:focus {
+  background: var(--qz-color-card-bg, #ffffff);
+  border-color: var(--ion-color-primary, #6a5ae0);
+  box-shadow: 0 0 0 3px rgba(106, 90, 224, 0.15);
+}
+
+.qz-select-input {
+  min-height: 48px;
+  --padding-start: 14px;
+  --padding-end: 14px;
+  --padding-top: 0;
+  --padding-bottom: 0;
+  cursor: pointer;
+}
+
+.qz-editor-container {
+  border-radius: 16px;
+  border: 1.5px solid var(--qz-color-border, #eceaf9);
+  overflow: hidden;
+  background: var(--qz-color-card-bg, #ffffff);
+  padding: 4px;
+}
+
+/* ==========================================================================
+   BOTÓN FINAL DE GUARDADO
+   ========================================================================== */
+.qz-actions-footer {
+  margin-top: 10px;
+}
+
+.qz-submit-btn {
+  width: 100%;
+  background: var(--ion-color-primary, #6a5ae0);
+  color: #ffffff;
+  border: none;
+  border-radius: var(--qz-radius-full, 9999px);
+  padding: 15px 20px;
+  font-family: var(--qz-font-family, "Rubik", sans-serif);
+  font-size: 15px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(106, 90, 224, 0.28);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+
+.qz-submit-btn:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+.qz-submit-btn:active:not(:disabled) {
+  transform: scale(0.985);
+  box-shadow: 0 4px 12px rgba(106, 90, 224, 0.2);
+}
+
+.qz-submit-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.qz-btn-spinner {
+  width: 20px;
+  height: 20px;
+}
+
+/* ==========================================================================
+   RESPONSIVE (PANTALLAS PEQUEÑAS)
+   ========================================================================== */
+@media (max-width: 600px) {
+  .qz-top-bar {
+    padding: 12px 14px;
+  }
+
+  .qz-top-title {
+    font-size: 15px;
+  }
+
+  .qz-form-container {
+    padding: 12px 14px 40px 14px;
+  }
+
+  .qz-context-banner {
+    padding: 12px 14px;
+    gap: 10px;
+  }
+
+  .qz-context-course {
+    font-size: 14px;
+  }
+
+  .qz-card {
+    padding: 14px;
+    border-radius: 18px;
+    gap: 12px;
+  }
+
+  .qz-card-header-icon {
+    width: 34px;
+    height: 34px;
+    font-size: 18px;
+  }
+
+  .qz-types-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .qz-submit-btn {
+    padding: 13px 18px;
+    font-size: 14px;
+  }
+}
+
+/* ==========================================================================
+   MODO OSCURO (DARK MODE) COMPLETO
+   ========================================================================== */
+@media (prefers-color-scheme: dark) {
+  body:not(.light) .qz-activity-page {
+    background-color: #120f24;
+  }
+  body:not(.light) .qz-activity-content {
+    --background: #120f24;
+  }
+  body:not(.light) .qz-top-title {
+    color: #f7f7fd;
+  }
+  body:not(.light) .qz-circle-btn {
+    background: #1d1838;
+    border-color: rgba(255, 255, 255, 0.12);
+    color: #f7f7fd;
+  }
+  body:not(.light) .qz-btn--delete {
+    background: #251624;
+    border-color: rgba(255, 86, 86, 0.3);
+    color: #ff6b6b;
+  }
+  body:not(.light) .qz-lesson-chip-card {
+    background: #1d1838;
+    border-color: rgba(255, 255, 255, 0.08);
+  }
+  body:not(.light) .qz-lesson-icon-box {
+    background: #28214b;
+    color: #a39bf0;
+  }
+  body:not(.light) .qz-lesson-title {
+    color: #f7f7fd;
+  }
+  body:not(.light) .qz-form-card {
+    background: #1d1838;
+    border-color: rgba(255, 255, 255, 0.08);
+  }
+  body:not(.light) .qz-field-label {
+    color: #f7f7fd;
+  }
+  body:not(.light) .qz-field-desc {
+    color: #9e9bb8;
+  }
+  body:not(.light) .qz-text-input {
+    background: #231d42;
+    border-color: rgba(255, 255, 255, 0.1);
+    color: #f7f7fd;
+  }
+  body:not(.light) .qz-text-input:focus {
+    background: #2a2254;
+    border-color: #7c6ef2;
+  }
+  body:not(.light) .qz-editor-container {
+    background: #1d1838;
+    border-color: rgba(255, 255, 255, 0.1);
+  }
+}
+
+/* Selectores explícitos body.dark, html.dark y .dark */
+:global(body.dark) .qz-activity-page,
+:global(html.dark) .qz-activity-page,
+:global(.dark) .qz-activity-page {
+  background-color: #120f24;
+}
+
+:global(body.dark) .qz-activity-content,
+:global(html.dark) .qz-activity-content,
+:global(.dark) .qz-activity-content {
+  --background: #120f24;
+}
+
+:global(body.dark) .qz-top-title,
+:global(html.dark) .qz-top-title,
+:global(.dark) .qz-top-title {
+  color: #f7f7fd;
+}
+
+:global(body.dark) .qz-circle-btn,
+:global(html.dark) .qz-circle-btn,
+:global(.dark) .qz-circle-btn {
+  background: #1d1838;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #f7f7fd;
+}
+
+:global(body.dark) .qz-btn--delete,
+:global(html.dark) .qz-btn--delete,
+:global(.dark) .qz-btn--delete {
+  background: #251624;
+  border-color: rgba(255, 86, 86, 0.3);
+  color: #ff6b6b;
+}
+
+:global(body.dark) .qz-lesson-chip-card,
+:global(html.dark) .qz-lesson-chip-card,
+:global(.dark) .qz-lesson-chip-card {
+  background: #1d1838;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+:global(body.dark) .qz-lesson-icon-box,
+:global(html.dark) .qz-lesson-icon-box,
+:global(.dark) .qz-lesson-icon-box {
+  background: #28214b;
+  color: #a39bf0;
+}
+
+:global(body.dark) .qz-lesson-title,
+:global(html.dark) .qz-lesson-title,
+:global(.dark) .qz-lesson-title {
+  color: #f7f7fd;
+}
+
+:global(body.dark) .qz-form-card,
+:global(html.dark) .qz-form-card,
+:global(.dark) .qz-form-card {
+  background: #1d1838;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+:global(body.dark) .qz-field-label,
+:global(html.dark) .qz-field-label,
+:global(.dark) .qz-field-label {
+  color: #f7f7fd;
+}
+
+:global(body.dark) .qz-field-desc,
+:global(html.dark) .qz-field-desc,
+:global(.dark) .qz-field-desc {
+  color: #9e9bb8;
+}
+
+:global(body.dark) .qz-text-input,
+:global(html.dark) .qz-text-input,
+:global(.dark) .qz-text-input {
+  background: #231d42;
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #f7f7fd;
+}
+
+:global(body.dark) .qz-text-input:focus,
+:global(html.dark) .qz-text-input:focus,
+:global(.dark) .qz-text-input:focus {
+  background: #2a2254;
+  border-color: #7c6ef2;
+}
+
+:global(body.dark) .qz-editor-container,
+:global(html.dark) .qz-editor-container,
+:global(.dark) .qz-editor-container {
+  background: #1d1838;
+  border-color: rgba(255, 255, 255, 0.1);
 }
 </style>

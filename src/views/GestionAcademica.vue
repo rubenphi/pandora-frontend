@@ -2892,8 +2892,13 @@ onMounted(async () => {
    MODALES QUEEZY
    ========================================================================== */
 .qz-session-modal {
-  --border-radius: 24px;
+  --border-radius: 28px !important;
   --max-width: 480px;
+}
+
+.qz-session-modal::part(content) {
+  border-radius: 28px !important;
+  overflow: hidden !important;
 }
 
 .qz-modal-large {
@@ -2903,11 +2908,12 @@ onMounted(async () => {
 .qz-modal-content {
   background: #ffffff;
   padding: 24px;
-  border-radius: 24px;
+  border-radius: 28px !important;
   display: flex;
   flex-direction: column;
   gap: 18px;
   box-sizing: border-box;
+  overflow: hidden;
 }
 
 .qz-modal-header {

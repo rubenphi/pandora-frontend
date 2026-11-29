@@ -4210,6 +4210,19 @@ export default {
 /* ==========================================================================
    MODAL DE EDICIÓN / REGISTRO DE NOTA (ESTILOS QUEEZY LIGHT & DARK)
    ========================================================================== */
+.qz-grade-modal {
+  --border-radius: 28px !important;
+  --max-width: 580px;
+  --width: 92%;
+  --height: 80%;
+  --max-height: 700px;
+}
+
+.qz-grade-modal::part(content) {
+  border-radius: 28px !important;
+  overflow: hidden !important;
+}
+
 .qz-grade-modal ion-toolbar {
   --background: #6a5ae0;
   --color: #ffffff;

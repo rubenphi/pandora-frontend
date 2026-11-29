@@ -488,43 +488,88 @@
       </div>
 
       <!-- Import Excel Modal -->
-      <ion-modal :is-open="showImportModal" @didDismiss="closeImportModal">
-        <ion-header>
-          <ion-toolbar>
-            <ion-title>Importar Calificaciones</ion-title>
-            <ion-buttons slot="end">
-              <ion-button @click="closeImportModal">Cerrar</ion-button>
-            </ion-buttons>
-          </ion-toolbar>
-        </ion-header>
-        <ion-content class="ion-padding">
-          <div
-            class="upload-area"
-            @dragover.prevent="importDragOver = true"
-            @dragleave.prevent="importDragOver = false"
-            @drop.prevent="handleImportDrop"
-            @click="$refs.importFileInput.click()"
-            :class="{ 'drag-over': importDragOver }"
-          >
-            <input
-              type="file"
-              ref="importFileInput"
-              style="display: none"
-              accept=".xlsx, .xls"
-              @change="handleImportFileSelect"
-            />
-            <ion-icon :icon="cloudUploadOutline" class="upload-icon"></ion-icon>
-            <p>Arrastra tu archivo Excel aquí o haz clic para seleccionarlo</p>
-            <p v-if="importFileName">Archivo: {{ importFileName }}</p>
+      <ion-modal
+        :is-open="showImportModal"
+        class="qz-excel-modal"
+        @didDismiss="closeImportModal"
+      >
+        <div class="qz-modal-sheet">
+          <!-- Cabecera Queezy -->
+          <div class="qz-modal-top-bar">
+            <div class="qz-modal-header-info">
+              <div class="qz-modal-header-icon">
+                <ion-icon :icon="documentAttachOutline"></ion-icon>
+              </div>
+              <div>
+                <h2 class="qz-modal-title">Importar Calificaciones</h2>
+                <p class="qz-modal-desc">
+                  Sube tu archivo Excel con las notas de los estudiantes
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              class="qz-modal-close-btn"
+              title="Cerrar ventana"
+              @click="closeImportModal"
+            >
+              <ion-icon :icon="closeOutline"></ion-icon>
+            </button>
           </div>
-          <ion-button
-            expand="block"
-            :disabled="!importFile"
-            @click="processExcelImport"
-          >
-            Procesar Importación
-          </ion-button>
-        </ion-content>
+
+          <!-- Cuerpo Queezy -->
+          <div class="qz-modal-body">
+            <div
+              class="qz-upload-zone"
+              :class="{ 'is-drag-over': importDragOver, 'has-file': !!importFile }"
+              @dragover.prevent="importDragOver = true"
+              @dragleave.prevent="importDragOver = false"
+              @drop.prevent="handleImportDrop"
+              @click="$refs.importFileInput.click()"
+            >
+              <input
+                type="file"
+                ref="importFileInput"
+                style="display: none"
+                accept=".xlsx, .xls"
+                @change="handleImportFileSelect"
+              />
+              <div class="qz-upload-icon-box">
+                <ion-icon :icon="cloudUploadOutline" class="qz-upload-icon"></ion-icon>
+              </div>
+              <h4 class="qz-upload-title">
+                {{ importFile ? "Archivo preparado" : "Arrastra tu archivo Excel aquí" }}
+              </h4>
+              <p class="qz-upload-hint">
+                {{
+                  importFileName
+                    ? importFileName
+                    : "o haz clic para explorar en tu dispositivo (.xlsx, .xls)"
+                }}
+              </p>
+            </div>
+          </div>
+
+          <!-- Footer Queezy -->
+          <div class="qz-modal-footer">
+            <button
+              type="button"
+              class="qz-btn qz-btn--cancel"
+              @click="closeImportModal"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              class="qz-btn qz-btn--primary"
+              :disabled="!importFile"
+              @click="processExcelImport"
+            >
+              <ion-icon :icon="cloudUploadOutline"></ion-icon>
+              <span>Procesar Importación</span>
+            </button>
+          </div>
+        </div>
       </ion-modal>
 
       <!-- Toasts -->
@@ -823,12 +868,7 @@ import {
 } from "../composables/useEvaluation";
 import {
   IonPage,
-  IonHeader,
-  IonToolbar,
-  IonTitle,
   IonContent,
-  IonButton,
-  IonButtons,
   onIonViewWillEnter,
   IonAccordionGroup,
   IonAccordion,
@@ -873,12 +913,7 @@ export default {
   name: "RevisarActividad",
   components: {
     IonPage,
-    IonHeader,
-    IonToolbar,
-    IonTitle,
     IonContent,
-    IonButton,
-    IonButtons,
     IonAccordionGroup,
     IonAccordion,
     IonIcon,
@@ -3540,13 +3575,18 @@ export default {
   --max-width: 520px;
   --height: auto;
   --max-height: 90vh;
-  --border-radius: var(--qz-radius-xl, 22px);
+  --border-radius: 28px !important;
   --box-shadow: 0 16px 48px rgba(12, 9, 42, 0.22);
+}
+
+.qz-bulk-modal::part(content) {
+  border-radius: 28px !important;
+  overflow: hidden !important;
 }
 
 .qz-bulk-modal-content {
   background: var(--qz-color-card-bg, #ffffff);
-  border-radius: var(--qz-radius-xl, 22px);
+  border-radius: 28px !important;
   display: flex;
   flex-direction: column;
   max-height: 90vh;
@@ -3903,7 +3943,12 @@ export default {
   --max-width: 460px;
   --height: 85%;
   --max-height: 600px;
-  --border-radius: var(--qz-radius-lg, 20px);
+  --border-radius: 28px !important;
+}
+
+.qz-physical-modal::part(content) {
+  border-radius: 28px !important;
+  overflow: hidden !important;
 }
 
 .qz-physical-modal-content {
@@ -3911,7 +3956,7 @@ export default {
   flex-direction: column;
   height: 100%;
   background: #ffffff;
-  border-radius: var(--qz-radius-lg, 20px);
+  border-radius: 28px !important;
   overflow: hidden;
   font-family: var(--qz-font-family, "Rubik", sans-serif);
 }

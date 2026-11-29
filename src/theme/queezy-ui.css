@@ -37,6 +37,138 @@ ion-content:not(ion-modal ion-content):not(.qz-login-content)::part(scroll) {
 }
 
 /* --------------------------------------------------------------------------
+   1.1. MODALES QUEEZY GLOBALES: BORDER RADIUS UNIFICADO (ARRIBA Y ABAJO)
+   Evita esquinas cuadradas en cualquier ion-modal o sub-contenedor.
+   -------------------------------------------------------------------------- */
+ion-modal {
+  --border-radius: 28px !important;
+  --overflow: hidden !important;
+}
+
+ion-modal::part(content) {
+  border-radius: 28px !important;
+  border-top-left-radius: 28px !important;
+  border-top-right-radius: 28px !important;
+  border-bottom-left-radius: 28px !important;
+  border-bottom-right-radius: 28px !important;
+  overflow: hidden !important;
+}
+
+ion-modal .modal-wrapper {
+  border-radius: 28px !important;
+  border-top-left-radius: 28px !important;
+  border-top-right-radius: 28px !important;
+  border-bottom-left-radius: 28px !important;
+  border-bottom-right-radius: 28px !important;
+  overflow: hidden !important;
+}
+
+/* Hoja Queezy y contenidos de modales redondeados */
+.qz-modal-sheet {
+  border-radius: 28px !important;
+  overflow: hidden !important;
+  display: flex;
+  flex-direction: column;
+  max-height: 90vh;
+}
+
+.qz-modal-sheet .qz-modal-top-bar {
+  border-top-left-radius: 28px !important;
+  border-top-right-radius: 28px !important;
+}
+
+.qz-modal-sheet .qz-modal-footer {
+  border-bottom-left-radius: 28px !important;
+  border-bottom-right-radius: 28px !important;
+}
+
+/* RESPONSIVE PARA MODALES Y PANTALLAS PEQUEÑAS (<= 600px y <= 400px) */
+@media (max-width: 600px) {
+  .qz-modal-sheet {
+    border-radius: 22px !important;
+  }
+
+  .qz-modal-sheet .qz-modal-top-bar {
+    padding: 12px 14px;
+    border-top-left-radius: 22px !important;
+    border-top-right-radius: 22px !important;
+  }
+
+  .qz-modal-sheet .qz-modal-header-icon {
+    width: 34px;
+    height: 34px;
+    font-size: 18px;
+  }
+
+  .qz-modal-sheet .qz-modal-title {
+    font-size: 14.5px;
+    line-height: 1.25;
+  }
+
+  .qz-modal-sheet .qz-modal-desc {
+    font-size: 11px;
+    line-height: 1.25;
+  }
+
+  .qz-modal-sheet .qz-modal-close-btn {
+    width: 32px;
+    height: 32px;
+    font-size: 16px;
+  }
+
+  .qz-modal-sheet .qz-modal-body-scroll,
+  .qz-modal-sheet .qz-modal-body {
+    padding: 12px 14px;
+  }
+
+  .qz-modal-sheet .qz-modal-footer {
+    padding: 10px 14px;
+    border-bottom-left-radius: 22px !important;
+    border-bottom-right-radius: 22px !important;
+  }
+
+  .qz-modal-sheet .qz-modal-footer .qz-btn {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 12px;
+    font-size: 13px;
+  }
+
+  /* Filtros en cuadrícula dentro de modales: apilado en móvil */
+  .qz-filters-grid {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+
+  .qz-select-input {
+    min-width: 100% !important;
+  }
+}
+
+@media (max-width: 400px) {
+  .qz-modal-sheet .qz-modal-top-bar {
+    padding: 10px 12px;
+  }
+
+  .qz-modal-sheet .qz-modal-title {
+    font-size: 13.5px;
+  }
+
+  .qz-modal-sheet .qz-modal-desc {
+    display: none; /* Ocultar subtítulo para maximizar espacio vertical en pantallas muy pequeñas */
+  }
+
+  .qz-modal-sheet .qz-modal-footer {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .qz-modal-sheet .qz-modal-footer .qz-btn {
+    width: 100%;
+  }
+}
+
+/* --------------------------------------------------------------------------
    2. BOTONES GLOBALES UNIFICADOS (.qz-btn)
    -------------------------------------------------------------------------- */
 .qz-btn {
@@ -255,15 +387,17 @@ ion-content:not(ion-modal ion-content):not(.qz-login-content)::part(scroll) {
 }
 
 .qz-custom-select,
-.qz-select-field ion-select {
+.qz-select-field ion-select,
+.qz-select-input {
   width: 100%;
   min-height: 100%;
   display: flex;
   align-items: center;
-  --padding-start: 0;
-  --padding-end: 0;
-  --padding-top: 0;
-  --padding-bottom: 0;
+  border-radius: var(--qz-radius-md, 14px);
+  --padding-start: 12px;
+  --padding-end: 12px;
+  --padding-top: 10px;
+  --padding-bottom: 10px;
   font-size: 14px;
   font-weight: 600;
   color: var(--qz-color-text-main, #0c092a);
@@ -271,15 +405,18 @@ ion-content:not(ion-modal ion-content):not(.qz-login-content)::part(scroll) {
 }
 
 .qz-custom-select::part(container),
-.qz-select-field ion-select::part(container) {
+.qz-select-field ion-select::part(container),
+.qz-select-input::part(container) {
   display: flex;
   align-items: center;
   width: 100%;
   height: 100%;
+  border-radius: var(--qz-radius-md, 14px);
 }
 
 .qz-custom-select::part(text),
-.qz-select-field ion-select::part(text) {
+.qz-select-field ion-select::part(text),
+.qz-select-input::part(text) {
   display: flex;
   align-items: center;
   font-weight: 600;
@@ -287,7 +424,8 @@ ion-content:not(ion-modal ion-content):not(.qz-login-content)::part(scroll) {
 }
 
 .qz-custom-select::part(icon),
-.qz-select-field ion-select::part(icon) {
+.qz-select-field ion-select::part(icon),
+.qz-select-input::part(icon) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -405,16 +543,25 @@ html.dark .qz-select-label,
 
 body.dark .qz-custom-select,
 body.dark .qz-custom-select::part(text),
+body.dark .qz-select-input,
+body.dark .qz-select-input::part(text),
 html.dark .qz-custom-select,
 html.dark .qz-custom-select::part(text),
+html.dark .qz-select-input,
+html.dark .qz-select-input::part(text),
 .dark .qz-custom-select,
-.dark .qz-custom-select::part(text) {
+.dark .qz-custom-select::part(text),
+.dark .qz-select-input,
+.dark .qz-select-input::part(text) {
   color: #ffffff;
 }
 
 body.dark .qz-custom-select::part(icon),
+body.dark .qz-select-input::part(icon),
 html.dark .qz-custom-select::part(icon),
-.dark .qz-custom-select::part(icon) {
+html.dark .qz-select-input::part(icon),
+.dark .qz-custom-select::part(icon),
+.dark .qz-select-input::part(icon) {
   color: #b5a9ff;
 }
 
@@ -482,11 +629,14 @@ html.dark .qz-filter-select::part(icon),
   }
 
   body:not(.light) .qz-custom-select,
-  body:not(.light) .qz-custom-select::part(text) {
+  body:not(.light) .qz-custom-select::part(text),
+  body:not(.light) .qz-select-input,
+  body:not(.light) .qz-select-input::part(text) {
     color: #ffffff;
   }
 
-  body:not(.light) .qz-custom-select::part(icon) {
+  body:not(.light) .qz-custom-select::part(icon),
+  body:not(.light) .qz-select-input::part(icon) {
     color: #b5a9ff;
   }
 

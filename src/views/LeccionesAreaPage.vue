@@ -997,6 +997,7 @@ export default {
                 componentProps: {
                   area: area,
                 },
+                cssClass: "qz-modal-sheet-container",
               });
               await modal.present();
 
@@ -1044,6 +1045,7 @@ export default {
                   currentYear: parseInt(year),
                   lessonType: lessonType,
                 },
+                cssClass: "qz-modal-sheet-container",
               });
               await modal.present();
 
@@ -1116,6 +1118,7 @@ export default {
                 componentProps: {
                   targetLessonId: lessonId,
                 },
+                cssClass: "qz-modal-sheet-container",
               });
               await modal.present();
 
@@ -2371,6 +2374,16 @@ export default {
 
 .qz-attendance-modal {
   --background: var(--qz-color-purple-bg, #efeefc);
+  --border-radius: 28px !important;
+  --max-width: 680px;
+  --width: 92%;
+  --height: 85%;
+  --max-height: 850px;
+}
+
+.qz-attendance-modal::part(content) {
+  border-radius: 28px !important;
+  overflow: hidden !important;
 }
 
 .qz-att-modal-wrap {
@@ -2379,6 +2392,8 @@ export default {
   height: 100%;
   background: var(--qz-color-purple-bg, #efeefc);
   font-family: var(--qz-font-family, "Rubik", sans-serif);
+  border-radius: 28px;
+  overflow: hidden;
 }
 
 .qz-att-modal-header {
@@ -2389,6 +2404,8 @@ export default {
   padding: 20px;
   background: linear-gradient(135deg, #6a5ae0 0%, #8275f0 100%);
   color: #ffffff;
+  border-top-left-radius: 28px;
+  border-top-right-radius: 28px;
 }
 
 .qz-att-modal-tag {
