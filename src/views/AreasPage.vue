@@ -486,55 +486,7 @@ export default {
       }
 
       // Cargar áreas del curso
-      try {
-        const allCourseAreas = await axios
-          .get(`/courses/${id}/areas`)
-          .then((res) => res.data);
-
-        const courseAssignments = await axios
-          .get(`/courses/${id}/areas-teachers`)
-          .then((res) => res.data);
-
-        const isAdminView = localStorage.getItem("adminView") === "true";
-
-        if (usuario.value.rol === "admin" && isAdminView) {
-          areas.value = allCourseAreas;
-        } else if (
-          usuario.value.rol === "teacher" ||
-          usuario.value.rol === "director" ||
-          usuario.value.rol === "coordinator" ||
-          (usuario.value.rol === "admin" && !isAdminView)
-        ) {
-          areas.value = allCourseAreas.filter((area) => {
-            return courseAssignments.some((assignment) => {
-              return (
-                (assignment.active == 1 ||
-                  assignment.active === true ||
-                  assignment.active) &&
-                Number(assignment.area.id) === Number(area.id) &&
-                Number(assignment.teacher?.id) === Number(usuario.value.id)
-              );
-            });
-          });
-        } else if (isStudent.value) {
-          areas.value = allCourseAreas.filter((area) => {
-            return courseAssignments.some((assignment) => {
-              return (
-                (assignment.active == 1 ||
-                  assignment.active === true ||
-                  assignment.active) &&
-                Number(assignment.area.id) === Number(area.id) &&
-                assignment.teacher
-              );
-            });
-          });
-        } else {
-          areas.value = allCourseAreas;
-        }
-      } catch (err) {
-        console.error("Error loading areas:", err);
-        areas.value = [];
-      }
+      await loadAreasForCourse();
     });
 
     watch([areas, periodoSelected], () => {
@@ -549,10 +501,12 @@ export default {
       periodoSelected.value = pVal;
     };
 
-    const changeYear = (event) => {
+    const changeYear = async (event) => {
       const selectedYearValue = event.detail.value;
       localStorage.setItem("year", JSON.stringify(selectedYearValue));
       yearSelected.value = selectedYearValue;
+      expandedAreaId.value = null;
+      assignmentsCount.value = {};
 
       if (usuario.value?.rol === "student" || usuario.value?.rol === "user") {
         const cursosUsuario =
@@ -564,9 +518,12 @@ export default {
           localStorage.setItem("courseSelected", JSON.stringify(courseForYear));
           if (id != courseForYear.id) {
             router.push(`/areas/${courseForYear.id}`);
+            return;
           }
         }
       }
+
+      await loadAreasForCourse();
     };
 
     const navigateToTab3 = (areaId, type) => {
@@ -586,6 +543,61 @@ export default {
 
     const hasRemedial = (areaId) => {
       return assignmentsCount.value[areaId]?.remedial > 0;
+    };
+
+    const loadAreasForCourse = async () => {
+      try {
+        const [areasRes, assignmentsRes] = await Promise.all([
+          axios.get(
+            `/courses/${id}/areas?active=true&year=${yearSelected.value}`,
+            tokenHeader(),
+          ),
+          axios.get(
+            `/courses/${id}/areas-teachers?year=${yearSelected.value}`,
+            tokenHeader(),
+          ),
+        ]);
+
+        const allCourseAreas = areasRes.data || [];
+        const courseAssignments = assignmentsRes.data || [];
+        const isAdminView = localStorage.getItem("adminView") === "true";
+
+        if (usuario.value.rol === "admin" && isAdminView) {
+          areas.value = allCourseAreas;
+        } else if (
+          usuario.value.rol === "teacher" ||
+          usuario.value.rol === "director" ||
+          usuario.value.rol === "coordinator" ||
+          (usuario.value.rol === "admin" && !isAdminView)
+        ) {
+          areas.value = allCourseAreas.filter((area) =>
+            courseAssignments.some(
+              (assignment) =>
+                (assignment.active == 1 ||
+                  assignment.active === true ||
+                  assignment.active) &&
+                Number(assignment.area?.id) === Number(area.id) &&
+                Number(assignment.teacher?.id) === Number(usuario.value?.id),
+            ),
+          );
+        } else if (isStudent.value) {
+          areas.value = allCourseAreas.filter((area) =>
+            courseAssignments.some(
+              (assignment) =>
+                (assignment.active == 1 ||
+                  assignment.active === true ||
+                  assignment.active) &&
+                Number(assignment.area?.id) === Number(area.id) &&
+                !!assignment.teacher,
+            ),
+          );
+        } else {
+          areas.value = allCourseAreas;
+        }
+      } catch (err) {
+        console.error("Error loading areas:", err);
+        areas.value = [];
+      }
     };
 
     return {

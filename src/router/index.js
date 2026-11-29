@@ -203,6 +203,18 @@ const routes = [
         },
       },
       {
+        path: "admin/observador",
+        component: () => import("@/views/ObservadorPage.vue"),
+        beforeEnter: (to, from, next) => {
+          if (adminOprofesor()) next();
+          else next({ path: "/inicio" });
+        },
+      },
+      {
+        path: "observador",
+        component: () => import("@/views/ObservadorPage.vue"),
+      },
+      {
         path: "admin/gestionar/usuarios",
         component: () => import("@/views/gestionUsuarios.vue"),
         beforeEnter: (to, from, next) => {

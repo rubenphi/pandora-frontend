@@ -456,9 +456,27 @@ export default {
 }
 .qz-field-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
   margin-bottom: 8px;
+  min-width: 0;
+}
+.qz-field-row .qz-input {
+  flex: 1 1 160px;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+.qz-field-row .qz-select {
+  flex: 0 1 130px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.qz-field-row .qz-icon-btn {
+  flex: 0 0 auto;
+  margin-left: auto;
 }
 .qz-checkbox {
   display: flex;

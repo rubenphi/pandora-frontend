@@ -292,11 +292,21 @@ export async function downloadPlaneadorPdf({
     drawFieldRow(doc, rowLines, ensureSpace(doc, y, 10, ctx), false);
   } else {
     sections.forEach((section) => {
-      y = drawSectionGroup(doc, section, y, ctx);
       const fields = [...(section.fields || [])].sort(
         (a, b) => (a.order || 0) - (b.order || 0),
       );
-      fields.forEach((field) => {
+      const visibleFields = fields.filter((field) => {
+        const value = data?.[field.id];
+        return !(
+          value === undefined ||
+          value === null ||
+          String(value).trim() === ""
+        );
+      });
+      if (!visibleFields.length) return;
+
+      y = drawSectionGroup(doc, section, y, ctx);
+      visibleFields.forEach((field) => {
         y = drawField(doc, field, data?.[field.id], y, ctx);
       });
     });

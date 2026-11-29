@@ -766,6 +766,27 @@
             restringido.
           </p>
         </div>
+
+        <!-- ACCESO AL OBSERVADOR DEL ALUMNO -->
+        <div class="qz-card qz-observer-access-card">
+          <div class="qz-observer-access-icon">
+            <ion-icon :icon="documentTextOutline"></ion-icon>
+          </div>
+          <div class="qz-observer-access-copy">
+            <h2 class="qz-observer-access-title">Mi observador</h2>
+            <p class="qz-observer-access-text">
+              Consulta tus observaciones y registra tus descargos y compromisos.
+            </p>
+          </div>
+          <button
+            type="button"
+            class="qz-action-pill-btn qz-btn--primary qz-observer-access-btn"
+            @click="irAlObservador"
+          >
+            <span>Abrir observador</span>
+            <ion-icon :icon="chevronForwardOutline"></ion-icon>
+          </button>
+        </div>
       </div>
 
       <!-- MODAL QUEEZY: CAMBIO O ASIGNACIÓN DE GRUPO -->
@@ -873,6 +894,7 @@ import {
   bookOutline,
   informationCircleOutline,
   alertCircleOutline,
+  documentTextOutline,
 } from "ionicons/icons";
 import axios from "axios";
 import { ref, watch } from "vue";
@@ -1661,6 +1683,10 @@ export default {
       }
     };
 
+    const irAlObservador = () => {
+      router.push("/observador");
+    };
+
     return {
       usuario,
       adminOProfesor,
@@ -1688,6 +1714,8 @@ export default {
       getGradeColorClass,
       handleAreaExpand,
       goToResult,
+      irAlObservador,
+      documentTextOutline,
       easelOutline,
       swapHorizontalOutline,
       peopleOutline,
@@ -2521,6 +2549,51 @@ export default {
   line-height: 1.5;
 }
 
+/* ACCESO AL OBSERVADOR DEL ALUMNO */
+.qz-observer-access-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  margin-top: 12px;
+}
+
+.qz-observer-access-icon {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--qz-radius-md, 14px);
+  background: var(--qz-color-purple-bg, #efeefc);
+  color: var(--qz-color-purple-primary, #6a5ae0);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+}
+
+.qz-observer-access-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.qz-observer-access-title {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--qz-color-text-main, #0c092a);
+}
+
+.qz-observer-access-text {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--qz-color-text-muted, #858494);
+}
+
+.qz-observer-access-btn {
+  flex: 0 0 auto;
+}
+
 /* ==========================================================================
    6. BOTONES DE ACCIÓN PÍLDORA QUEEZY
    ========================================================================== */
@@ -2645,6 +2718,17 @@ export default {
   margin-top: 8px;
 }
 
+@media (max-width: 600px) {
+  .qz-observer-access-card {
+    flex-wrap: wrap;
+    padding: 14px;
+  }
+  .qz-observer-access-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
 /* ==========================================================================
    MODO OSCURO (DARK MODE)
    ========================================================================== */
@@ -2668,6 +2752,10 @@ export default {
     background-color: #1e3352;
     color: #38bdf8;
   }
+  .qz-observer-access-icon {
+    background-color: #28214b;
+    color: #a39bf0;
+  }
   .qz-card-title,
   .qz-group-hero-name,
   .qz-member-chip,
@@ -2678,6 +2766,7 @@ export default {
   .qz-member-name-label h3,
   .qz-area-title-label h4,
   .qz-note-title,
+  .qz-observer-access-title,
   .qz-restricted-title,
   .qz-modal-title,
   .qz-modal-select,
@@ -2687,6 +2776,7 @@ export default {
   .qz-card-subtitle,
   .qz-modal-subtitle,
   .qz-restricted-text,
+  .qz-observer-access-text,
   .qz-empty-grades-state,
   .qz-area-idle-box,
   .qz-area-loading-box,

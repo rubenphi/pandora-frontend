@@ -360,19 +360,117 @@ export default {
       cargandoCursos.value = true;
       try {
         const isAdminView = localStorage.getItem("adminView") === "true";
+        const rol = usuario.value?.rol;
+        const canSeeAllCourses =
+          rol === "admin" || rol === "director" || rol === "coordinator";
+        const isTeacherLike =
+          rol === "teacher" ||
+          rol === "admin" ||
+          rol === "director" ||
+          rol === "coordinator";
 
-        if (usuario.value.rol === "admin" && isAdminView) {
+        const isAreaActiveForYear = (ca) => {
+          if (!ca) return false;
+          if (ca.active === false || ca.active === 0 || ca.active === "0")
+            return false;
+          const y = Number(year);
+          if (Number.isNaN(y)) return true;
+          const startYear = ca.start_date
+            ? new Date(ca.start_date).getFullYear()
+            : undefined;
+          const endYear = ca.end_date
+            ? new Date(ca.end_date).getFullYear()
+            : undefined;
+          if (startYear !== undefined && y < startYear) return false;
+          if (endYear !== undefined && y > endYear) return false;
+          return true;
+        };
+
+        if (canSeeAllCourses) {
           const response = await axios.get(
             `/courses?instituteId=${usuario.value.institute.id}&exist=true`,
             tokenHeader(),
           );
 
-          cursosUsuario.value = response.data.map((curso) => ({
-            id: curso.id,
-            name: curso.name,
-            areas: (curso.courseAreas || [])
-              .filter((a) => a.active == 1 || a.active === true || a.active)
-              .map((a) => a.area),
+          let teacherAssignments = [];
+          if (rol === "teacher" || !isAdminView) {
+            try {
+              const assignRes = await axios.get(
+                `/courses/teacher-assignments/${usuario.value.id}?year=${year}`,
+                tokenHeader(),
+              );
+              teacherAssignments = (assignRes.data || []).filter(
+                (assignment) =>
+                  assignment.active == 1 ||
+                  assignment.active === true ||
+                  assignment.active,
+              );
+            } catch (e) {
+              teacherAssignments = [];
+            }
+          }
+
+          cursosUsuario.value = (response.data || []).map((curso) => {
+            const allAreas = (curso.courseAreas || [])
+              .filter(isAreaActiveForYear)
+              .map((a) => a.area)
+              .filter((a) => a && a.id);
+
+            const assignedAreas = Array.from(
+              new Map(
+                teacherAssignments
+                  .filter(
+                    (assignment) =>
+                      Number(assignment.course?.id) === Number(curso.id) &&
+                      assignment.area?.id,
+                  )
+                  .map((assignment) => [assignment.area.id, assignment.area]),
+              ).values(),
+            );
+
+            return {
+              id: curso.id,
+              name: curso.name,
+              areas:
+                !isAdminView && assignedAreas.length > 0 ? assignedAreas : allAreas,
+            };
+          });
+        } else if (isTeacherLike) {
+          const assignRes = await axios.get(
+            `/courses/teacher-assignments/${usuario.value.id}?year=${year}`,
+            tokenHeader(),
+          );
+          const assignments = (assignRes.data || []).filter(
+            (assignment) =>
+              assignment.active == 1 ||
+              assignment.active === true ||
+              assignment.active,
+          );
+
+          const byCourse = new Map();
+          for (const assignment of assignments) {
+            const course = assignment.course;
+            const area = assignment.area;
+            if (!course?.id || !area?.id) continue;
+            if (!byCourse.has(course.id)) {
+              byCourse.set(course.id, {
+                id: course.id,
+                name: course.name,
+                areas: [],
+                _areaIds: new Set(),
+              });
+            }
+            const entry = byCourse.get(course.id);
+            if (!entry._areaIds.has(area.id)) {
+              entry._areaIds.add(area.id);
+              entry.areas.push(area);
+            }
+          }
+
+          cursosUsuario.value = Array.from(byCourse.values()).map((course) => ({
+            id: course.id,
+            name: course.name,
+            areas: course.areas,
           }));
         } else {
           const response = await axios.get(
@@ -380,42 +478,27 @@ export default {
             tokenHeader(),
           );
 
-          const areAAssignments = await axios
-            .get(`/courses/teacher-assignments/${usuario.value.id}`)
-            .then((response) => {
-              return response.data.filter(
-                (assignment) =>
-                  assignment.active == 1 ||
-                  assignment.active === true ||
-                  assignment.active,
-              );
-            });
-
           cursosUsuario.value = (response.data || [])
             .filter((curso) => curso && curso.course)
             .map((curso) => ({
               id: curso.course.id,
               name: curso.course.name,
-              areas: isAdminView
-                ? (curso.course.courseAreas || [])
-                    .filter(
-                      (a) => a.active == 1 || a.active === true || a.active,
-                    )
-                    .map((a) => a.area)
-                : areAAssignments
-                    .filter(
-                      (assignment) =>
-                        assignment.course &&
-                        assignment.course.id == curso.course.id,
-                    )
-                    .map((assignment) => assignment.area),
+              areas: (curso.course?.courseAreas || [])
+                .filter(isAreaActiveForYear)
+                .map((a) => a.area)
+                .filter((a) => a && a.id),
             }));
         }
 
-        cursosUsuario.value = cursosUsuario.value.sort(
-          (a, b) => parseInt(a.name) - parseInt(b.name),
-        );
+        cursosUsuario.value = cursosUsuario.value
+          .filter((curso) => {
+            if (canSeeAllCourses) return true;
+            if (isTeacherLike) return (curso.areas || []).length > 0;
+            return true;
+          })
+          .sort((a, b) => parseInt(a.name) - parseInt(b.name));
 
+        expandedCourseIds.value = new Set();
         // Auto-expand all loaded courses
         if (cursosUsuario.value.length > 0) {
           cursosUsuario.value.forEach((c) => expandedCourseIds.value.add(c.id));

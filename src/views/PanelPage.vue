@@ -64,7 +64,7 @@
                 <ion-icon :icon="clipboardOutline"></ion-icon>
               </div>
               <div class="qz-card-text">
-                <h3 class="qz-card-name">Planeador</h3>
+                <h3 class="qz-card-name">Formato de planeador</h3>
                 <p class="qz-card-sub">Formatos de clase</p>
               </div>
             </div>
@@ -98,8 +98,6 @@
                 <p class="qz-card-sub">Ponderación y escalas</p>
               </div>
             </div>
-
-
 
             <!-- Tarjeta 5: Configuraciones (Admin o Docente - Incluye Autorizaciones) -->
             <div
@@ -167,6 +165,36 @@
                 <p class="qz-card-sub">Control de jornada</p>
               </div>
             </div>
+
+            <!-- Tarjeta 10: Observador del alumno -->
+            <div
+              v-if="admin || esProfesor || puedeConfigurarPlaneador"
+              class="qz-panel-card"
+              @click="navigateTo('/admin/observador')"
+            >
+              <div class="qz-card-icon-squircle qz-icon--lilac">
+                <ion-icon :icon="clipboardOutline"></ion-icon>
+              </div>
+              <div class="qz-card-text">
+                <h3 class="qz-card-name">Observador</h3>
+                <p class="qz-card-sub">Convivencia y seguimiento</p>
+              </div>
+            </div>
+
+            <!-- Tarjeta 11: Mis observaciones (Estudiante) -->
+            <div
+              v-if="esEstudiante"
+              class="qz-panel-card"
+              @click="navigateTo('/observador')"
+            >
+              <div class="qz-card-icon-squircle qz-icon--lilac">
+                <ion-icon :icon="clipboardOutline"></ion-icon>
+              </div>
+              <div class="qz-card-text">
+                <h3 class="qz-card-name">Mis observaciones</h3>
+                <p class="qz-card-sub">Descargos y compromisos</p>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -214,6 +242,13 @@ export default {
       return rol === "teacher";
     });
 
+    const esEstudiante = computed(() => {
+      const rol = String(usuario.value?.rol || "")
+        .trim()
+        .toLowerCase();
+      return rol === "student";
+    });
+
     const puedeConfigurarPlaneador = computed(() => {
       const rol = String(usuario.value?.rol || "")
         .trim()
@@ -246,6 +281,7 @@ export default {
       usuario,
       admin,
       esProfesor,
+      esEstudiante,
       puedeConfigurarPlaneador,
       badgeLabel,
       navigateTo,
