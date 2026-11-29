@@ -281,6 +281,14 @@ ion-tab-bar {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+/* El fondo de ion-tabs (detrás de las esquinas redondeadas del tab bar) debe ser opaco
+   y coincidir con el fondo de la página, para evitar que el fondo negro del scanner
+   (u otros overlays) se "pegue" en las esquinas al cerrarse. */
+ion-tabs {
+  --background: var(--ion-background-color, #efeefc);
+  background: var(--ion-background-color, #efeefc);
+}
+
 ion-tab-button {
   --color: #858494;
   --color-selected: var(--qz-color-purple-primary);

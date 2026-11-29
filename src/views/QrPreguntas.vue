@@ -1,88 +1,130 @@
 <template>
-  <ion-page>
-    <ion-header>
-      <ion-toolbar>
-        <ion-buttons slot="start">
-          <ion-button :router-link="backUrl">
-            <ion-icon :icon="arrowBackOutline"></ion-icon>
-          </ion-button>
-        </ion-buttons>
-        <ion-title>Escáner de respuestas</ion-title>
-      </ion-toolbar>
-    </ion-header>
-    <ion-content :fullscreen="true">
-      <div class="content-wrapper ion-padding">
-        <div class="info-section">
-          <h2>Respuestas escaneadas: {{ scannedCodes.length }}</h2>
-          <p v-if="scannedCodes.length === 0" class="empty-message">
-            No hay respuestas escaneadas aún. Presione "Escanear Marcador" para
-            comenzar.
-          </p>
-          <p v-if="isScanning" class="processing-message">
-            <ion-spinner name="dots"></ion-spinner> Procesando códigos...
-          </p>
-        </div>
-
-        <ion-list>
-          <ion-item v-for="(code, index) in scannedCodes" :key="index">
-            <ion-label class="ion-text-wrap">
-              <p class="code-number">Respuesta #{{ index + 1 }}</p>
-              <h3 v-if="code.lessonQuizType === 'individual'">
-                {{ code.user.name }} {{ code.user.lastName }}:
-                {{ code.optionSelected.identifier }}
-              </h3>
-              <h3 v-else-if="code.lessonQuizType === 'group'">
-                {{ code.group.name }}: {{ code.optionSelected.identifier }}
-              </h3>
-              <h3 v-else>
-                {{ code.user.name }} {{ code.user.lastName }} (Individual):
-                {{ code.optionSelected.identifier }}
-              </h3>
-            </ion-label>
-            <ion-button
-              slot="end"
-              fill="clear"
-              color="danger"
-              @click="removeCode(index)"
+  <ion-page class="ion-page qz-qr-page">
+    <ion-content :fullscreen="true" class="qz-qr-content">
+      <div class="qz-page-wrapper">
+        <!-- 1. CABECERA HERO QUEEZY PÚRPURA -->
+        <header class="qz-hero-header">
+          <div class="qz-hero-top">
+            <button
+              type="button"
+              class="qz-back-btn"
+              title="Volver"
+              @click="$router.push(backUrl)"
             >
-              <ion-icon :icon="trashOutline"></ion-icon>
-            </ion-button>
-          </ion-item>
-        </ion-list>
+              <ion-icon :icon="arrowBackOutline"></ion-icon>
+            </button>
+
+            <div class="qz-hero-pill">
+              <ion-icon :icon="scanOutline"></ion-icon>
+              <span>ESCÁNER QR</span>
+            </div>
+
+            <div class="qz-hero-actions-placeholder"></div>
+          </div>
+
+          <div class="qz-hero-titles">
+            <span class="qz-hero-tag">RESPUESTAS</span>
+            <h1 class="qz-hero-title">Escáner de respuestas</h1>
+            <p class="qz-hero-subtitle">
+              Escanee los marcadores de los estudiantes para registrar sus respuestas.
+            </p>
+          </div>
+        </header>
+
+        <!-- 2. CUERPO PRINCIPAL -->
+        <main class="qz-main-body">
+          <div class="qz-container">
+            <!-- Resumen -->
+            <div class="qz-card qz-info-card">
+              <div class="qz-info-row">
+                <h2 class="qz-info-title">
+                  Respuestas escaneadas: {{ scannedCodes.length }}
+                </h2>
+              </div>
+              <p v-if="scannedCodes.length === 0" class="empty-message">
+                No hay respuestas escaneadas aún. Presione "Escanear Marcador" para
+                comenzar.
+              </p>
+              <p v-if="isScanning" class="processing-message">
+                <ion-spinner name="dots"></ion-spinner> Procesando códigos...
+              </p>
+            </div>
+
+            <!-- Lista de códigos escaneados -->
+            <ion-list class="qz-scan-list">
+              <ion-item
+                v-for="(code, index) in scannedCodes"
+                :key="index"
+                class="qz-scan-item"
+              >
+                <ion-label class="ion-text-wrap">
+                  <p class="code-number">Respuesta #{{ index + 1 }}</p>
+                  <h3 v-if="code.lessonQuizType === 'individual'">
+                    {{ code.user.name }} {{ code.user.lastName }}:
+                    {{ code.optionSelected.identifier }}
+                  </h3>
+                  <h3 v-else-if="code.lessonQuizType === 'group'">
+                    {{ code.group.name }}: {{ code.optionSelected.identifier }}
+                  </h3>
+                  <h3 v-else>
+                    {{ code.user.name }} {{ code.user.lastName }} (Individual):
+                    {{ code.optionSelected.identifier }}
+                  </h3>
+                </ion-label>
+                <button
+                  type="button"
+                  class="qz-remove-btn"
+                  @click="removeCode(index)"
+                  title="Eliminar"
+                >
+                  <ion-icon :icon="trashOutline"></ion-icon>
+                </button>
+              </ion-item>
+            </ion-list>
+          </div>
+        </main>
       </div>
     </ion-content>
 
-    <ion-footer>
-      <ion-toolbar>
-        <div class="ion-padding">
-          <ion-button
-            expand="block"
-            @click="openScanner"
-            :disabled="isScanning"
-          >
-            {{ isScanning ? "Procesando..." : "Escanear Marcador" }}
-          </ion-button>
-          <ion-button
-            v-if="scannedCodes.length > 0"
-            expand="block"
-            fill="outline"
-            color="danger"
-            @click="clearCodes"
-          >
-            Limpiar Todo ({{ scannedCodes.length }})
-          </ion-button>
-          <ion-button
-            expand="block"
-            fill="outline"
-            color="success"
-            @click="submitAnswersBulk"
-            :disabled="scannedCodes.length === 0 || isSubmitting"
-          >
-            {{ isSubmitting ? "Enviando..." : "Enviar respuestas escaneadas" }}
-          </ion-button>
-        </div>
-      </ion-toolbar>
-    </ion-footer>
+    <!-- Barra inferior flotante estilo Queezy -->
+    <div class="qz-bottom-bar">
+      <button
+        type="button"
+        class="qz-btn-submit"
+        :disabled="isScanning"
+        @click="openScanner"
+      >
+        <ion-spinner v-if="isScanning" name="crescent" class="qz-btn-spinner"></ion-spinner>
+        <template v-else>
+          <ion-icon :icon="scanOutline"></ion-icon>
+          <span>{{ isScanning ? "Procesando..." : "Escanear Marcador" }}</span>
+        </template>
+      </button>
+
+      <button
+        v-if="scannedCodes.length > 0"
+        type="button"
+        class="qz-btn-submit qz-btn-submit--danger"
+        @click="clearCodes"
+      >
+        <ion-icon :icon="trashOutline"></ion-icon>
+        <span>Limpiar Todo ({{ scannedCodes.length }})</span>
+      </button>
+
+      <button
+        v-if="scannedCodes.length > 0"
+        type="button"
+        class="qz-btn-submit qz-btn-submit--success"
+        :disabled="scannedCodes.length === 0 || isSubmitting"
+        @click="submitAnswersBulk"
+      >
+        <ion-spinner v-if="isSubmitting" name="crescent" class="qz-btn-spinner"></ion-spinner>
+        <template v-else>
+          <ion-icon :icon="checkmarkOutline"></ion-icon>
+          <span>Enviar respuestas escaneadas</span>
+        </template>
+      </button>
+    </div>
 
     <!-- Toast para mostrar errores o notificaciones de batch -->
     <ion-toast
@@ -111,22 +153,16 @@
 import {
   IonPage,
   IonContent,
-  IonButton,
-  IonHeader,
-  IonToolbar,
-  IonTitle,
   alertController,
-  IonFooter,
   IonList,
   IonItem,
   IonLabel,
   IonIcon,
   IonToast,
-  IonButtons,
   IonSpinner,
 } from "@ionic/vue";
 
-import { trashOutline, arrowBackOutline } from "ionicons/icons";
+import { trashOutline, arrowBackOutline, scanOutline, checkmarkOutline } from "ionicons/icons";
 import MatrixScanner from "@/components/MatrixScanner.vue";
 import axios from "axios";
 import { tokenHeader, selectedYear } from "../globalService";
@@ -137,17 +173,11 @@ export default {
   components: {
     IonPage,
     IonContent,
-    IonButton,
-    IonHeader,
-    IonToolbar,
-    IonTitle,
-    IonFooter,
     IonList,
     IonItem,
     IonLabel,
     IonIcon,
     IonToast,
-    IonButtons,
     IonSpinner,
     MatrixScanner,
   },
@@ -161,6 +191,8 @@ export default {
       toastColor: "success",
       trashOutline,
       arrowBackOutline,
+      scanOutline,
+      checkmarkOutline,
       qrCount: 0,
       isSubmitting: false,
       questionId: null,
@@ -605,6 +637,198 @@ export default {
 </script>
 
 <style scoped>
+.qz-qr-page {
+  background-color: var(--qz-color-purple-bg, #efeefc);
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.qz-qr-content {
+  --background: var(--qz-color-purple-bg, #efeefc);
+  font-family: var(--qz-font-family, "Rubik", sans-serif);
+}
+
+.qz-page-wrapper {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+/* 1. HERO HEADER */
+.qz-hero-header {
+  background: linear-gradient(180deg, #6a5ae0 0%, #7668e3 85%, var(--qz-color-purple-bg, #efeefc) 100%);
+  padding-top: max(16px, env(safe-area-inset-top));
+  padding-bottom: 22px;
+  flex-shrink: 0;
+}
+
+.qz-hero-top {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 8px 18px 12px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.qz-back-btn {
+  background: rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #ffffff;
+  border-radius: var(--qz-radius-full, 9999px);
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  cursor: pointer;
+  outline: none;
+  transition: transform 0.15s ease;
+}
+
+.qz-back-btn:active {
+  transform: scale(0.92);
+}
+
+.qz-hero-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #ffffff;
+  padding: 6px 14px;
+  border-radius: var(--qz-radius-full, 9999px);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.qz-hero-actions-placeholder {
+  width: 40px;
+}
+
+.qz-hero-titles {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.qz-hero-tag {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  color: rgba(255, 255, 255, 0.85);
+  text-transform: uppercase;
+}
+
+.qz-hero-title {
+  margin: 4px 0 0 0;
+  font-size: 24px;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -0.4px;
+}
+
+.qz-hero-subtitle {
+  margin: 6px 0 0 0;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* 2. BODY */
+.qz-main-body {
+  flex: 1;
+  padding: 0 18px 30px 18px;
+}
+
+.qz-container {
+  max-width: 680px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* TARJETAS BASE */
+.qz-card {
+  background: #ffffff;
+  border-radius: var(--qz-radius-xl, 22px);
+  padding: 16px 18px;
+  box-shadow: 0 4px 16px rgba(106, 90, 224, 0.08);
+  border: 1px solid rgba(106, 90, 224, 0.08);
+}
+
+.qz-info-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.qz-info-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #0c092a;
+}
+
+.qz-info-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.qz-scan-list {
+  background: transparent;
+}
+
+.qz-scan-item {
+  --background: #ffffff;
+  border-radius: var(--qz-radius-lg, 18px);
+  margin-bottom: 8px;
+  box-shadow: 0 2px 8px rgba(106, 90, 224, 0.05);
+}
+
+.qz-remove-btn {
+  background: transparent;
+  border: none;
+  color: #ff5656;
+  font-size: 20px;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 50%;
+  transition: background 0.15s ease;
+}
+
+.qz-remove-btn:hover {
+  background: rgba(255, 86, 86, 0.1);
+}
+
+.empty-message {
+  color: var(--ion-color-medium);
+  font-size: 0.95em;
+  padding: 4px 0;
+}
+
+.processing-message {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ion-color-primary);
+  font-size: 0.95em;
+}
+
+.code-number {
+  font-size: 0.85em;
+  color: var(--ion-color-medium);
+  margin-bottom: 5px;
+}
+
 .content-wrapper {
   height: 100%;
   display: flex;
@@ -654,9 +878,79 @@ ion-item h3 {
   word-break: break-all;
 }
 
-ion-footer ion-button {
-  margin-top: 5px;
-  margin-bottom: 5px;
+/* Barra inferior flotante Queezy */
+.qz-bottom-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: rgba(239, 238, 252, 0.94);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  padding: 14px 20px calc(env(safe-area-inset-bottom, 0px) + 14px);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  z-index: 20;
+  border-top: 1px solid rgba(230, 230, 230, 0.6);
+}
+
+.qz-btn-submit {
+  flex: 1 1 100%;
+  max-width: 680px;
+  min-height: 52px;
+  border: none;
+  border-radius: var(--qz-radius-lg, 20px);
+  background-color: var(--qz-color-purple-primary, #6a5ae0);
+  color: #ffffff;
+  font-family: var(--qz-font-family, "Rubik", sans-serif);
+  font-size: 15px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 10px 24px -2px rgba(106, 90, 224, 0.38);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.qz-btn-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.qz-btn-submit:hover:not(:disabled) {
+  background-color: var(--qz-color-purple-dark, #5a33d6);
+}
+
+.qz-btn-submit:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.qz-btn-submit--danger {
+  background-color: #ff5656;
+  box-shadow: 0 10px 24px -2px rgba(255, 86, 86, 0.38);
+}
+
+.qz-btn-submit--danger:hover:not(:disabled) {
+  background-color: #e04040;
+}
+
+.qz-btn-submit--success {
+  background-color: #10b981;
+  box-shadow: 0 10px 24px -2px rgba(16, 185, 129, 0.38);
+}
+
+.qz-btn-submit--success:hover:not(:disabled) {
+  background-color: #0ea371;
+}
+
+.qz-btn-spinner {
+  width: 20px;
+  height: 20px;
+  --color: #ffffff;
 }
 
 .scanner-overlay-container {
