@@ -74,9 +74,10 @@ export function useToast() {
  * @param {number|string} studentId
  * @param {Object} evaluationObj - { [studentId]: { [criterionId]: { value, id } } }
  * @param {Array}  criteriaArr   - [{ id, score, ... }]
- * @returns {number}
+ * @param {Object} [scaleConfig] - { type, min, max, passingGrade, decimals }
+ * @returns {number|null}
  */
-export function calculateFinalGrade(studentId, evaluationObj, criteriaArr) {
+export function calculateFinalGrade(studentId, evaluationObj, criteriaArr, scaleConfig) {
   let totalScore = 0;
   let maxPossibleScore = 0;
   let hasAnyEvaluation = false;
@@ -96,7 +97,51 @@ export function calculateFinalGrade(studentId, evaluationObj, criteriaArr) {
 
   if (maxPossibleScore === 0) return 0;
   if (!hasAnyEvaluation) return null;
-  return (totalScore / maxPossibleScore) * 5;
+  const min = Number(scaleConfig?.min ?? 0);
+  const max = Number(scaleConfig?.max ?? 5);
+  if (min === 0) {
+    return (totalScore / maxPossibleScore) * max;
+  }
+  return min + (totalScore / maxPossibleScore) * (max - min);
+}
+
+/**
+ * Formats a grade according to an institute's gradingScale config.
+ *
+ * @param {number|string|null} value
+ * @param {Object} [scaleConfig] - { type, min, max, passingGrade, decimals, letterGrades }
+ * @returns {string}
+ */
+export function formatGradeScale(value, scaleConfig) {
+  if (value === null || value === undefined || value === "" || isNaN(Number(value))) {
+    return "-";
+  }
+  const num = Number(value);
+  const decimals = scaleConfig?.decimals ?? 1;
+
+  if (scaleConfig?.type === "letter" && scaleConfig?.letterGrades?.length) {
+    const min = Number(scaleConfig.min ?? 0);
+    const max = Number(scaleConfig.max ?? 100);
+    const pct = max > min ? ((num - min) / (max - min)) * 100 : num;
+    const match = scaleConfig.letterGrades.find((lg) => pct >= lg.minPercentage);
+    return match ? match.letter : scaleConfig.letterGrades[scaleConfig.letterGrades.length - 1].letter;
+  }
+
+  return num.toFixed(decimals);
+}
+
+/**
+ * Checks whether a grade is passing according to scaleConfig.
+ *
+ * @param {number|string|null} value
+ * @param {Object} [scaleConfig]
+ * @returns {boolean}
+ */
+export function isGradePassing(value, scaleConfig) {
+  if (value === null || value === undefined || isNaN(Number(value))) return false;
+  const num = Number(value);
+  const passingGrade = Number(scaleConfig?.passingGrade ?? 3.0);
+  return num >= passingGrade;
 }
 
 /**

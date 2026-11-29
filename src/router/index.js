@@ -207,6 +207,15 @@ const routes = [
         },
       },
       {
+        path: "admin/evaluacion",
+        name: "ConfiguracionEvaluacion",
+        component: () => import("@/views/ConfiguracionEvaluacionPage.vue"),
+        beforeEnter: (to, from, next) => {
+          if (adminOprofesor()) next();
+          else next({ path: "/inicio" });
+        },
+      },
+      {
         path: "admin/gestionar/cursos",
         component: () => import("@/views/gestionUsuarios.vue"),
         beforeEnter: (to, from, next) => {

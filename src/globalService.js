@@ -201,6 +201,155 @@ export function currentServerYear() {
   return currentServerDate().getFullYear();
 }
 
+/**
+ * Returns the effective academic configuration for a given academic year.
+ * If historical snapshot exists in historyByYear[targetYear], it overrides active settings.
+ *
+ * @param {Object} academicConfig
+ * @param {number|string} [targetYear]
+ * @returns {Object|null}
+ */
+export function getAcademicConfigForYear(academicConfig, targetYear) {
+  if (!academicConfig) return null;
+  const yearStr = String(targetYear || selectedYear());
+  if (academicConfig.historyByYear && academicConfig.historyByYear[yearStr]) {
+    return {
+      ...academicConfig,
+      ...academicConfig.historyByYear[yearStr],
+    };
+  }
+  return academicConfig;
+}
+
+/**
+ * Resolves the performance level (Bajo, Básico, Alto, Superior) for a numeric grade
+ * based on institutional performanceLevels config or gradingScale.
+ *
+ * @param {number|string|null} grade
+ * @param {Object} [academicConfig]
+ * @param {number|string} [targetYear]
+ * @returns {Object}
+ */
+export function getPerformanceLevel(grade, academicConfig, targetYear) {
+  if (
+    grade === null ||
+    grade === undefined ||
+    grade === "" ||
+    isNaN(Number(grade)) ||
+    Number(grade) === 0
+  ) {
+    return {
+      key: "pending",
+      label: "Sin calificar",
+      color: "#94a3b8",
+      className: "",
+      qzClassName: "qz-grade--pending",
+      l1Code: null,
+      isPassing: false,
+    };
+  }
+
+  const num = Number(grade);
+  const config = getAcademicConfigForYear(academicConfig, targetYear);
+  const levels = config?.performanceLevels;
+
+  if (levels) {
+    if (levels.superior && num >= Number(levels.superior.min)) {
+      return {
+        key: "superior",
+        label: levels.superior.label || "Desempeño Superior",
+        color: levels.superior.color || "#059669",
+        className: "dark-green-grade",
+        qzClassName: "qz-grade--excellent",
+        l1Code: 91,
+        isPassing: true,
+      };
+    }
+    if (levels.alto && num >= Number(levels.alto.min)) {
+      return {
+        key: "alto",
+        label: levels.alto.label || "Desempeño Alto",
+        color: levels.alto.color || "#10b981",
+        className: "light-green-grade",
+        qzClassName: "qz-grade--success",
+        l1Code: 92,
+        isPassing: true,
+      };
+    }
+    if (levels.basico && num >= Number(levels.basico.min)) {
+      return {
+        key: "basico",
+        label: levels.basico.label || "Desempeño Básico",
+        color: levels.basico.color || "#f59e0b",
+        className: "orange-grade",
+        qzClassName: "qz-grade--warning",
+        l1Code: 93,
+        isPassing: true,
+      };
+    }
+    return {
+      key: "bajo",
+      label: levels.bajo?.label || "Desempeño Bajo",
+      color: levels.bajo?.color || "#ef4444",
+      className: "red-grade",
+      qzClassName: "qz-grade--danger",
+      l1Code: 95,
+      isPassing: false,
+    };
+  }
+
+  // Fallback según escala si no hay niveles configurados
+  const max = Number(config?.gradingScale?.max ?? 5);
+  const passing = Number(
+    config?.gradingScale?.passingGrade ?? (max > 10 ? 60 : max > 5 ? 6 : 3)
+  );
+
+  if (num >= passing) {
+    const range = max - passing;
+    if (num >= passing + range * 0.75) {
+      return {
+        key: "superior",
+        label: "Desempeño Superior",
+        color: "#059669",
+        className: "dark-green-grade",
+        qzClassName: "qz-grade--excellent",
+        l1Code: 91,
+        isPassing: true,
+      };
+    }
+    if (num >= passing + range * 0.4) {
+      return {
+        key: "alto",
+        label: "Desempeño Alto",
+        color: "#10b981",
+        className: "light-green-grade",
+        qzClassName: "qz-grade--success",
+        l1Code: 92,
+        isPassing: true,
+      };
+    }
+    return {
+      key: "basico",
+      label: "Desempeño Básico",
+      color: "#f59e0b",
+      className: "orange-grade",
+      qzClassName: "qz-grade--warning",
+      l1Code: 93,
+      isPassing: true,
+    };
+  }
+
+  return {
+    key: "bajo",
+    label: "Desempeño Bajo",
+    color: "#ef4444",
+    className: "red-grade",
+    qzClassName: "qz-grade--danger",
+    l1Code: 95,
+    isPassing: false,
+  };
+}
+
 export function selectedPeriod() {
   localStorage.getItem("periodoSelected");
   if (localStorage.getItem("periodoSelected") == undefined) {

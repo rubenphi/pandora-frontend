@@ -164,6 +164,7 @@ import {
   fileTrayStackOutline,
   lockOpenOutline,
   shieldCheckmarkOutline,
+  optionsOutline,
 } from "ionicons/icons";
 import axios from "axios";
 import { basedeURL } from "../globalService";
@@ -364,6 +365,7 @@ export default {
       fileTrayStackOutline,
       lockOpenOutline,
       shieldCheckmarkOutline,
+      optionsOutline,
     };
   },
 };

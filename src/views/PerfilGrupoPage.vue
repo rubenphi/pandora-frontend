@@ -518,7 +518,10 @@
                                     :icon="alertCircleOutline"
                                     class="qz-notes-empty-icon"
                                   ></ion-icon>
-                                  <span>Sin notas registradas en esta dimensión</span>
+                                  <span
+                                    >Sin notas registradas en esta
+                                    dimensión</span
+                                  >
                                 </div>
                               </div>
                             </div>
@@ -789,7 +792,10 @@
             <div v-if="grupos && grupos.length > 0" class="qz-modal-field">
               <label class="qz-modal-label">Equipo de destino</label>
               <div class="qz-select-wrapper">
-                <ion-icon :icon="peopleOutline" class="qz-field-icon"></ion-icon>
+                <ion-icon
+                  :icon="peopleOutline"
+                  class="qz-field-icon"
+                ></ion-icon>
                 <ion-select
                   v-model="grupo"
                   placeholder="Seleccione el nuevo equipo"
@@ -876,6 +882,8 @@ import {
   selectedYear,
   tokenHeader,
   usuarioGet,
+  getAcademicConfigForYear,
+  getPerformanceLevel,
 } from "../globalService";
 import { resetDemoLock } from "../utils/demoLicense";
 import {
@@ -918,6 +926,58 @@ export default {
     const usuario = ref();
     const adminOProfesor = ref(false);
     const finalPeriodo = ref(false);
+    const instituteAcademicConfig = ref(null);
+
+    const getDimensionWeights = () => {
+      const config = getAcademicConfigForYear(
+        instituteAcademicConfig.value ||
+          usuario.value?.institute?.academicConfig,
+        year?.value || selectedYear(),
+      );
+      const dw = config?.dimensionWeights;
+      const saber = Number(dw?.saber ?? 33.33);
+      const hacer = Number(dw?.hacer ?? 33.33);
+      const ser = Number(dw?.ser ?? 33.34);
+      const total = saber + hacer + ser;
+      return {
+        saber,
+        hacer,
+        ser,
+        total: total > 0 ? total : 100,
+      };
+    };
+
+    const getRecoveryLimits = () => {
+      const config = getAcademicConfigForYear(
+        instituteAcademicConfig.value ||
+          usuario.value?.institute?.academicConfig,
+        year?.value || selectedYear(),
+      );
+      const rl = config?.recoveryLimits;
+      const maxReinf = Number(rl?.maxReinforcementGrade ?? 4.0);
+      const maxRem = Number(rl?.maxRemedialGrade ?? 4.0);
+      return {
+        maxReinforcementGrade:
+          !isNaN(maxReinf) && maxReinf > 0 ? maxReinf : 4.0,
+        maxRemedialGrade: !isNaN(maxRem) && maxRem > 0 ? maxRem : 4.0,
+      };
+    };
+
+    const loadInstituteAcademicConfig = async () => {
+      try {
+        const instId =
+          usuario.value?.institute?.id || usuario.value?.instituteId;
+        if (instId) {
+          const res = await axios.get(`/institutes/${instId}`, tokenHeader());
+          instituteAcademicConfig.value = res.data?.academicConfig || null;
+        }
+      } catch (e) {
+        console.error(
+          "Error al cargar configuración académica en PerfilGrupoPage:",
+          e,
+        );
+      }
+    };
 
     const cursosUsuario = ref([]);
     const periodos = ref([]);
@@ -1274,11 +1334,17 @@ export default {
             i.item.lesson?.type !== "remedial",
         );
 
+        const weights = getDimensionWeights();
+
         const pKReg = calculateAverageFromMasterList(studentGrades, mKReg);
         const pEReg = calculateAverageFromMasterList(studentGrades, mEReg);
         const pBReg = calculateAverageFromMasterList(studentGrades, mBReg);
 
-        const avgReg = (pKReg + pEReg + pBReg) / 3;
+        const avgReg =
+          (pKReg * weights.saber +
+            pEReg * weights.hacer +
+            pBReg * weights.ser) /
+          weights.total;
         area.promedio = formatGradeValue(Math.max(avgReg, 1.0)).toFixed(1);
 
         // Refuerzo
@@ -1298,6 +1364,7 @@ export default {
             assignedReinfLessonIds.has(i.item.lesson?.id),
         );
 
+        const recoveryLimits = getRecoveryLimits();
         area.hasReinforcement =
           mKReinf.length + mEReinf.length + mBReinf.length > 0;
         if (area.hasReinforcement) {
@@ -1314,8 +1381,15 @@ export default {
             mBReinf,
           );
 
-          const rawReinf = (pKReinf + pEReinf + pBReinf) / 3;
-          const avgReinf = rawReinf > 4 ? 4 : rawReinf;
+          const rawReinf =
+            (pKReinf * weights.saber +
+              pEReinf * weights.hacer +
+              pBReinf * weights.ser) /
+            weights.total;
+          const avgReinf = Math.min(
+            rawReinf,
+            recoveryLimits.maxReinforcementGrade,
+          );
           area.promedioReinf = formatGradeValue(
             Math.max(avgReinf, 1.0),
           ).toFixed(1);
@@ -1344,7 +1418,12 @@ export default {
           const pERem = calculateAverageFromMasterList(studentGrades, mERem);
           const pBRem = calculateAverageFromMasterList(studentGrades, mBRem);
 
-          const avgRem = (pKRem + pERem + pBRem) / 3;
+          const rawRem =
+            (pKRem * weights.saber +
+              pERem * weights.hacer +
+              pBRem * weights.ser) /
+            weights.total;
+          const avgRem = Math.min(rawRem, recoveryLimits.maxRemedialGrade);
           area.promedioRemedial = formatGradeValue(
             Math.max(avgRem, 1.0),
           ).toFixed(1);
@@ -1353,7 +1432,9 @@ export default {
         area.dimensiones = [
           {
             id: "knowledge",
-            name: "Saber",
+            name: `Saber (${weights.saber}%)`,
+            rawName: "Saber",
+            weight: weights.saber,
             promedio: formatGradeValue(mKReg.length > 0 ? pKReg : 0).toFixed(1),
             notas: mapToDisplayParamsWithMasterList(studentGrades, mKReg),
             promedioReinf:
@@ -1379,7 +1460,9 @@ export default {
           },
           {
             id: "execution",
-            name: "Hacer",
+            name: `Hacer (${weights.hacer}%)`,
+            rawName: "Hacer",
+            weight: weights.hacer,
             promedio: formatGradeValue(mEReg.length > 0 ? pEReg : 0).toFixed(1),
             notas: mapToDisplayParamsWithMasterList(studentGrades, mEReg),
             promedioReinf:
@@ -1405,7 +1488,9 @@ export default {
           },
           {
             id: "behavior",
-            name: "Ser",
+            name: `Ser (${weights.ser}%)`,
+            rawName: "Ser",
+            weight: weights.ser,
             promedio: formatGradeValue(mBReg.length > 0 ? pBReg : 0).toFixed(1),
             notas: mapToDisplayParamsWithMasterList(studentGrades, mBReg),
             promedioReinf:
@@ -1446,6 +1531,7 @@ export default {
         : parseInt(localStorage.getItem("year"), 10);
 
       usuario.value = usuarioGet();
+      await loadInstituteAcademicConfig();
       periodos.value = periodosGet() || [];
 
       try {
@@ -1558,21 +1644,12 @@ export default {
 
     // Helper de clases para los chips de notas
     const getGradeColorClass = (grade) => {
-      if (
-        grade === null ||
-        grade === undefined ||
-        isNaN(grade) ||
-        grade === 0 ||
-        grade === "0"
-      ) {
-        return "qz-grade--pending";
-      }
-      const num = parseFloat(grade);
-      if (num < 3.0) return "qz-grade--danger";
-      if (num >= 3.0 && num < 4.0) return "qz-grade--warning";
-      if (num >= 4.0 && num < 4.5) return "qz-grade--success";
-      if (num >= 4.5) return "qz-grade--excellent";
-      return "";
+      return getPerformanceLevel(
+        grade,
+        instituteAcademicConfig.value ||
+          usuario.value?.institute?.academicConfig,
+        year?.value || selectedYear(),
+      ).qzClassName;
     };
 
     const goToResult = (nota) => {
@@ -2400,9 +2477,9 @@ export default {
 }
 
 .qz-grade--excellent {
-  background-color: #eef2ff;
-  color: #4338ca;
-  border: 1px solid rgba(124, 110, 242, 0.3);
+  background-color: #d1fae5;
+  color: #065f46;
+  border: 1px solid rgba(5, 150, 105, 0.3);
 }
 
 .qz-grade--pending {
@@ -2777,9 +2854,9 @@ export default {
     border: 1px solid rgba(83, 223, 131, 0.35);
   }
   .qz-grade--excellent {
-    background-color: rgba(124, 110, 242, 0.22);
-    color: #b5a9ff;
-    border: 1px solid rgba(124, 110, 242, 0.4);
+    background-color: rgba(5, 150, 105, 0.2);
+    color: #34d399;
+    border: 1px solid rgba(5, 150, 105, 0.4);
   }
   .qz-grade--pending {
     background-color: rgba(255, 255, 255, 0.08);
@@ -3184,9 +3261,9 @@ export default {
 :global(body.dark) .qz-grade--excellent,
 :global(html.dark) .qz-grade--excellent,
 :global(.dark) .qz-grade--excellent {
-  background-color: rgba(124, 110, 242, 0.22);
-  color: #b5a9ff;
-  border: 1px solid rgba(124, 110, 242, 0.4);
+  background-color: rgba(5, 150, 105, 0.2);
+  color: #34d399;
+  border: 1px solid rgba(5, 150, 105, 0.4);
 }
 
 :global(body.dark) .qz-grade--pending,

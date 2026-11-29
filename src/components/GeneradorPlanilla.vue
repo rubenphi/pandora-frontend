@@ -864,6 +864,7 @@ import {
 } from "@ionic/vue";
 import { ref, computed } from "vue";
 import * as XLSX from "xlsx-js-style";
+import { getPerformanceLevel } from "../globalService";
 import {
   cloudUploadOutline,
   documentTextOutline,
@@ -1678,39 +1679,40 @@ export default {
       const promReinf = parseFloat(estudiante.promedioRefuerzo);
       const promNiv = parseFloat(estudiante.promedioNivelacion);
 
-      // 1. Refuerzo >= 3 y superó regular
-      if (estudiante.hasReinforcement && promReinf > promReg && promReinf >= 3) {
+      const academicConfig =
+        props.usuario?.institute?.academicConfig || null;
+      const targetYear = props.year || null;
+
+      // Función auxiliar: obtiene el l1Code según la escala institucional
+      const levelCode = (grade) =>
+        getPerformanceLevel(grade, academicConfig, targetYear).l1Code;
+
+      // 1. Refuerzo >= aprobatorio y superó regular
+      const reinfLevel = getPerformanceLevel(promReinf, academicConfig, targetYear);
+      if (estudiante.hasReinforcement && reinfLevel.isPassing && promReinf > promReg) {
         return 98;
       }
-      // 2. Nivelación >= 3
-      if (estudiante.hasRemedial && promNiv >= 3) {
+      // 2. Nivelación >= aprobatorio
+      const nivLevel = getPerformanceLevel(promNiv, academicConfig, targetYear);
+      if (estudiante.hasRemedial && nivLevel.isPassing) {
         return 97;
       }
-      // 3. Regular >= 3 pero refuerzo reprobado
-      if (estudiante.hasReinforcement && promReg > promReinf && promReg >= 3) {
+      // 3. Regular >= aprobatorio pero refuerzo reprobado
+      const regLevel = getPerformanceLevel(promReg, academicConfig, targetYear);
+      if (estudiante.hasReinforcement && regLevel.isPassing && promReg > promReinf) {
         return 96;
       }
-      // 4. Refuerzo < 3 y regular < 3
-      if (estudiante.hasReinforcement && promReinf < 3 && promReg < 3) {
+      // 4. Refuerzo < aprobatorio y regular < aprobatorio
+      if (estudiante.hasReinforcement && !reinfLevel.isPassing && !regLevel.isPassing) {
         return 95;
       }
-      // 5. Nivelación < 3
-      if (estudiante.hasRemedial && promNiv < 3) {
+      // 5. Nivelación < aprobatorio
+      if (estudiante.hasRemedial && !nivLevel.isPassing) {
         return 94;
       }
-      // 6. Básico
-      if (promReg >= 3 && promReg < 4) {
-        return 93;
-      }
-      // 7. Alto
-      if (promReg >= 4 && promReg < 4.5) {
-        return 92;
-      }
-      // 8. Superior
-      if (promReg >= 4.5) {
-        return 91;
-      }
-      return "";
+      // 6. Sin recuperación: nivel académico (91 Superior, 92 Alto, 93 Básico, 95 Bajo)
+      const code = levelCode(promReg);
+      return code ?? "";
     };
 
     const getL1Meaning = (code) => {
@@ -1728,12 +1730,11 @@ export default {
     };
 
     const getGradeClass = (grade) => {
-      const num = parseFloat(grade);
-      if (isNaN(num)) return "";
-      if (num < 3.0) return "qz-grade-badge--bajo";
-      if (num < 4.0) return "qz-grade-badge--basico";
-      if (num < 4.5) return "qz-grade-badge--alto";
-      return "qz-grade-badge--superior";
+      return getPerformanceLevel(
+        grade,
+        props.usuario?.institute?.academicConfig || null,
+        props.year || null
+      ).qzClassName;
     };
 
     const finalExportList = computed(() => {

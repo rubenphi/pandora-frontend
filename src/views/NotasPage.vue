@@ -448,15 +448,14 @@
                             </ion-item-options>
                           </ion-item-sliding>
                         </ion-list>
-                        <div
-                          v-else
-                          class="qz-dimension-empty-msg"
-                        >
+                        <div v-else class="qz-dimension-empty-msg">
                           <ion-icon
                             :icon="alertCircleOutline"
                             class="qz-dimension-empty-icon"
                           ></ion-icon>
-                          <span>Sin actividades calificadas en esta dimensión</span>
+                          <span
+                            >Sin actividades calificadas en esta dimensión</span
+                          >
                         </div>
                       </div>
                     </div>
@@ -1185,7 +1184,15 @@
                       v-if="!dim.notas || dim.notas.length === 0"
                       class="item-row"
                     >
-                      <td colspan="2" style="font-style: italic; color: #8c96a5; font-size: 11px; padding: 6px 12px;">
+                      <td
+                        colspan="2"
+                        style="
+                          font-style: italic;
+                          color: #8c96a5;
+                          font-size: 11px;
+                          padding: 6px 12px;
+                        "
+                      >
                         Sin actividades calificadas en esta dimensión
                       </td>
                     </tr>
@@ -1585,6 +1592,8 @@ import {
   tokenHeader,
   usuarioGet,
   currentServerDate,
+  getAcademicConfigForYear,
+  getPerformanceLevel,
 } from "../globalService";
 import DomToImage from "dom-to-image";
 import htmlToDocx from "html-to-docx";
@@ -1691,6 +1700,58 @@ export default {
     const cursoSelected = ref({});
     const areaSelected = ref({});
     const reportContent = ref(null);
+    const instituteAcademicConfig = ref(null);
+
+    const getDimensionWeights = () => {
+      const config = getAcademicConfigForYear(
+        instituteAcademicConfig.value ||
+          usuario.value?.institute?.academicConfig,
+        year,
+      );
+      const dw = config?.dimensionWeights;
+      const saber = Number(dw?.saber ?? 33.33);
+      const hacer = Number(dw?.hacer ?? 33.33);
+      const ser = Number(dw?.ser ?? 33.34);
+      const total = saber + hacer + ser;
+      return {
+        saber,
+        hacer,
+        ser,
+        total: total > 0 ? total : 100,
+      };
+    };
+
+    const getRecoveryLimits = () => {
+      const config = getAcademicConfigForYear(
+        instituteAcademicConfig.value ||
+          usuario.value?.institute?.academicConfig,
+        year,
+      );
+      const rl = config?.recoveryLimits;
+      const maxReinf = Number(rl?.maxReinforcementGrade ?? 4.0);
+      const maxRem = Number(rl?.maxRemedialGrade ?? 4.0);
+      return {
+        maxReinforcementGrade:
+          !isNaN(maxReinf) && maxReinf > 0 ? maxReinf : 4.0,
+        maxRemedialGrade: !isNaN(maxRem) && maxRem > 0 ? maxRem : 4.0,
+      };
+    };
+
+    const loadInstituteAcademicConfig = async () => {
+      try {
+        const instId =
+          usuario.value?.institute?.id || usuario.value?.instituteId;
+        if (instId) {
+          const res = await axios.get(`/institutes/${instId}`, tokenHeader());
+          instituteAcademicConfig.value = res.data?.academicConfig || null;
+        }
+      } catch (e) {
+        console.error(
+          "Error al cargar configuración académica en NotasPage:",
+          e,
+        );
+      }
+    };
 
     const lessons = ref([]);
     const quizzes = ref([]);
@@ -1880,6 +1941,7 @@ export default {
           (i) => i.item.lesson?.type === LessonType.STANDARD,
         );
 
+        const weights = getDimensionWeights();
         const promSaberRegular = calculateAverageFromMasterList(
           studentGrades,
           masterKnowledgeRegular,
@@ -1894,9 +1956,13 @@ export default {
         );
 
         const promedioFinalRegular =
-          (promSaberRegular + promHacerRegular + promSerRegular) / 3;
+          (promSaberRegular * weights.saber +
+            promHacerRegular * weights.hacer +
+            promSerRegular * weights.ser) /
+          weights.total;
 
         // --- REINFORCEMENT GRADES LOGIC ---
+        const recoveryLimits = getRecoveryLimits();
         let promSaberReinf = 0,
           promHacerReinf = 0,
           promSerReinf = 0,
@@ -1926,10 +1992,15 @@ export default {
             studentGrades,
             masterBehaviorReinf,
           );
-          promedioFinalReinf =
-            (promSaberReinf + promHacerReinf + promSerReinf) / 3 > 4
-              ? 4
-              : (promSaberReinf + promHacerReinf + promSerReinf) / 3;
+          const rawReinf =
+            (promSaberReinf * weights.saber +
+              promHacerReinf * weights.hacer +
+              promSerReinf * weights.ser) /
+            weights.total;
+          promedioFinalReinf = Math.min(
+            rawReinf,
+            recoveryLimits.maxReinforcementGrade,
+          );
         }
 
         // --- REMEDIAL GRADES LOGIC ---
@@ -1960,8 +2031,15 @@ export default {
             studentGrades,
             masterBehaviorRemedial,
           );
-          promedioFinalRemedial =
-            (promSaberRemedial + promHacerRemedial + promSerRemedial) / 3;
+          const rawRemedial =
+            (promSaberRemedial * weights.saber +
+              promHacerRemedial * weights.hacer +
+              promSerRemedial * weights.ser) /
+            weights.total;
+          promedioFinalRemedial = Math.min(
+            rawRemedial,
+            recoveryLimits.maxRemedialGrade,
+          );
         }
 
         // Apply Hierarchy for the main student chip color: Remedial > Reinforcement > Regular
@@ -1988,7 +2066,9 @@ export default {
         const dimensionesRegular = [
           {
             id: "knowledge",
-            name: "Saber",
+            name: `Saber (${weights.saber}%)`,
+            rawName: "Saber",
+            weight: weights.saber,
             promedio: formatGrade(promSaberRegular)?.toFixed(1),
             notas: mapToDisplayParamsWithMasterList(
               getGradesByLessonType(studentGrades, LessonType.STANDARD),
@@ -2000,7 +2080,9 @@ export default {
           },
           {
             id: "execution",
-            name: "Hacer",
+            name: `Hacer (${weights.hacer}%)`,
+            rawName: "Hacer",
+            weight: weights.hacer,
             promedio: formatGrade(promHacerRegular)?.toFixed(1),
             notas: mapToDisplayParamsWithMasterList(
               getGradesByLessonType(studentGrades, LessonType.STANDARD),
@@ -2012,7 +2094,9 @@ export default {
           },
           {
             id: "behavior",
-            name: "Ser",
+            name: `Ser (${weights.ser}%)`,
+            rawName: "Ser",
+            weight: weights.ser,
             promedio: formatGrade(promSerRegular)?.toFixed(1),
             notas: mapToDisplayParamsWithMasterList(
               getGradesByLessonType(studentGrades, LessonType.STANDARD),
@@ -2032,7 +2116,9 @@ export default {
         const dimensionesReinforcement = [
           {
             id: "knowledge",
-            name: "Saber",
+            name: `Saber (${weights.saber}%)`,
+            rawName: "Saber",
+            weight: weights.saber,
             promedio: formatGrade(promSaberReinf)?.toFixed(1),
             notas: mapToDisplayParamsWithMasterList(
               getGradesByLessonType(studentGrades, LessonType.REINFORCEMENT),
@@ -2045,7 +2131,9 @@ export default {
           },
           {
             id: "execution",
-            name: "Hacer",
+            name: `Hacer (${weights.hacer}%)`,
+            rawName: "Hacer",
+            weight: weights.hacer,
             promedio: formatGrade(promHacerReinf)?.toFixed(1),
             notas: mapToDisplayParamsWithMasterList(
               getGradesByLessonType(studentGrades, LessonType.REINFORCEMENT),
@@ -2058,7 +2146,9 @@ export default {
           },
           {
             id: "behavior",
-            name: "Ser",
+            name: `Ser (${weights.ser}%)`,
+            rawName: "Ser",
+            weight: weights.ser,
             promedio: formatGrade(promSerReinf)?.toFixed(1),
             notas: mapToDisplayParamsWithMasterList(
               getGradesByLessonType(studentGrades, LessonType.REINFORCEMENT),
@@ -2074,7 +2164,9 @@ export default {
         const dimensionesRemedial = [
           {
             id: "knowledge",
-            name: "Saber",
+            name: `Saber (${weights.saber}%)`,
+            rawName: "Saber",
+            weight: weights.saber,
             promedio: formatGrade(promSaberRemedial)?.toFixed(1),
             notas: mapToDisplayParamsWithMasterList(
               getGradesByLessonType(studentGrades, LessonType.REMEDIAL),
@@ -2087,7 +2179,9 @@ export default {
           },
           {
             id: "execution",
-            name: "Hacer",
+            name: `Hacer (${weights.hacer}%)`,
+            rawName: "Hacer",
+            weight: weights.hacer,
             promedio: formatGrade(promHacerRemedial)?.toFixed(1),
             notas: mapToDisplayParamsWithMasterList(
               getGradesByLessonType(studentGrades, LessonType.REMEDIAL),
@@ -2100,7 +2194,9 @@ export default {
           },
           {
             id: "behavior",
-            name: "Ser",
+            name: `Ser (${weights.ser}%)`,
+            rawName: "Ser",
+            weight: weights.ser,
             promedio: formatGrade(promSerRemedial)?.toFixed(1),
             notas: mapToDisplayParamsWithMasterList(
               getGradesByLessonType(studentGrades, LessonType.REMEDIAL),
@@ -2224,6 +2320,7 @@ export default {
 
     onIonViewWillEnter(async () => {
       usuario.value = usuarioGet();
+      await loadInstituteAcademicConfig();
       periodos.value = periodosGet();
       cursoSelected.value = await axios
         .get(`/courses/${cursoId}`, tokenHeader())
@@ -2509,13 +2606,12 @@ export default {
     });
 
     const getGradeColorClass = (grade) => {
-      if (grade === null || isNaN(grade)) return "";
-      const numericGrade = parseFloat(grade);
-      if (numericGrade < 3.0) return "red-grade";
-      if (numericGrade >= 3.0 && numericGrade < 4.0) return "orange-grade";
-      if (numericGrade >= 4.0 && numericGrade < 4.5) return "light-green-grade";
-      if (numericGrade >= 4.5) return "dark-green-grade";
-      return "";
+      return getPerformanceLevel(
+        grade,
+        instituteAcademicConfig.value ||
+          usuario.value?.institute?.academicConfig,
+        year,
+      ).className;
     };
 
     const shareAsImage = async () => {
@@ -3996,9 +4092,9 @@ export default {
 }
 
 .qz-grade-badge.dark-green-grade {
-  background: #e6f7ff;
-  color: #096dd9;
-  border-color: #91d5ff;
+  background: #d1fae5;
+  color: #065f46;
+  border-color: #6ee7b7;
 }
 
 /* Contenido del Estudiante (Sub-acordeones) */
@@ -4447,7 +4543,7 @@ export default {
   font-weight: bold;
 }
 .dark-green-grade {
-  color: darkgreen;
+  color: #065f46;
   font-weight: bold;
 }
 
@@ -5242,9 +5338,9 @@ export default {
     border-color: rgba(82, 196, 26, 0.35);
   }
   .qz-grade-badge.dark-green-grade {
-    background: rgba(24, 144, 255, 0.2);
-    color: #40a9ff;
-    border-color: rgba(24, 144, 255, 0.35);
+    background: rgba(5, 150, 105, 0.2);
+    color: #34d399;
+    border-color: rgba(5, 150, 105, 0.35);
   }
 
   .qz-audit-bar.has-pending {
@@ -6011,9 +6107,9 @@ export default {
 :global(body.dark) .qz-grade-badge.dark-green-grade,
 :global(html.dark) .qz-grade-badge.dark-green-grade,
 :global(.dark) .qz-grade-badge.dark-green-grade {
-  background: rgba(24, 144, 255, 0.2);
-  color: #40a9ff;
-  border-color: rgba(24, 144, 255, 0.35);
+  background: rgba(5, 150, 105, 0.2);
+  color: #34d399;
+  border-color: rgba(5, 150, 105, 0.35);
 }
 
 /* Optimizaciones responsivas para pantallas pequeñas */

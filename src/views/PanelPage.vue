@@ -69,6 +69,21 @@
               </div>
             </div>
 
+            <!-- Tarjeta 4: Sistema de Evaluación (Admin o Docente) -->
+            <div
+              v-if="admin || esProfesor"
+              class="qz-panel-card"
+              @click="navigateTo('/admin/evaluacion')"
+            >
+              <div class="qz-card-icon-squircle qz-icon--purple">
+                <ion-icon :icon="ribbonOutline"></ion-icon>
+              </div>
+              <div class="qz-card-text">
+                <h3 class="qz-card-name">Evaluación</h3>
+                <p class="qz-card-sub">Ponderación y escalas</p>
+              </div>
+            </div>
+
 
 
             <!-- Tarjeta 5: Configuraciones (Admin o Docente - Incluye Autorizaciones) -->
@@ -159,6 +174,7 @@ import {
   constructOutline,
   printOutline,
   checkmarkDoneOutline,
+  ribbonOutline,
 } from "ionicons/icons";
 
 import { onIonViewWillEnter, IonPage, IonContent, IonIcon } from "@ionic/vue";
@@ -205,6 +221,7 @@ export default {
       constructOutline,
       printOutline,
       checkmarkDoneOutline,
+      ribbonOutline,
     };
   },
 };
