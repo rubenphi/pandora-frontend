@@ -137,7 +137,7 @@
                       {{ errores.primaryColor }}
                     </span>
                     <span v-else class="qz-field-help">
-                      Texto sugerido: {{ colorTexto(config.primaryColor) || "—" }}
+                      Texto automático: {{ colorTexto(config.primaryColor) || "—" }}
                     </span>
                   </div>
 
@@ -407,41 +407,99 @@
               <section class="qz-panel-card qz-brand-card">
                 <h2 class="qz-section-title">Vista previa del boletín</h2>
                 <div class="qz-preview-wrap">
-                  <article
-                    class="qz-preview-sheet"
-                    :style="{
-                      '--brand-primary': branding.primaryColor || '#6a5ae0',
-                      '--brand-text': branding.textColor || '#ffffff',
-                    }"
-                  >
-                    <div class="qz-preview-band">
+                  <article class="qz-preview-sheet" :style="estilosVistaPrevia">
+                    <div class="qz-preview-wave qz-preview-wave--top-soft"></div>
+                    <div class="qz-preview-wave qz-preview-wave--top"></div>
+
+                    <header class="qz-preview-header">
                       <img v-if="branding.logo" :src="branding.logo" alt="Logo" />
-                      <div>
+                      <div class="qz-preview-identity">
                         <strong>{{ branding.instituteName || "Institución educativa" }}</strong>
-                        <small v-if="branding.municipality">{{ branding.municipality }}</small>
+                        <small v-if="branding.municipality">
+                          {{ branding.municipality }}
+                        </small>
                       </div>
-                    </div>
-                    <div class="qz-preview-title">INFORME VALORATIVO</div>
+                      <div class="qz-preview-badges">
+                        <span class="qz-preview-badge qz-preview-badge--title">INFORME VALORATIVO</span>
+                        <span class="qz-preview-badge qz-preview-badge--period">PERIODO 1 · 2026</span>
+                      </div>
+                    </header>
+
+                    <section class="qz-preview-meta">
+                      <div>
+                        <small>ESTUDIANTE</small>
+                        <strong>Pedro Perez Perez</strong>
+                        <span>TI 1011011011 · Cód: 1011011011</span>
+                        <em>Grado: 501</em>
+                      </div>
+                      <div>
+                        <small>DATOS DEL INFORME</small>
+                        <span>Sede: Principal</span>
+                        <span>Periodo: Periodo 1 · Año: 2026</span>
+                        <span>Emisión: 2026-11-30 · Página: 1 de 1</span>
+                      </div>
+                    </section>
+
                     <div class="qz-preview-table">
                       <div class="qz-preview-table-head">
-                        <span>Área</span><span>Nota</span><span>Desempeño</span>
+                        <span>ÁREAS / ASIGNATURAS</span>
+                        <span>FALL</span>
+                        <span>IHS</span>
+                        <span>NOTA</span>
+                        <span>DESEMPEÑO</span>
                       </div>
                       <div v-for="area in areasEjemplo" :key="area.nombre" class="qz-preview-table-row">
                         <span>{{ area.nombre }}</span>
+                        <span>{{ area.fall }}</span>
+                        <span>{{ area.ihs }}</span>
                         <span>{{ area.nota }}</span>
-                        <span>{{ area.desempeno }}</span>
+                        <span
+                          class="qz-preview-badge"
+                          :style="{
+                            background: colorNivelDesempeno(area.desempeno),
+                            color: colorTexto(colorNivelDesempeno(area.desempeno)),
+                          }"
+                        >{{ nivelDesempeno(area.desempeno).shortLabel }}</span>
                       </div>
                     </div>
-                    <div class="qz-preview-pie">
-                      <span v-if="branding.website">{{ branding.website }}</span>
-                      <span v-if="branding.accessKey">Clave: {{ branding.accessKey }}</span>
+
+                    <div class="qz-preview-metrics">
+                      <div><small>PROMEDIO GENERAL</small><strong>4,30</strong></div>
+                      <div><small>PUESTO EN EL GRADO</small><strong>6°</strong></div>
+                      <div><small>LLEGADAS TARDE</small><strong>-</strong></div>
                     </div>
+
+                    <div class="qz-preview-observations">
+                      <small>OBSERVACIONES</small>
+                    </div>
+
+                    <div class="qz-preview-scale" :title="escalaDesempenoTexto">
+                      <span class="qz-preview-scale-title">ESCALA MEN</span>
+                      <span
+                        v-for="nivel in nivelesDesempeno"
+                        :key="nivel.clave"
+                        class="qz-preview-scale-chip"
+                        :style="{
+                          background: nivel.color,
+                          color: colorTexto(nivel.color),
+                        }"
+                      >{{ nivel.shortLabel }} {{ rangoDesempeno(nivel) }}</span>
+                    </div>
+
                     <div class="qz-preview-firmas">
-                      <div v-for="firma in firmas" :key="firma.key">
+                      <div v-for="firma in firmasVistaPrevia" :key="firma.key">
                         <img v-if="branding.signatures[firma.key].image" :src="branding.signatures[firma.key].image" alt="" />
                         <span>{{ branding.signatures[firma.key].text || firma.label }}</span>
                       </div>
                     </div>
+
+                    <div class="qz-preview-wave qz-preview-wave--bottom-soft"></div>
+                    <div class="qz-preview-wave qz-preview-wave--bottom"></div>
+                    <div class="qz-preview-pie">
+                      <span v-if="branding.website">{{ branding.website }}</span>
+                      <span v-if="branding.accessKey">Clave: {{ branding.accessKey }}</span>
+                    </div>
+
                     <div
                       v-if="
                         branding.watermark.mode === 'text' ||
@@ -511,11 +569,14 @@ import {
   colorPaletteOutline,
   imageOutline,
 } from "ionicons/icons";
-import { tokenHeader, usuarioGet } from "../globalService";
+import { selectedYear, tokenHeader, usuarioGet } from "../globalService";
 import {
   DOCUMENT_TYPES,
   colorTextoContraste,
+  formatPerformancePalette,
+  mezclarColor,
   resolveDocumentBranding,
+  resolvePerformancePalette,
   validarBranding,
 } from "../utils/documentBranding";
 
@@ -525,6 +586,8 @@ const guardando = ref(false);
 const usuario = ref(usuarioGet() || {});
 const instituciones = ref([]);
 const institucionId = ref(usuario.value?.institute?.id ?? null);
+// Espejo local de `institute.academicConfig`, fuente de los colores de desempeño.
+const configAcademica = ref(usuario.value?.institute?.academicConfig ?? null);
 const config = reactive({
   logoPath: null,
   primaryColor: "",
@@ -560,11 +623,19 @@ const tiposDocumento = DOCUMENT_TYPES;
 const firmas = [
   { key: "rector", label: "Rectoría", asset: "signatureRector" },
 ];
-const areasEjemplo = [
-  { nombre: "Matemáticas", nota: "4,2", desempeno: "ALTO" },
-  { nombre: "Lenguaje", nota: "3,9", desempeno: "BÁSICO" },
-  { nombre: "Ciencias", nota: "4,5", desempeno: "SUPERIOR" },
+// La vista previa sí muestra ambas firmas del boletín, aunque el formulario
+// solo permita cargar la firma de Rectoría.
+const firmasVistaPrevia = [
+  { key: "rector", label: "Firma Rectoría" },
+  { key: "director", label: "Director de Grado" },
 ];
+const areasEjemplo = [
+  { nombre: "Matemáticas", fall: "-", ihs: "4", nota: "4,2", desempeno: "ALTO" },
+  { nombre: "Lenguaje", fall: "1", ihs: "4", nota: "3,9", desempeno: "BÁSICO" },
+  { nombre: "Ciencias", fall: "-", ihs: "3", nota: "4,5", desempeno: "SUPERIOR" },
+];
+const claveDesempeno = (valor) =>
+  String(valor || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
 const rolActual = computed(() =>
   String(usuario.value?.rol || "").trim().toLowerCase(),
@@ -583,6 +654,48 @@ const branding = computed(() =>
     { instituteName: institucionNombre.value, type: "officialReports" },
   ),
 );
+
+const nivelesDesempeno = computed(() =>
+  resolvePerformancePalette(configAcademica.value, selectedYear()),
+);
+const nivelDesempeno = (valor) =>
+  nivelesDesempeno.value.find(
+    (nivel) => nivel.clave === claveDesempeno(valor),
+  ) || nivelesDesempeno.value[0];
+const colorNivelDesempeno = (valor) => nivelDesempeno(valor).color;
+const escalaDesempenoTexto = computed(() =>
+  formatPerformancePalette(nivelesDesempeno.value),
+);
+const rangoDesempeno = (nivel) =>
+  `${Number(nivel.min).toFixed(1)}-${Number(nivel.max).toFixed(1)}`;
+
+// La miniatura usa los mismos tonos que el PDF: color institucional, un tono
+// derivado más claro y texto con contraste. Todo sale de tokens qz-* o del
+// branding local, sin peticiones externas.
+const estilosVistaPrevia = computed(() => {
+  const raiz = getComputedStyle(document.documentElement);
+  const token = (nombre) => raiz.getPropertyValue(nombre).trim();
+  const blanco = token("--qz-color-text-white");
+  const primario = branding.value.primaryColor || token("--qz-color-purple-primary");
+  const secundario =
+    branding.value.secondaryColor ||
+    mezclarColor(primario, blanco, 0.42) ||
+    token("--qz-color-purple-soft");
+  const suave =
+    mezclarColor(primario, blanco, 0.72) || token("--qz-color-purple-light");
+  return {
+    "--brand-primary": primario,
+    "--brand-secondary": secundario,
+    "--brand-soft": suave,
+    "--brand-surface": mezclarColor(blanco, primario, 0.05) || token("--qz-color-bg"),
+    "--brand-text": colorTextoContraste(primario) || blanco,
+    "--brand-text-secondary": colorTextoContraste(secundario) || blanco,
+    "--brand-ink": token("--qz-color-text-main"),
+    "--brand-muted": token("--qz-color-text-muted"),
+    "--brand-line": token("--qz-color-border"),
+    "--brand-paper": blanco,
+  };
+});
 
 const ALTURA_PAGINA_VISTA_PREVIA = 420;
 const proporcionMarca = ref(1);
@@ -701,10 +814,16 @@ const cargarBranding = async () => {
   if (!institucionId.value) return;
   cargando.value = true;
   try {
-    const respuesta = await axios.get(
-      `/institutes/${institucionId.value}/branding`,
-      tokenHeader(),
-    );
+    const [respuesta, respuestaInstituto] = await Promise.all([
+      axios.get(`/institutes/${institucionId.value}/branding`, tokenHeader()),
+      axios
+        .get(`/institutes/${institucionId.value}`, tokenHeader())
+        .catch(() => null),
+    ]);
+    configAcademica.value =
+      respuestaInstituto?.data?.academicConfig ??
+      usuario.value?.institute?.academicConfig ??
+      null;
     aplicarRespuesta(respuesta);
     validarColores();
   } catch (error) {
@@ -1163,115 +1282,376 @@ onMounted(async () => {
 
 .qz-preview-sheet {
   position: relative;
+  width: 100%;
   min-width: 300px;
   max-width: 420px;
   height: 420px;
   box-sizing: border-box;
   margin: 0 auto;
-  background: #ffffff;
-  color: #25213b;
+  background: var(--brand-paper, var(--qz-color-text-white));
+  color: var(--brand-ink, var(--qz-color-text-main));
   border-radius: 12px;
-  box-shadow: 0 8px 22px rgba(12, 9, 42, 0.12);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--qz-color-text-main) 12%, transparent);
   padding: 14px;
   overflow: hidden;
-  font-size: 11px;
+  font-size: 10px;
 }
 
-.qz-preview-band {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+.qz-preview-wave {
+  position: absolute;
+  left: -12%;
+  width: 124%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Misma escala que el PDF: la curva se levanta antes del logo (20 % / 26 % del ancho)
+   y su altura máxima es la del trazo real, no la del contenedor recortado. */
+.qz-preview-wave--top-soft,
+.qz-preview-wave--top {
+  left: 0;
+  width: 100%;
+}
+
+.qz-preview-wave--top-soft {
+  top: 0;
+  height: 32px;
+  background: var(--brand-soft);
+  clip-path: ellipse(70% 100% at 100% 0%);
+}
+
+.qz-preview-wave--top {
+  top: 0;
+  height: 20px;
   background: var(--brand-primary);
-  color: var(--brand-text);
-  border-radius: 8px;
-  padding: 10px;
+  clip-path: ellipse(64% 100% at 100% 0%);
 }
 
-.qz-preview-band img {
+.qz-preview-wave--bottom-soft {
+  bottom: -58px;
+  height: 90px;
+  background: var(--brand-soft);
+  border-radius: 50% 50% 0 0 / 38% 38% 0 0;
+  transform: rotate(-2deg);
+}
+
+.qz-preview-wave--bottom {
+  bottom: -70px;
+  height: 80px;
+  background: var(--brand-primary);
+  border-radius: 50% 50% 0 0 / 34% 34% 0 0;
+  transform: rotate(2deg);
+}
+
+.qz-preview-header {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 54px;
+}
+
+.qz-preview-header img {
   width: 38px;
   height: 38px;
+  flex: 0 0 auto;
+  background: transparent;
   object-fit: contain;
-  background: #ffffff;
-  border-radius: 8px;
-  padding: 3px;
 }
 
-.qz-preview-band strong,
-.qz-preview-band small {
+.qz-preview-identity {
+  flex: 1;
+  min-width: 0;
+  color: var(--brand-ink);
+}
+
+.qz-preview-identity strong,
+.qz-preview-identity small {
   display: block;
 }
 
-.qz-preview-band small {
-  opacity: 0.85;
+.qz-preview-identity strong {
+  font-size: 10px;
+  line-height: 1.2;
+  text-transform: uppercase;
 }
 
-.qz-preview-title {
-  margin: 12px 0 8px;
-  font-weight: 800;
-  text-align: center;
-  letter-spacing: 0.6px;
+.qz-preview-identity small {
+  margin-top: 3px;
+  font-size: 8px;
+  opacity: 0.88;
+}
+
+.qz-preview-badges {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.qz-preview-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  padding: 3px 7px;
+  font-size: 7px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.qz-preview-badge--title {
+  background: var(--brand-secondary);
+  color: var(--brand-text-secondary);
+}
+
+.qz-preview-badge--period {
+  background: var(--brand-primary);
+  color: var(--brand-text);
+}
+
+.qz-preview-meta {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 10px;
+  margin-top: 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--brand-line);
+}
+
+.qz-preview-meta > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.qz-preview-meta small {
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: var(--brand-muted);
+}
+
+.qz-preview-meta strong {
+  font-size: 10px;
+  text-transform: uppercase;
+}
+
+.qz-preview-meta span {
+  font-size: 8px;
+  color: var(--brand-muted);
+}
+
+.qz-preview-meta em {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  font-size: 7.5px;
+  font-style: normal;
+  line-height: 1;
 }
 
 .qz-preview-table {
-  border: 1px solid #ded9ee;
-  border-radius: 6px;
+  position: relative;
+  z-index: 2;
+  margin-top: 6px;
+  border-radius: 5px;
   overflow: hidden;
 }
 
 .qz-preview-table-head,
 .qz-preview-table-row {
   display: grid;
-  grid-template-columns: 2fr 0.7fr 1fr;
-  gap: 4px;
-  padding: 5px 8px;
+  grid-template-columns: 2.6fr 0.55fr 0.55fr 0.7fr 1.15fr;
+  gap: 2px;
+  align-items: center;
+  padding: 4px 6px;
 }
 
 .qz-preview-table-head {
   background: var(--brand-primary);
   color: var(--brand-text);
+  font-size: 7px;
   font-weight: 700;
+  text-transform: uppercase;
 }
 
-.qz-preview-table-row:nth-child(even) {
-  background: #f7f5fc;
+.qz-preview-table-row {
+  min-height: 17px;
+  font-size: 8px;
+  border-bottom: 1px solid var(--brand-line);
 }
 
-.qz-preview-pie,
-.qz-preview-firmas {
-  margin-top: 10px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  font-size: 10px;
+.qz-preview-table-row:nth-child(odd) {
+  background: var(--brand-surface);
 }
 
-.qz-preview-pie span {
-  border: 1px solid #ded9ee;
+.qz-preview-table-row .qz-preview-badge {
+  padding: 2px 5px;
+  font-size: 6.2px;
+}
+
+.qz-preview-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 999px;
-  padding: 3px 8px;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.qz-preview-metrics {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 6px;
+  padding: 6px 4px;
+  border-radius: 6px;
+  background: var(--brand-surface);
+}
+
+.qz-preview-metrics > div {
+  text-align: center;
+  border-right: 1px solid var(--brand-line);
+}
+
+.qz-preview-metrics > div:last-child {
+  border-right: 0;
+}
+
+.qz-preview-metrics small,
+.qz-preview-metrics strong {
+  display: block;
+}
+
+.qz-preview-metrics small {
+  font-size: 6.5px;
+  font-weight: 700;
+  color: var(--brand-muted);
+}
+
+.qz-preview-metrics strong {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--brand-primary);
+}
+
+.qz-preview-observations {
+  position: relative;
+  z-index: 2;
+  height: 34px;
+  margin-top: 6px;
+  padding: 5px;
+  border: 1px solid var(--brand-line);
+  border-radius: 5px;
+}
+
+.qz-preview-observations small {
+  font-size: 7px;
+  font-weight: 700;
+  color: var(--brand-muted);
+}
+
+.qz-preview-scale {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 5px;
+  padding: 3px 5px;
+  border-radius: 999px;
+  background: var(--brand-surface);
+  font-size: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.qz-preview-scale-title {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--brand-muted);
+}
+
+.qz-preview-scale-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 2px 3px;
+  border-radius: 999px;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .qz-preview-firmas {
-  justify-content: space-between;
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: space-around;
+  margin-top: 8px;
 }
 
-.qz-preview-firmas div {
+.qz-preview-firmas > div {
   display: flex;
+  width: 42%;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
-  text-align: center;
-  width: 45%;
+  gap: 2px;
 }
 
 .qz-preview-firmas img {
-  height: 24px;
+  height: 18px;
   max-width: 100%;
   object-fit: contain;
 }
 
+.qz-preview-firmas span {
+  width: 100%;
+  padding-top: 3px;
+  border-top: 1px solid var(--brand-line);
+  font-size: 7px;
+  text-align: center;
+}
+
+.qz-preview-pie {
+  position: absolute;
+  z-index: 3;
+  right: 14px;
+  bottom: 6px;
+  left: 14px;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  color: var(--brand-text);
+  font-size: 6.5px;
+}
+
 .qz-preview-watermark {
   position: absolute;
+  z-index: 4;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1280,7 +1660,7 @@ onMounted(async () => {
   font-weight: 800;
   letter-spacing: 2px;
   text-align: center;
-  color: rgba(90, 80, 130, 0.16);
+  color: var(--brand-primary);
   pointer-events: none;
 }
 

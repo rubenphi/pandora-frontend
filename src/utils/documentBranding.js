@@ -1,6 +1,8 @@
 // Helpers compartidos para la identidad institucional de los documentos.
 // Todo se resuelve con datos locales: no se consultan fuentes ni servicios externos.
 
+import { getAcademicConfigForYear } from "../globalService";
+
 const HEX_COLOR = /^#([0-9a-f]{6})$/i;
 const HEX_SHORT = /^#([0-9a-f]{3})$/i;
 
@@ -43,6 +45,20 @@ function rgb(hex) {
   );
 }
 
+/** Mezcla dos colores hexadecimales; útil para derivar tonos claros del color institucional. */
+export function mezclarColor(hexA, hexB, factor = 0.5) {
+  const a = rgb(hexA);
+  const b = rgb(hexB);
+  if (!a || !b) return null;
+  const proporcion = Math.max(0, Math.min(1, Number(factor) || 0));
+  const canales = a.map((canal, indice) =>
+    Math.round(canal * (1 - proporcion) + b[indice] * proporcion),
+  );
+  return `#${canales
+    .map((canal) => canal.toString(16).padStart(2, "0"))
+    .join("")}`.toUpperCase();
+}
+
 function canalLineal(valor) {
   const canal = valor / 255;
   return canal <= 0.03928 ? canal / 12.92 : ((canal + 0.055) / 1.055) ** 2.4;
@@ -64,11 +80,68 @@ export function contraste(hexA, hexB) {
   return (clara + 0.05) / (oscura + 0.05);
 }
 
-/** Color de texto legible sobre un fondo institucional. */
+/**
+ * Color de texto legible sobre un fondo institucional.
+ * El color institucional manda: se elige automáticamente entre blanco y oscuro
+ * el que dé mayor contraste, sin rechazar el color elegido por el directivo.
+ */
 export function colorTextoContraste(fondo) {
   const luminanciaFondo = luminancia(fondo);
   if (luminanciaFondo === null) return null;
-  return luminanciaFondo > 0.35 ? "#0C092A" : "#FFFFFF";
+  const blanco = "#FFFFFF";
+  const oscuro = "#000000";
+  const contrasteBlanco = contraste(fondo, blanco) ?? 0;
+  const contrasteOscuro = contraste(fondo, oscuro) ?? 0;
+  return contrasteBlanco >= contrasteOscuro ? blanco : oscuro;
+}
+
+export const PERFORMANCE_LEVEL_KEYS = ["bajo", "basico", "alto", "superior"];
+
+const DEFAULT_PERFORMANCE_LEVELS = {
+  bajo: { min: 1.0, max: 2.9, label: "Desempeño Bajo", color: "#ef4444" },
+  basico: { min: 3.0, max: 3.9, label: "Desempeño Básico", color: "#f59e0b" },
+  alto: { min: 4.0, max: 4.5, label: "Desempeño Alto", color: "#10b981" },
+  superior: { min: 4.6, max: 5.0, label: "Desempeño Superior", color: "#059669" },
+};
+
+function etiquetaCortaDesempeno(nivel, clave) {
+  const etiqueta = texto(nivel?.label);
+  const ultima = etiqueta.split(/\s+/).pop() || clave;
+  return ultima.toUpperCase();
+}
+
+/** Paleta vigente de desempeño, exactamente la configurada en /admin/evaluacion. */
+export function resolvePerformancePalette(academicConfig, year) {
+  const configurados =
+    getAcademicConfigForYear(academicConfig, year)?.performanceLevels || {};
+  return PERFORMANCE_LEVEL_KEYS.map((clave) => {
+    const nivel = {
+      ...DEFAULT_PERFORMANCE_LEVELS[clave],
+      ...(configurados[clave] || {}),
+    };
+    const color = normalizeHex(nivel.color) || DEFAULT_PERFORMANCE_LEVELS[clave].color;
+    return {
+      clave,
+      ...nivel,
+      color,
+      shortLabel: etiquetaCortaDesempeno(nivel, clave),
+      textColor: colorTextoContraste(color) || "#FFFFFF",
+    };
+  });
+}
+
+function formatoLimite(valor) {
+  const numero = Number(valor);
+  return Number.isFinite(numero) ? numero.toFixed(1) : "-";
+}
+
+export function formatPerformancePalette(palette) {
+  return palette
+    .map(
+      (nivel) =>
+        `${nivel.shortLabel}: ${formatoLimite(nivel.min)}-${formatoLimite(nivel.max)}`,
+    )
+    .join(" · ");
 }
 
 export function validarBranding(config = {}) {
@@ -81,12 +154,6 @@ export function validarBranding(config = {}) {
   }
   if (secundario && !isHexColor(secundario)) {
     errores.secondaryColor = "Use un color hexadecimal válido (#RRGGBB).";
-  }
-  if (primario && isHexColor(primario)) {
-    if (contraste(primario, colorTextoContraste(primario)) < 4.5) {
-      errores.primaryColor =
-        "El color no tiene suficiente contraste con el texto del documento.";
-    }
   }
 
   const marca = config.watermark || {};
