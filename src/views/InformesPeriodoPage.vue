@@ -16,12 +16,15 @@
             <ion-item lines="none" class="qz-field">
               <ion-label position="stacked">Curso</ion-label>
               <ion-select v-model="selectedCourseId" interface="popover" @ionChange="onCourseChange">
+                <ion-select-option :value="null">Seleccione el curso</ion-select-option>
+                <ion-select-option :value="TODOS_LOS_CURSOS">Todos los cursos</ion-select-option>
                 <ion-select-option v-for="c in cursos" :key="c.id" :value="c.id">{{ c.name }}</ion-select-option>
               </ion-select>
             </ion-item>
             <ion-item lines="none" class="qz-field">
               <ion-label position="stacked">Periodo</ion-label>
               <ion-select v-model="selectedPeriodId" interface="popover" @ionChange="loadStatus">
+                <ion-select-option :value="TODO_EL_ANO">Todo el año</ion-select-option>
                 <ion-select-option v-for="p in periodos" :key="p.id" :value="p.id">{{ p.name }}</ion-select-option>
               </ion-select>
             </ion-item>
@@ -32,8 +35,22 @@
           </div>
           <div class="qz-actions">
             <ion-button class="qz-btn" fill="outline" @click="loadStatus" :disabled="loading">Actualizar</ion-button>
-            <ion-button v-if="canManage" class="qz-btn" @click="generarOficiales(false)" :disabled="loading || !selectedCourseId || !selectedPeriodId">
+            <ion-button
+              v-if="canManage"
+              class="qz-btn"
+              @click="generarOficiales(false)"
+              :disabled="loading || !esCursoEspecifico || !esPeriodoEspecifico"
+            >
               Generar informes oficiales
+            </ion-button>
+            <ion-button
+              v-if="canManage"
+              class="qz-btn"
+              fill="outline"
+              @click="abrirReporteAnual"
+              :disabled="loadingAnnual || selectedCourseId === null"
+            >
+              {{ loadingAnnual ? 'Cargando anual...' : 'Reporte Anual' }}
             </ion-button>
             <ion-button
               v-if="canManage && status.pendingOfficialGeneration"
@@ -45,6 +62,10 @@
               Finalizar periodo vencido
             </ion-button>
           </div>
+          <p class="qz-note">
+            Reporte Anual: elija un curso para generarlo solo de ese curso o <strong>Todos los cursos</strong> para el listado completo.
+            El filtro Periodo no afecta al reporte anual: siempre consolida el año completo.
+          </p>
           <p v-if="status.deadline" class="qz-note">Fecha límite: {{ formatDate(status.deadline) }} <span v-if="status.deadlinePassed" class="qz-warn">(vencida)</span></p>
           <p v-if="status.hasOfficial" class="qz-note">Existe informe oficial generado. El último PDF vigente es el válido.</p>
           <div v-if="canManage && status.missingSubjectSnapshots && status.missingSubjectSnapshots.length" class="qz-missing-box">
@@ -130,6 +151,79 @@
           </div>
         </div>
       </ion-modal>
+
+      <ion-modal :is-open="showAnnualModal" class="qz-modal qz-modal--annual" @ionModalDidDismiss="showAnnualModal = false">
+        <div class="qz-modal-content qz-annual-content">
+          <h2 class="qz-card-title">Reporte anual {{ annualReport?.year }}</h2>
+          <p class="qz-note">
+            {{ annualReport?.institute?.name }} · {{ annualReport?.totals?.students || 0 }} estudiantes ·
+            {{ annualReport?.totals?.incomplete || 0 }} con notas incompletas ·
+            {{ annualReport?.totals?.dropouts || 0 }} desertores ·
+            {{ annualReport?.totals?.graduated || 0 }} egresados ·
+            {{ annualReport?.totals?.retired || 0 }} retirados excluidos
+          </p>
+
+          <ion-item lines="none" class="qz-field">
+            <ion-label position="stacked">Filtrar curso en el reporte</ion-label>
+            <ion-select v-model="annualCourseId" interface="popover">
+              <ion-select-option :value="0">Todos los cursos</ion-select-option>
+              <ion-select-option v-for="c in annualReport?.courses || []" :key="c.id" :value="c.id">{{ c.name }}</ion-select-option>
+            </ion-select>
+          </ion-item>
+
+          <div v-if="annualReport?.missingGrades?.length" class="qz-missing-box">
+            <div class="qz-missing-title">Notas faltantes en los snapshots</div>
+            <p class="qz-missing-text">Corrige la nota en el snapshot desde la sección Corregir snapshots por asignatura y vuelve a abrir el reporte.</p>
+            <ul class="qz-missing-list">
+              <li v-for="(m, i) in annualReport.missingGrades" :key="i">
+                {{ m.studentName }} · {{ m.courseName }} · {{ m.areaName }} · {{ m.periodName }}
+              </li>
+            </ul>
+          </div>
+
+          <div class="qz-table-scroll">
+            <table class="qz-annual-table">
+              <thead>
+                <tr>
+                  <th>N°</th><th>Estudiante</th><th>Curso</th><th>Promedio</th>
+                  <th>Puesto curso</th><th>Puesto inst.</th><th>Fallas / Tarde</th><th>Aviso</th><th>Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(s, i) in filteredAnnualStudents" :key="s.studentId">
+                  <td>{{ i + 1 }}</td>
+                  <td>{{ s.nombre }}</td>
+                  <td>{{ s.curso }}</td>
+                  <td>{{ s.promedio == null ? '—' : Number(s.promedio).toFixed(2) }}</td>
+                  <td>{{ s.puestoCurso ? s.puestoCurso + '°' : '—' }}</td>
+                  <td>{{ s.puestoInstitucion ? s.puestoInstitucion + '°' : '—' }}</td>
+                  <td>{{ s.inasistencias?.total ?? '—' }} / {{ s.inasistencias?.llegadasTarde ?? '—' }}</td>
+                  <td>{{ s.aviso || '—' }}</td>
+                  <td>
+                    <ion-select
+                      class="qz-status-select"
+                      :value="s.enrollmentStatus"
+                      interface="popover"
+                      @ionChange="cambiarEstadoMatricula(s, $event)"
+                    >
+                      <ion-select-option value="MATRICULADO">Matriculado</ion-select-option>
+                      <ion-select-option value="DESERTOR">Desertor</ion-select-option>
+                      <ion-select-option value="EGRESADO">Egresado</ion-select-option>
+                      <ion-select-option value="RETIRADO">Retirado</ion-select-option>
+                    </ion-select>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="qz-actions">
+            <ion-button fill="outline" @click="showAnnualModal = false">Cerrar</ion-button>
+            <ion-button fill="outline" @click="descargarAnualExcel" :disabled="!filteredAnnualStudents.length">Descargar Excel</ion-button>
+            <ion-button @click="descargarAnualPdf" :disabled="!filteredAnnualStudents.length">Descargar PDF</ion-button>
+          </div>
+        </div>
+      </ion-modal>
     </ion-content>
   </ion-page>
 </template>
@@ -138,7 +232,15 @@
 import { ref, computed, onMounted } from 'vue';
 import axios from 'axios';
 import { alertController, IonPage, IonHeader, IonToolbar, IonTitle, IonContent, IonButtons, IonBackButton, IonItem, IonLabel, IonSelect, IonSelectOption, IonInput, IonButton, IonModal } from '@ionic/vue';
-import { adminOprofesor, adminOdirectivo, tokenHeader, usuarioGet } from '../globalService';
+import {
+  adminOprofesor, adminOdirectivo, tokenHeader, usuarioGet, selectedYear,
+} from '../globalService';
+import { resolveDocumentBranding } from '../utils/documentBranding';
+import { descargarPdfReporteAnual } from '../components/reports/ReporteAnualPdf';
+import { descargarReporteAnualExcel } from '../components/reports/reporteAnualExcel';
+
+const TODOS_LOS_CURSOS = -1;
+const TODO_EL_ANO = 0;
 
 export default {
   name: 'InformesPeriodoPage',
@@ -149,7 +251,7 @@ export default {
     const periodos = ref([]);
     const selectedCourseId = ref(null);
     const selectedPeriodId = ref(null);
-    const year = ref(new Date().getFullYear());
+    const year = ref(selectedYear());
     const status = ref({ reports: [] });
     const loading = ref(false);
     const savingDeadline = ref(false);
@@ -159,7 +261,30 @@ export default {
     const selectedSheetId = ref(null);
     const snapshotEdits = ref({});
     const savingSnapshot = ref(false);
+    const showAnnualModal = ref(false);
+    const annualReport = ref(null);
+    const annualCourseId = ref(0);
+    const loadingAnnual = ref(false);
     const canManage = computed(() => adminOdirectivo());
+    const esCursoEspecifico = computed(() => Number(selectedCourseId.value) > 0);
+    const esPeriodoEspecifico = computed(() => Number(selectedPeriodId.value) > 0);
+    const nombreBaseAnual = computed(() => {
+      const anio = Number(year.value) || 'year';
+      if (!esCursoEspecifico.value) return `Reporte_Anual_${anio}`;
+      const curso = cursos.value.find((c) => c.id === selectedCourseId.value);
+      const slug = String(curso?.name || `curso${selectedCourseId.value}`)
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9-]+/g, '_')
+        .replace(/^_|_$/g, '');
+      return `Reporte_Anual_${slug}_${anio}`;
+    });
+    const filteredAnnualStudents = computed(() => {
+      const todos = annualReport.value?.students || [];
+      return annualCourseId.value
+        ? todos.filter((s) => s.cursoId === annualCourseId.value)
+        : todos;
+    });
     const selectedSheet = computed(() =>
       (status.value.sheets || []).find((sh) => sh.id === selectedSheetId.value) || null,
     );
@@ -174,7 +299,6 @@ export default {
         const inst = usuario.value?.institute?.id;
         const { data } = await axios.get(`/courses?instituteId=${inst}`, tokenHeader());
         cursos.value = Array.isArray(data) ? data : [];
-        if (!selectedCourseId.value && cursos.value[0]) selectedCourseId.value = cursos.value[0].id;
       } catch (e) { console.error(e); }
     };
     const loadPeriodos = async () => {
@@ -187,7 +311,10 @@ export default {
     };
 
     const loadStatus = async () => {
-      if (!selectedCourseId.value || !selectedPeriodId.value) return;
+      if (!esCursoEspecifico.value || !esPeriodoEspecifico.value) {
+        status.value = { reports: [] };
+        return;
+      }
       loading.value = true;
       try {
         const { data } = await axios.get(`/period-reports/status?courseId=${selectedCourseId.value}&periodId=${selectedPeriodId.value}&year=${year.value}`, tokenHeader());
@@ -216,7 +343,7 @@ export default {
     const onCourseChange = async () => { await loadStatus(); };
 
     const guardarDeadline = async () => {
-      if (!deadlineInput.value) return;
+      if (!deadlineInput.value || !esPeriodoEspecifico.value) return;
       savingDeadline.value = true;
       try {
         await axios.post('/period-reports/deadlines', {
@@ -233,6 +360,7 @@ export default {
     };
 
     const generarOficiales = async (allowMissingSnapshots = false) => {
+      if (!esCursoEspecifico.value || !esPeriodoEspecifico.value) return;
       loading.value = true;
       try {
         await axios.post('/period-reports/generate', {
@@ -262,6 +390,7 @@ export default {
     };
 
     const finalizarPeriodo = async () => {
+      if (!esCursoEspecifico.value || !esPeriodoEspecifico.value) return;
       loading.value = true;
       try {
         await axios.post('/period-reports/finalize', {
@@ -310,6 +439,97 @@ export default {
       } finally { savingSnapshot.value = false; }
     };
 
+    const cargarBrandingAnual = async () => {
+      const inst = annualReport.value?.institute?.id || usuario.value?.institute?.id;
+      if (!inst) return null;
+      try {
+        const { data } = await axios.get(`/institutes/${inst}/branding`, tokenHeader());
+        return resolveDocumentBranding(data, {
+          instituteName: annualReport.value?.institute?.name || '',
+          type: 'annualReports',
+        });
+      } catch {
+        return null;
+      }
+    };
+
+    const paramsAnual = () => ({
+      year: Number(year.value),
+      ...(esCursoEspecifico.value ? { courseId: Number(selectedCourseId.value) } : {}),
+    });
+
+    const cargarAnual = async (resetFilter = true) => {
+      if (selectedCourseId.value === null) return;
+      loadingAnnual.value = true;
+      try {
+        const { data } = await axios.get('/period-reports/annual', {
+          ...tokenHeader(),
+          params: paramsAnual(),
+        });
+        annualReport.value = data || { students: [], courses: [], missingGrades: [], totals: {} };
+        if (resetFilter) annualCourseId.value = 0;
+      } catch (e) {
+        const a = await alertController.create({
+          header: 'Error',
+          message: e?.response?.data?.message || 'No se pudo cargar el reporte anual',
+          buttons: ['OK'],
+        });
+        await a.present();
+      } finally {
+        loadingAnnual.value = false;
+      }
+    };
+
+    const abrirReporteAnual = async () => {
+      await cargarAnual(true);
+      if (annualReport.value) showAnnualModal.value = true;
+    };
+
+    const cambiarEstadoMatricula = async (estudiante, evento) => {
+      const status = evento?.detail?.value;
+      if (!status) return;
+      try {
+        await axios.patch('/period-reports/enrollment-status', {
+          courseId: estudiante.cursoId,
+          studentId: estudiante.studentId,
+          year: Number(year.value),
+          status,
+        }, tokenHeader());
+        await cargarAnual(false);
+      } catch (e) {
+        const a = await alertController.create({
+          header: 'Error',
+          message: e?.response?.data?.message || 'No se pudo actualizar el estado de matrícula',
+          buttons: ['OK'],
+        });
+        await a.present();
+      }
+    };
+
+    const descargarAnualPdf = async () => {
+      const datos = annualReport.value;
+      if (!datos) return;
+      const branding = await cargarBrandingAnual();
+      descargarPdfReporteAnual({
+        institucion: datos.institute?.name,
+        sede: filteredAnnualStudents.value[0]?.sede || '',
+        anio: datos.year,
+        fecha: new Date().toISOString().slice(0, 10),
+        estudiantes: filteredAnnualStudents.value,
+        branding,
+        nombreArchivo: `${nombreBaseAnual.value}.pdf`,
+      });
+    };
+
+    const descargarAnualExcel = () => {
+      const datos = annualReport.value;
+      if (!datos) return;
+      descargarReporteAnualExcel(
+        { ...datos, students: filteredAnnualStudents.value },
+        `${nombreBaseAnual.value}.xlsx`,
+      );
+    };
+
     const descargar = async (id, fileName) => {
       try {
         const res = await axios.get(`/period-reports/${id}/download`, { ...tokenHeader(), responseType: 'blob' });
@@ -336,6 +556,9 @@ export default {
       selectedSheet, snapshotEdits, savingSnapshot, loadStatus, onCourseChange, guardarDeadline,
       generarOficiales, confirmarGeneracionConFaltantes, finalizarPeriodo, onSheetChange,
       guardarSnapshot, descargar, formatDate,
+      TODOS_LOS_CURSOS, TODO_EL_ANO, esCursoEspecifico, esPeriodoEspecifico,
+      showAnnualModal, annualReport, annualCourseId, loadingAnnual, filteredAnnualStudents,
+      abrirReporteAnual, cambiarEstadoMatricula, descargarAnualPdf, descargarAnualExcel,
     };
   },
 };
@@ -368,5 +591,13 @@ export default {
 .qz-report { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 12px; border: 1px solid var(--qz-color-border); border-radius: 12px; background: var(--qz-color-bg); }
 .qz-report-name { font-weight: 600; color: var(--qz-color-text-main); }
 .qz-report-meta { font-size: .82rem; color: var(--qz-color-text-muted); }
+.qz-modal--annual::part(content) { --width: min(1100px, 96vw); --height: 88vh; }
+.qz-annual-content { max-height: 88vh; overflow: auto; }
+.qz-table-scroll { overflow-x: auto; margin-top: 12px; border: 1px solid var(--qz-color-border); border-radius: 12px; }
+.qz-annual-table { width: 100%; border-collapse: collapse; font-size: .82rem; color: var(--qz-color-text-main); }
+.qz-annual-table th, .qz-annual-table td { padding: 8px 10px; border-bottom: 1px solid var(--qz-color-border); text-align: left; white-space: nowrap; }
+.qz-annual-table th { background: var(--qz-color-bg); font-weight: 700; position: sticky; top: 0; }
+.qz-status-select { max-width: 150px; --color: var(--qz-color-text-main); }
 @media (max-width: 420px) { .qz-wrap { padding: 12px; } .qz-report { flex-direction: column; align-items: stretch; } .qz-snapshot-row { flex-direction: column; align-items: stretch; } }
+@media (max-width: 360px) { .qz-grid { grid-template-columns: 1fr; } .qz-actions ion-button { min-height: 44px; } .qz-annual-table { font-size: .76rem; } }
 </style>
