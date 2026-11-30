@@ -153,7 +153,7 @@ export default {
         .trim()
         .toLowerCase();
       if (rol === "admin") return "Administrador";
-      if (rol === "director") return "Director";
+      if (rol === "director") return "Rector";
       if (rol === "coordinator") return "Coordinador";
       if (rol === "teacher") return "Profesor";
       if (rol === "student" || rol === "user") return "Estudiante";

@@ -60,7 +60,7 @@ promedio general, puesto, inasistencias y observaciones.
 4. **Plantilla PDF**
    1. Portada con institución, año y fecha.
    2. Tabla por estudiante: promedio general, promedio por área, puesto, inasistencias, observaciones.
-   3. Firma/QR de validación (alineado con los QR ya usados en Pandora).
+   3. Firma institucional configurable (texto o imagen) según el plan 25; sin QR.
 5. **Vista**
    1. Botón *Reporte Anual* con selector opcional de sede/curso.
    2. Vista previa paginada antes de descargar.
@@ -81,7 +81,7 @@ promedio general, puesto, inasistencias y observaciones.
 - ¿Ponderación por intensidad horaria de cada área?
 - ¿El puesto se calcula por curso o por sede completa?
 - ¿Se incluyen observaciones de convivencia en el informe anual?
-- ¿Se requiere firma digital o basta el QR de validación?
+- ~~¿Se requiere firma digital o basta el QR de validación?~~ Resuelto: sin QR; firma textual/imagen configurable en el plan 25.
 
 ## 8. Fuera de alcance
 

@@ -637,17 +637,67 @@
             </button>
           </header>
 
+          <div class="qz-att-sessions">
+            <div class="qz-att-sessions-title">
+              Sesiones de esta lección ({{ lessonSessions.length }})
+            </div>
+            <div v-if="isLoadingLessonSessions" class="qz-att-sessions-empty">
+              Cargando sesiones...
+            </div>
+            <div
+              v-else-if="lessonSessions.length === 0"
+              class="qz-att-sessions-empty"
+            >
+              Aún no hay sesiones guardadas. La fecha de la lección es solo de
+              referencia.
+            </div>
+            <div v-else class="qz-att-session-list">
+              <button
+                v-for="sess in lessonSessions"
+                :key="sess.id"
+                type="button"
+                class="qz-att-session-item"
+                :class="{
+                  'is-active':
+                    sess.date === attendanceSelection.date &&
+                    (sess.startTime || '') === attendanceSelection.startTime,
+                }"
+                @click="selectLessonSession(sess)"
+              >
+                <span class="qz-att-session-main">
+                  <strong>{{ sess.date }}</strong>
+                  <span>{{ sess.startTime || "Única del día" }}</span>
+                </span>
+                <span class="qz-att-session-counts">
+                  P {{ countSessionStatus(sess, "present") }} ·
+                  A {{ countSessionStatus(sess, "absent") }} ·
+                  T {{ countSessionStatus(sess, "late") }}
+                </span>
+              </button>
+            </div>
+            <button
+              type="button"
+              class="qz-att-new-session"
+              @click="createNewLessonSession"
+            >
+              <ion-icon :icon="addOutline"></ion-icon>
+              <span>Nueva sesión</span>
+            </button>
+          </div>
+
           <div class="qz-att-modal-body">
             <AttendanceTaker
+              :key="attendanceKey"
               scope="lesson"
               :course-id="Number(curso)"
               :course-name="cursoActual?.name || ''"
               :year="Number(year)"
               :lesson-id="selectedAttendanceLesson.id"
               :lesson-topic="selectedAttendanceLesson.topic"
-              :initial-date="formatLessonDateIso(selectedAttendanceLesson.date)"
+              :initial-date="attendanceSelection.date"
+              :initial-start-time="attendanceSelection.startTime"
               @dirty-change="isAttendanceDirty = $event"
-              @saved="isAttendanceDirty = false"
+              @saved="onLessonAttendanceSaved"
             />
           </div>
         </div>
@@ -766,11 +816,110 @@ export default {
     const isAttendanceModalOpen = ref(false);
     const selectedAttendanceLesson = ref(null);
     const isAttendanceDirty = ref(false);
+    const lessonSessions = ref([]);
+    const isLoadingLessonSessions = ref(false);
+    const attendanceSelection = ref({ date: "", startTime: "" });
+    const attendanceKey = ref(0);
 
-    const openLessonAttendance = (leccion) => {
+    const countSessionStatus = (session, status) =>
+      (session.records || []).filter((r) => r.status === status).length;
+
+    const loadLessonSessions = async (leccion) => {
+      if (!leccion) return;
+      isLoadingLessonSessions.value = true;
+      try {
+        const res = await axios.get("/attendance/sessions", {
+          ...tokenHeader(),
+          params: {
+            courseId: Number(curso),
+            year: Number(year),
+            scope: "lesson",
+            lessonId: leccion.id,
+          },
+        });
+        lessonSessions.value = (res.data || []).slice().sort((a, b) => {
+          const byDate = String(a.date).localeCompare(String(b.date));
+          return byDate !== 0
+            ? byDate
+            : String(a.startTime || "").localeCompare(String(b.startTime || ""));
+        });
+      } catch (error) {
+        console.error("Error cargando sesiones de la lección:", error);
+        lessonSessions.value = [];
+      } finally {
+        isLoadingLessonSessions.value = false;
+      }
+    };
+
+    const switchAttendanceSession = async (date, startTime) => {
+      if (isAttendanceDirty.value) {
+        const alert = await alertController.create({
+          header: "Cambios sin guardar",
+          message:
+            "Tienes cambios en la asistencia sin guardar. ¿Seguro que deseas cambiar de sesión y perderlos?",
+          buttons: [
+            { text: "Seguir editando", role: "cancel" },
+            { text: "Cambiar sesión", role: "confirm" },
+          ],
+        });
+        await alert.present();
+        const { role } = await alert.onDidDismiss();
+        if (role !== "confirm") return;
+        isAttendanceDirty.value = false;
+      }
+      attendanceSelection.value = { date, startTime: startTime || "" };
+      attendanceKey.value += 1;
+    };
+
+    const selectLessonSession = (session) =>
+      switchAttendanceSession(session.date, session.startTime);
+
+    const createNewLessonSession = async () => {
+      const date =
+        attendanceSelection.value.date ||
+        formatLessonDateIso(selectedAttendanceLesson.value?.date);
+      const used = new Set(
+        lessonSessions.value
+          .filter((s) => s.date === date)
+          .map((s) => s.startTime || ""),
+      );
+      const candidates = ["", "08:00", "10:00", "12:00", "14:00", "16:00", "18:00"];
+      const free = candidates.find((c) => !used.has(c));
+      if (free === undefined) {
+        const alert = await alertController.create({
+          header: "Bloques ocupados",
+          message:
+            "Todos los bloques sugeridos ya tienen sesión. Elige una hora de inicio libre en el formulario.",
+          buttons: [{ text: "Entendido", role: "confirm" }],
+        });
+        await alert.present();
+        return;
+      }
+      await switchAttendanceSession(date, free);
+    };
+
+    const onLessonAttendanceSaved = async (session) => {
+      isAttendanceDirty.value = false;
+      if (session?.date) {
+        attendanceSelection.value = {
+          date: session.date,
+          startTime: session.startTime || "",
+        };
+      }
+      await loadLessonSessions(selectedAttendanceLesson.value);
+    };
+
+    const openLessonAttendance = async (leccion) => {
       isAttendanceDirty.value = false;
       selectedAttendanceLesson.value = leccion;
       isAttendanceModalOpen.value = true;
+      await loadLessonSessions(leccion);
+      const first = lessonSessions.value[0];
+      attendanceSelection.value = {
+        date: first?.date || formatLessonDateIso(leccion.date),
+        startTime: first?.startTime || "",
+      };
+      attendanceKey.value += 1;
     };
 
     const closeLessonAttendance = async () => {
@@ -1491,6 +1640,14 @@ export default {
       isAttendanceDirty,
       openLessonAttendance,
       closeLessonAttendance,
+      lessonSessions,
+      isLoadingLessonSessions,
+      attendanceSelection,
+      attendanceKey,
+      selectLessonSession,
+      createNewLessonSession,
+      onLessonAttendanceSaved,
+      countSessionStatus,
       formatLessonDateIso,
       usuario,
       isPlaneadorModalOpen,
@@ -2634,6 +2791,83 @@ export default {
   flex-shrink: 0;
 }
 
+.qz-att-sessions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px 0;
+  flex-shrink: 0;
+}
+
+.qz-att-sessions-title {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: #6a5ae0;
+}
+
+.qz-att-sessions-empty {
+  font-size: 12.5px;
+  color: #858494;
+}
+
+.qz-att-session-list {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.qz-att-session-item {
+  flex: 0 0 auto;
+  min-width: 150px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  background: #ffffff;
+  border: 1.5px solid rgba(106, 90, 224, 0.15);
+  border-radius: 14px;
+  padding: 10px 12px;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.qz-att-session-item.is-active {
+  border-color: #6a5ae0;
+  background: #f4f3fd;
+}
+
+.qz-att-session-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: #0c092a;
+}
+
+.qz-att-session-counts {
+  font-size: 11px;
+  color: #858494;
+}
+
+.qz-att-new-session {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #6a5ae0;
+  color: #ffffff;
+  border: none;
+  border-radius: 12px;
+  padding: 8px 14px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+}
+
 .qz-att-modal-body {
   flex: 1;
   overflow-y: auto;
@@ -2652,6 +2886,24 @@ export default {
   }
   body:not(.light) .qz-att-modal-header {
     background: linear-gradient(135deg, #1d1838 0%, #29204d 100%);
+  }
+  body:not(.light) .qz-att-sessions-title {
+    color: #b5a9ff;
+  }
+  body:not(.light) .qz-att-sessions-empty,
+  body:not(.light) .qz-att-session-counts {
+    color: #9e9bb8;
+  }
+  body:not(.light) .qz-att-session-item {
+    background: #241d42;
+    border-color: rgba(255, 255, 255, 0.1);
+  }
+  body:not(.light) .qz-att-session-item.is-active {
+    background: #2b2254;
+    border-color: #b5a9ff;
+  }
+  body:not(.light) .qz-att-session-main {
+    color: #f7f7fd;
   }
 }
 
@@ -2676,5 +2928,35 @@ export default {
 :global(html.dark) .qz-att-modal-header,
 :global(.dark) .qz-att-modal-header {
   background: linear-gradient(135deg, #1d1838 0%, #29204d 100%);
+}
+:global(body.dark) .qz-att-sessions-title,
+:global(html.dark) .qz-att-sessions-title,
+:global(.dark) .qz-att-sessions-title {
+  color: #b5a9ff;
+}
+:global(body.dark) .qz-att-sessions-empty,
+:global(html.dark) .qz-att-sessions-empty,
+:global(.dark) .qz-att-sessions-empty,
+:global(body.dark) .qz-att-session-counts,
+:global(html.dark) .qz-att-session-counts,
+:global(.dark) .qz-att-session-counts {
+  color: #9e9bb8;
+}
+:global(body.dark) .qz-att-session-item,
+:global(html.dark) .qz-att-session-item,
+:global(.dark) .qz-att-session-item {
+  background: #241d42;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+:global(body.dark) .qz-att-session-item.is-active,
+:global(html.dark) .qz-att-session-item.is-active,
+:global(.dark) .qz-att-session-item.is-active {
+  background: #2b2254;
+  border-color: #b5a9ff;
+}
+:global(body.dark) .qz-att-session-main,
+:global(html.dark) .qz-att-session-main,
+:global(.dark) .qz-att-session-main {
+  color: #f7f7fd;
 }
 </style>

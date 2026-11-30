@@ -526,18 +526,20 @@ export function adminOdirectivo() {
   return false;
 }
 
+// `director` es el rector institucional: el mayor cargo por debajo de Admin.
 export function esAdmin() {
   tokenHeader();
   const rol = normalizeRol(usuarioGet()?.rol);
-  if (rol === "admin" || rol === "director") {
-    return true;
-  } else {
-    return false;
-  }
+  return rol === "admin" || rol === "director";
 }
 
-// Solo el administrador (rol 10) tiene los filtros de usuario del panel de autorizaciones.
-// `esAdmin()` incluye también a director, por eso se necesita esta función aparte.
+export function esRector() {
+  tokenHeader();
+  return normalizeRol(usuarioGet()?.rol) === "director";
+}
+
+// Solo el administrador global tiene los filtros de usuario del panel de autorizaciones.
+// `esAdmin()` incluye también al rector, por eso se necesita esta función aparte.
 export function esSuperAdmin() {
   tokenHeader();
   return normalizeRol(usuarioGet()?.rol) === "admin";

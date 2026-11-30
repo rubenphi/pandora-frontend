@@ -378,7 +378,7 @@ export default {
       { titulo: "Estudiante", rol: "student" },
       { titulo: "Profesor", rol: "teacher" },
       { titulo: "Coordinador", rol: "coordinator" },
-      { titulo: "Rector / Directivo", rol: "director" },
+      { titulo: "Rector", rol: "director" },
       { titulo: "Administrador", rol: "admin" },
     ]);
 
@@ -529,7 +529,12 @@ export default {
               {
                 userId: userId,
                 year: this.selectedYear,
-                rol: this.selectedRol,
+                // El rol global `director` es el rector; en un curso se registra
+                // como `directorCurso`, que no concede permisos institucionales.
+                rol:
+                  this.selectedRol === "director"
+                    ? "directorCurso"
+                    : this.selectedRol,
                 active: true,
               },
             ],

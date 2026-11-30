@@ -148,6 +148,32 @@
               </div>
             </div>
 
+            <!-- AÑO LECTIVO: rige la asignación académica y la IHS -->
+            <div class="qz-year-global-wrap">
+              <div class="qz-year-capsule">
+                <ion-icon
+                  :icon="calendarOutline"
+                  class="qz-calendar-icon"
+                ></ion-icon>
+                <span class="qz-year-label">Año lectivo:</span>
+                <ion-select
+                  v-model.number="academicYear"
+                  interface="popover"
+                  class="qz-year-select"
+                  :interface-options="{ cssClass: 'qz-popover-year' }"
+                  @ionChange="onAcademicYearChange"
+                >
+                  <ion-select-option
+                    v-for="y in academicYears"
+                    :key="y"
+                    :value="y"
+                  >
+                    {{ y }}
+                  </ion-select-option>
+                </ion-select>
+              </div>
+            </div>
+
             <!-- SECCIÓN 1: CURSOS -->
             <div v-if="selectedTab === 'courses'" class="qz-tab-content">
               <!-- VISTA ACTIVOS -->
@@ -766,6 +792,29 @@
                   ></ion-icon>
                 </div>
                 <span class="qz-check-label">{{ area.name }}</span>
+
+                <div
+                  v-if="editedCourseAreas.includes(area.id)"
+                  class="qz-edit-ihs-inline"
+                  @click.stop
+                >
+                  <label class="qz-edit-ihs-label" :for="`edit-ihs-${area.id}`">
+                    IHS {{ academicYear }}
+                  </label>
+                  <input
+                    :id="`edit-ihs-${area.id}`"
+                    class="qz-edit-ihs-input"
+                    type="number"
+                    min="1"
+                    max="40"
+                    step="1"
+                    inputmode="numeric"
+                    placeholder="1"
+                    :value="editedCourseIhs[area.id] ?? ''"
+                    @change="onEditedIhsInputChange($event, area.id)"
+                  />
+                  <span class="qz-edit-ihs-unit">h/sem</span>
+                </div>
               </div>
             </div>
             <div v-else class="qz-empty-notice">
@@ -989,17 +1038,26 @@
           <!-- Barra de Control: Año Lectivo y Botón de Vincular Asignatura -->
           <div class="qz-academic-bar-row">
             <div class="qz-academic-year-wrap">
-              <label class="qz-academic-year-label">Año Lectivo:</label>
+              <label class="qz-academic-year-label"
+                >Año de la asignación:</label
+              >
               <div class="qz-select-wrapper">
-                <ion-icon :icon="calendarOutline" class="qz-field-icon"></ion-icon>
+                <ion-icon
+                  :icon="calendarOutline"
+                  class="qz-field-icon"
+                ></ion-icon>
                 <ion-select
-                  v-model="academicYear"
+                  v-model.number="academicYear"
                   interface="popover"
                   :interface-options="{ cssClass: 'qz-popover-filter' }"
                   class="qz-compact-select"
                   @ionChange="onAcademicYearChange"
                 >
-                  <ion-select-option v-for="y in academicYears" :key="y" :value="y">
+                  <ion-select-option
+                    v-for="y in academicYears"
+                    :key="y"
+                    :value="y"
+                  >
                     {{ y }}
                   </ion-select-option>
                 </ion-select>
@@ -1059,6 +1117,7 @@
                 </div>
                 <div class="qz-academic-card-title-col">
                   <h4 class="qz-academic-area-title">{{ area.name }}</h4>
+
                   <div
                     class="qz-academic-teacher-badge"
                     :class="
@@ -1252,6 +1311,7 @@ const editedCourse = ref({
 });
 const allAreas = ref([]);
 const editedCourseAreas = ref([]);
+const editedCourseIhs = ref({});
 const archivedCourses = ref([]);
 
 const fetchCourses = async () => {
@@ -1333,15 +1393,28 @@ const createCourse = async () => {
 
 const openEditCourseModal = async (course) => {
   editedCourse.value = { ...course };
+  editedCourseIhs.value = {};
   try {
-    const response = await axios.get(
-      `/courses/${course.id}/areas?active=true`,
-      tokenHeader(),
-    );
-    editedCourseAreas.value = response.data.map((area) => area.id);
+    const [areasResponse, weeklyHoursResponse] = await Promise.all([
+      axios.get(`/courses/${course.id}/areas?active=true`, tokenHeader()),
+      axios.get(
+        `/courses/${course.id}/weekly-hours?year=${academicYear.value}`,
+        tokenHeader(),
+      ),
+    ]);
+    editedCourseAreas.value = (areasResponse.data || []).map((area) => area.id);
+    const hoursByArea = {};
+    for (const row of weeklyHoursResponse.data || []) {
+      if (!row?.areaId || row.weeklyHours == null) continue;
+      hoursByArea[row.areaId] = Number(row.weeklyHours);
+    }
+    for (const areaId of editedCourseAreas.value) {
+      editedCourseIhs.value[areaId] = hoursByArea[areaId] ?? null;
+    }
   } catch (error) {
-    console.error("Error fetching course areas:", error);
+    console.error("Error al cargar áreas o IHS del curso:", error);
     editedCourseAreas.value = [];
+    editedCourseIhs.value = {};
   }
   isEditCourseModalOpen.value = true;
 };
@@ -1349,6 +1422,18 @@ const openEditCourseModal = async (course) => {
 const closeEditCourseModal = () => {
   isEditCourseModalOpen.value = false;
   editedCourseAreas.value = [];
+  editedCourseIhs.value = {};
+};
+
+const onEditedIhsInputChange = async (event, areaId) => {
+  const input = event.target;
+  const value = parseWeeklyHours(input?.value);
+  if (value === undefined) {
+    await showInvalidIhsAlert();
+    input.value = editedCourseIhs.value[areaId] ?? "";
+    return;
+  }
+  editedCourseIhs.value[areaId] = value;
 };
 
 const toggleAreaInCourse = (areaId, isChecked) => {
@@ -1373,6 +1458,17 @@ const editCourse = async () => {
     await alert.present();
     return;
   }
+  const invalidIhs = editedCourseAreas.value.some((areaId) => {
+    const raw = editedCourseIhs.value[areaId];
+    return (
+      raw !== null && raw !== undefined && parseWeeklyHours(raw) === undefined
+    );
+  });
+  if (invalidIhs) {
+    await showInvalidIhsAlert();
+    return;
+  }
+
   try {
     const payload = {
       name: editedCourse.value.name,
@@ -1399,6 +1495,7 @@ const editCourse = async () => {
       const addPayload = areasToAdd.map((areaId) => ({
         areaId,
         start_date: currentServerDate().toISOString().split("T")[0],
+        year: Number(academicYear.value),
       }));
       await axios.post(
         `/courses/${editedCourse.value.id}/areas`,
@@ -1412,6 +1509,18 @@ const editCourse = async () => {
         ...tokenHeader(),
       });
     }
+
+    const ihsPayload = {};
+    for (const areaId of editedCourseAreas.value) {
+      ihsPayload[areaId] = editedCourseIhs.value[areaId] ?? null;
+    }
+    const ihsSaved = await saveWeeklyHoursForAreas(
+      editedCourse.value.id,
+      ihsPayload,
+      Number(academicYear.value),
+    );
+    if (!ihsSaved) throw new Error("No se pudo guardar la IHS del curso.");
+
     closeEditCourseModal();
     await fetchCourses();
     const alert = await alertController.create({
@@ -1529,6 +1638,48 @@ const getAssignedTeacher = (areaId) => {
   return item ? item.teacher : null;
 };
 
+// Devuelve null cuando está vacío y undefined cuando el valor es inválido.
+const parseWeeklyHours = (raw) => {
+  if (raw === undefined || raw === null || String(raw).trim() === "")
+    return null;
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < 1 || value > 40) return undefined;
+  return value;
+};
+
+const showInvalidIhsAlert = async () => {
+  const alert = await alertController.create({
+    header: "IHS inválida",
+    message: "Ingrese un número entero entre 1 y 40.",
+    buttons: ["Entendido"],
+  });
+  await alert.present();
+};
+
+const saveWeeklyHoursForAreas = async (
+  courseId,
+  ihsByArea,
+  year = academicYear.value,
+) => {
+  const entries = Object.entries(ihsByArea || {});
+  if (entries.length === 0) return true;
+  try {
+    await Promise.all(
+      entries.map(([areaId, weeklyHours]) =>
+        axios.patch(
+          `/courses/${courseId}/areas/${areaId}/weekly-hours`,
+          { year: Number(year), weeklyHours },
+          tokenHeader(),
+        ),
+      ),
+    );
+    return true;
+  } catch (err) {
+    console.error("Error al guardar la IHS del curso:", err);
+    return false;
+  }
+};
+
 const openAddAreaPicker = async () => {
   const existingAreaIds = new Set(courseAreasList.value.map((a) => a.id));
   const availableAreas = areas.value.filter((a) => !existingAreaIds.has(a.id));
@@ -1565,6 +1716,7 @@ const openAddAreaPicker = async () => {
             const addPayload = selectedAreaIds.map((id) => ({
               areaId: id,
               start_date: currentServerDate().toISOString().split("T")[0],
+              year: Number(academicYear.value),
             }));
             await axios.post(
               `/courses/${selectedCourseForAcademic.value.id}/areas`,
@@ -2230,6 +2382,7 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   margin-bottom: 20px;
 }
 
@@ -2431,6 +2584,79 @@ onMounted(async () => {
   .qz-tab-btn ion-icon {
     font-size: 15px;
   }
+
+  .qz-area-check-row {
+    flex-wrap: wrap;
+  }
+
+  .qz-edit-ihs-inline {
+    gap: 4px;
+    margin-left: 30px;
+    padding: 3px 6px;
+  }
+
+  .qz-edit-ihs-label {
+    font-size: 9px;
+  }
+
+  .qz-edit-ihs-input {
+    width: 48px;
+    font-size: 11px;
+  }
+
+  .qz-edit-ihs-unit {
+    font-size: 8px;
+  }
+}
+
+/* SELECTOR GLOBAL DE AÑO (mismo select y lista que /admin/cuestionarios) */
+.qz-year-global-wrap {
+  margin-bottom: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.qz-year-capsule {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: linear-gradient(135deg, #6a5ae0 0%, #5345c7 100%);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: var(--qz-radius-full, 9999px);
+  padding: 6px 14px;
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(106, 90, 224, 0.2);
+}
+
+.qz-calendar-icon {
+  font-size: 16px;
+  color: #ffffff;
+}
+
+.qz-year-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.qz-year-select {
+  --color: #ffffff;
+  --placeholder-color: #ffffff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  padding-left: 0;
+  min-width: 64px;
+}
+
+.qz-year-global-hint,
+.qz-academic-year-hint {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--qz-color-text-muted, #858494);
 }
 
 /* SUB-FILTER SWITCHER: ACTIVOS VS PAPELERA / ARCHIVO */
@@ -2923,7 +3149,10 @@ onMounted(async () => {
    ========================================================================== */
 .qz-session-modal {
   --border-radius: 28px !important;
-  --max-width: 480px;
+  --width: min(94vw, 600px);
+  --max-width: min(94vw, 600px);
+  --height: auto;
+  --max-height: min(92vh, calc(100vh - 40px));
 }
 
 .qz-session-modal::part(content) {
@@ -2932,7 +3161,8 @@ onMounted(async () => {
 }
 
 .qz-modal-large {
-  --max-width: 520px;
+  --width: min(94vw, 640px);
+  --max-width: min(94vw, 640px);
 }
 
 .qz-modal-content {
@@ -2943,6 +3173,7 @@ onMounted(async () => {
   flex-direction: column;
   gap: 18px;
   box-sizing: border-box;
+  max-height: min(92vh, calc(100vh - 40px));
   overflow: hidden;
 }
 
@@ -2950,6 +3181,7 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   position: relative;
+  flex-shrink: 0;
   gap: 4px;
 }
 
@@ -2993,7 +3225,9 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  max-height: calc(90vh - 40px);
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
   overflow-y: auto;
 }
 
@@ -3192,14 +3426,16 @@ onMounted(async () => {
 .qz-academic-modal {
   --background: #ffffff;
   --border-radius: 24px;
+  --width: min(94vw, 760px);
+  --max-width: min(94vw, 760px);
 }
 
 .qz-academic-modal-content {
-  max-width: 680px;
-  width: min(92vw, 680px);
-  max-height: calc(90vh - 40px);
-  overflow-y: auto;
-  margin: 0 auto;
+  width: 100%;
+  max-width: none;
+  max-height: min(92vh, calc(100vh - 40px));
+  overflow: hidden;
+  margin: 0;
 }
 
 .qz-academic-bar-row {
@@ -3331,6 +3567,56 @@ onMounted(async () => {
   color: #b91c1c;
 }
 
+.qz-check-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.qz-edit-ihs-inline {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  padding: 4px 8px;
+  background: #ffffff;
+  border: 1px solid rgba(106, 90, 224, 0.22);
+  border-radius: 9999px;
+}
+
+.qz-edit-ihs-label {
+  font-size: 10px;
+  font-weight: 800;
+  color: #6a5ae0;
+  white-space: nowrap;
+}
+
+.qz-edit-ihs-input {
+  width: 52px;
+  min-width: 0;
+  padding: 2px 5px;
+  border: 1px solid rgba(106, 90, 224, 0.25);
+  border-radius: 7px;
+  background: #faf9ff;
+  color: #312e81;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.qz-edit-ihs-input:focus {
+  outline: none;
+  border-color: var(--qz-color-purple-primary, #6a5ae0);
+  box-shadow: 0 0 0 2px rgba(106, 90, 224, 0.12);
+}
+
+.qz-edit-ihs-unit {
+  font-size: 9px;
+  font-weight: 700;
+  color: #858494;
+  white-space: nowrap;
+}
+
 .qz-academic-card-actions {
   display: flex;
   align-items: center;
@@ -3442,6 +3728,10 @@ onMounted(async () => {
   .qz-subfilter-pill--muted {
     background: rgba(245, 158, 11, 0.25);
     color: #fbbf24;
+  }
+
+  .qz-academic-year-hint {
+    color: #9e9bb8;
   }
 
   .qz-archive-banner {
@@ -3661,6 +3951,25 @@ onMounted(async () => {
     color: #ff8fa2;
   }
 
+  .qz-edit-ihs-inline {
+    background: #252048;
+    border-color: rgba(124, 110, 242, 0.35);
+  }
+
+  .qz-edit-ihs-label {
+    color: #c4bdf5;
+  }
+
+  .qz-edit-ihs-input {
+    background: #1d1838;
+    border-color: rgba(124, 110, 242, 0.4);
+    color: #f7f7fd;
+  }
+
+  .qz-edit-ihs-unit {
+    color: #9e9bb8;
+  }
+
   .qz-btn-assign-action {
     background: #28214b;
     color: #a39bf0;
@@ -3783,6 +4092,12 @@ onMounted(async () => {
 :global(.dark) .qz-subfilter-pill--muted {
   background: rgba(245, 158, 11, 0.25);
   color: #fbbf24;
+}
+
+:global(body.dark) .qz-academic-year-hint,
+:global(html.dark) .qz-academic-year-hint,
+:global(.dark) .qz-academic-year-hint {
+  color: #9e9bb8;
 }
 
 :global(body.dark) .qz-archive-banner,
@@ -4108,6 +4423,33 @@ onMounted(async () => {
   color: #ff8fa2;
 }
 
+:global(body.dark) .qz-edit-ihs-inline,
+:global(html.dark) .qz-edit-ihs-inline,
+:global(.dark) .qz-edit-ihs-inline {
+  background: #252048;
+  border-color: rgba(124, 110, 242, 0.35);
+}
+
+:global(body.dark) .qz-edit-ihs-label,
+:global(html.dark) .qz-edit-ihs-label,
+:global(.dark) .qz-edit-ihs-label {
+  color: #c4bdf5;
+}
+
+:global(body.dark) .qz-edit-ihs-input,
+:global(html.dark) .qz-edit-ihs-input,
+:global(.dark) .qz-edit-ihs-input {
+  background: #1d1838;
+  border-color: rgba(124, 110, 242, 0.4);
+  color: #f7f7fd;
+}
+
+:global(body.dark) .qz-edit-ihs-unit,
+:global(html.dark) .qz-edit-ihs-unit,
+:global(.dark) .qz-edit-ihs-unit {
+  color: #9e9bb8;
+}
+
 :global(body.dark) .qz-btn-assign-action,
 :global(html.dark) .qz-btn-assign-action,
 :global(.dark) .qz-btn-assign-action {
@@ -4151,4 +4493,3 @@ onMounted(async () => {
   border-color: rgba(255, 255, 255, 0.1);
 }
 </style>
-

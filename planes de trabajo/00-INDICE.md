@@ -21,12 +21,13 @@ y así no saturar una sola conversación con todos los módulos.
 
 ## Requisitos de diseño obligatorios para todos los planes
 
-Estas reglas aplican a los 22 planes y deben pegarse también en el chat de cada funcionalidad:
+Estas reglas aplican a todos los planes listados y deben pegarse también en el chat de cada funcionalidad:
 
 - **Estilos `qz-` existentes:** usar el sistema visual actual de Pandora (prefijo `qz-`); no crear clases con otro prefijo ni redefinir la paleta. Ejemplos reales: `qz-container`, `qz-hero-header`, `qz-hero-title`, `qz-header-action-pill`, `qz-panel-*`, `qz-btn--ghost`, `qz-select-field`, `qz-filter-pill`. Fuentes: `src/theme/variables.css` y `src/theme/queezy-ui.css`.
 - **Versión light y dark:** cada vista debe verse correctamente en ambos temas. Usar las variables `--qz-color-*` / `--ion-color-*` y los patrones ya definidos para `body.dark`, `html.dark`, `.dark`, `:root[data-theme="dark"]` y `@media (prefers-color-scheme: dark)`. No fijar colores literales en los componentes nuevos; si hace falta una regla oscura, agregarla en `queezy-ui.css` siguiendo el patrón existente.
 - **Pantallas pequeñas / móvil:** diseño mobile-first. Probar en un viewport de unos **360 px** de ancho. Tablas con desplazamiento horizontal, filtros apilados o plegables, botones táctiles de al menos 44–48 px, texto legible sin zoom y sin desbordamiento horizontal de la página. Reutilizar los media queries ya presentes en los `*.vue` y en `queezy-ui.css`.
 - **Criterio de aceptación transversal:** ningún plan se considera terminado si no pasa revisión visual en **light**, **dark** y **móvil pequeño**, además de sus criterios funcionales propios.
+- **Offline-first:** Pandora debe funcionar con o sin internet. No usar CDN, fuentes remotas, APIs externas ni QR como puente de consulta para acudientes. Los recursos de los documentos se guardan y se incrustan localmente (plan 25).
 
 ## Lista de planes
 
@@ -55,6 +56,8 @@ Estas reglas aplican a los 22 planes y deben pegarse también en el chat de cada
 | 21 | [Roles y permisos transversales](21-roles-y-permisos.md) | Comportamiento observado en varios módulos | Alta |
 | 22 | [Alcances para códigos de autorización](22-alcances-codigos-autorizacion.md) | Modelo `Invitation` y sus 8 consumos en Pandora | Alta |
 | 23 | [Intensidad Horaria Semanal (IHS) por asignatura y curso](23-intensidad-horaria-semanal-ihs.md) | Requerimiento interno; columna IHS en informes valorativos | Media-Alta |
+| 24 | [Múltiples sesiones de asistencia por lección](24-asistencia-multiple-por-leccion.md) | Requerimiento interno; `/admin/asistencia` y Plan 02 | Alta |
+| 25 | [Personalización educativa](25-personalizacion-educativa.md) | Requerimiento interno; identidad institucional offline y sin QR para familias | Alta |
 
 ## Convenciones usadas en cada plan
 
@@ -68,6 +71,7 @@ Estas reglas aplican a los 22 planes y deben pegarse también en el chat de cada
 
 - Stack: Vue 3 + Ionic Vue + Vue Router + Capacitor.
 - Generación de documentos: `jspdf`, `html2pdf.js`, `html-to-docx`, `dom-to-image`, `html2canvas`.
+- Generación PDF en backend: `pandora-nest/src/modules/period-reports/period-reports.service.ts` (`jsPDF`); personalización en el plan 25.
 - Excel: `xlsx` y `xlsx-js-style`.
 - Roles en `src/globalService.js`: `adminOprofesor()` (admin/director/teacher/coordinator) y `adminOdirectivo()` (admin/director/coordinator).
 - Navegación principal: `src/views/TabsPage.vue`; panel de acciones: `src/views/PanelPage.vue`; rutas y guardas: `src/router/index.js`.

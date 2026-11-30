@@ -567,12 +567,14 @@
                 </div>
               </div>
 
-              <!-- Nota informativa para Docentes/Admins -->
+              <!-- Nota informativa para Docentes/Directores de curso/Admins -->
               <div
                 v-if="
                   selectedCourseId &&
                   selectedCourseId != 0 &&
-                  (rolSelected === 'teacher' || rolSelected === 'admin')
+                  (rolSelected === 'teacher' ||
+                    rolSelected === 'directorCurso' ||
+                    rolSelected === 'admin')
                 "
                 class="qz-field-note"
                 style="
@@ -929,6 +931,7 @@ export default {
     const roles = ref([
       { titulo: "Estudiante", rol: "student" },
       { titulo: "Profesor", rol: "teacher" },
+      { titulo: "Director de curso", rol: "directorCurso" },
       { titulo: "Administrador", rol: "admin" },
     ]);
 
@@ -1186,7 +1189,9 @@ export default {
       selectedAreas.value = {};
       currentCourseAreas.value = [];
       selectedYearForAssignment.value = selectedYear.value;
-      rolSelected.value = user.rol || "student";
+      const rolAsignado = user.courseRol || user.rol || "student";
+      rolSelected.value =
+        rolAsignado === "director" ? "directorCurso" : rolAsignado;
       isModalOpen.value = true;
       if (selectedCourseId.value) {
         await getGruposCurso();
@@ -1456,18 +1461,18 @@ export default {
       return [];
     });
 
+    const courseRoles = ["teacher", "directorCurso", "admin"];
     const availableRoles = computed(() => {
       if (!selectedUser.value)
-        return roles.value.filter(
-          (r) => r.rol === "teacher" || r.rol === "admin",
-        );
+        return roles.value.filter((r) => courseRoles.includes(r.rol));
+      const rol = selectedUser.value.courseRol || selectedUser.value.rol;
       if (
-        selectedUser.value.rol === "teacher" ||
-        selectedUser.value.rol === "admin"
+        rol === "teacher" ||
+        rol === "admin" ||
+        rol === "director" ||
+        rol === "directorCurso"
       ) {
-        return roles.value.filter(
-          (r) => r.rol === "teacher" || r.rol === "admin",
-        );
+        return roles.value.filter((r) => courseRoles.includes(r.rol));
       }
       return roles.value.filter((r) => r.rol === "student");
     });
@@ -1483,7 +1488,9 @@ export default {
         case "admin":
           return "Administrador";
         case "director":
-          return "Director";
+          return "Rector";
+        case "directorCurso":
+          return "Director de curso";
         case "coordinator":
           return "Coordinador";
         default:
@@ -1494,7 +1501,7 @@ export default {
     const getRoleBadgeClass = (item) => {
       const rol = item.courseRol || item.rol;
       if (rol === "admin" || rol === "director") return "qz-badge--admin";
-      if (rol === "teacher" || rol === "coordinator")
+      if (rol === "teacher" || rol === "coordinator" || rol === "directorCurso")
         return "qz-badge--teacher";
       return "qz-badge--student";
     };

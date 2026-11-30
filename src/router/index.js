@@ -195,6 +195,14 @@ const routes = [
         },
       },
       {
+        path: "admin/personalizacion",
+        component: () => import("@/views/PersonalizacionPage.vue"),
+        beforeEnter: (to, from, next) => {
+          if (adminOdirectivo()) next();
+          else next({ path: "/inicio" });
+        },
+      },
+      {
         path: "admin/asistencia",
         component: () => import("@/views/AsistenciaPage.vue"),
         beforeEnter: (to, from, next) => {

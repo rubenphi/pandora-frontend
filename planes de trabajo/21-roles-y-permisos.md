@@ -25,6 +25,7 @@ docente, coordinador, directivo, administrador, estudiante y acudiente.
   - `adminOdirectivo()` → admin, director, coordinator.
   - `esAdmin()` → admin, director.
   - `normalizeRol()` para estandarizar el rol.
+  - `director` identifica al rector institucional; el director de curso es `UserToCourse.rol = directorCurso` y no otorga permisos globales.
 - `router/index.js` ya aplica guardas `beforeEnter` con estas funciones.
 - `TabsPage.vue` muestra pestañas distintas según `adminOProfesor`.
 - `ConfiguracionPermisos.vue` administra permisos por actividad.

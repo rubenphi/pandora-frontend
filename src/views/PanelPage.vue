@@ -69,6 +69,21 @@
               </div>
             </div>
 
+            <!-- Tarjeta: Personalización institucional (Admin/Directivo) -->
+            <div
+              v-if="puedeConfigurarPlaneador"
+              class="qz-panel-card"
+              @click="navigateTo('/admin/personalizacion')"
+            >
+              <div class="qz-card-icon-squircle qz-icon--purple">
+                <ion-icon :icon="colorPaletteOutline"></ion-icon>
+              </div>
+              <div class="qz-card-text">
+                <h3 class="qz-card-name">Personalización</h3>
+                <p class="qz-card-sub">Identidad institucional</p>
+              </div>
+            </div>
+
             <!-- Tarjeta 3: Gestionar Usuarios (Solo Admin) -->
             <div
               v-if="admin"
@@ -188,7 +203,7 @@
               @click="navigateTo('/admin/observador')"
             >
               <div class="qz-card-icon-squircle qz-icon--lilac">
-                <ion-icon :icon="clipboardOutline"></ion-icon>
+                <ion-icon :icon="idCardOutline"></ion-icon>
               </div>
               <div class="qz-card-text">
                 <h3 class="qz-card-name">Observador</h3>
@@ -203,7 +218,7 @@
               @click="navigateTo('/observador')"
             >
               <div class="qz-card-icon-squircle qz-icon--lilac">
-                <ion-icon :icon="clipboardOutline"></ion-icon>
+                <ion-icon :icon="idCardOutline"></ion-icon>
               </div>
               <div class="qz-card-text">
                 <h3 class="qz-card-name">Mis observaciones</h3>
@@ -235,6 +250,8 @@ import {
   ribbonOutline,
   clipboardOutline,
   documentTextOutline,
+  colorPaletteOutline,
+  idCardOutline,
 } from "ionicons/icons";
 
 import { onIonViewWillEnter, IonPage, IonContent, IonIcon } from "@ionic/vue";
@@ -276,7 +293,7 @@ export default {
       const rol = String(usuario.value?.rol || "")
         .trim()
         .toLowerCase();
-      if (rol === "director") return "Director";
+      if (rol === "director") return "Rector";
       if (rol === "coordinator") return "Coordinador";
       if (rol === "teacher") return "Docente";
       if (rol === "admin" || rol === "") return "Admin";
@@ -314,6 +331,8 @@ export default {
       ribbonOutline,
       clipboardOutline,
       documentTextOutline,
+      colorPaletteOutline,
+      idCardOutline,
     };
   },
 };

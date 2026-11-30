@@ -115,8 +115,16 @@
             <p v-if="periodReportStatus.hasOfficial" class="qz-status-note">Las notas están bloqueadas por informe oficial. Para corregir, usa autorización <strong>grades_report_unlock</strong>.</p>
             <p v-else-if="periodReportStatus.deadlinePassed" class="qz-status-note">Venció la fecha límite: no se pueden enviar planillas de promedios.</p>
             <div v-if="periodReportMismatches.length" class="qz-mismatch-box">
-              <div class="qz-mismatch-title"><ion-icon :icon="alertCircleOutline"></ion-icon> Hay diferencias entre el promedio en notas y el snapshot reportado</div>
-              <p class="qz-mismatch-text">Revisa con coordinación antes de generar o regenerar el informe oficial. {{ periodReportMismatches.length }} estudiante(s) con diferencia.</p>
+              <div class="qz-mismatch-title"><ion-icon :icon="alertCircleOutline"></ion-icon> Hay diferencias entre la nota final del informe y el snapshot reportado</div>
+              <p class="qz-mismatch-text">La nota final ya incluye refuerzo/nivelación. Revisa con coordinación antes de generar o regenerar el informe oficial. {{ periodReportMismatches.length }} estudiante(s) con diferencia.</p>
+              <ul class="qz-mismatch-list">
+                <li v-for="m in periodReportMismatchDetails" :key="m.studentId">
+                  <strong>{{ m.studentName }}</strong>
+                  · notas: {{ m.currentAverage == null ? '-' : Number(m.currentAverage).toFixed(1) }}
+                  · snapshot: {{ m.reportedAverage == null ? '-' : Number(m.reportedAverage).toFixed(1) }}
+                  <span v-if="m.editedByCoordinator"> · editado por coordinación</span>
+                </li>
+              </ul>
             </div>
           </div>
         </div>
@@ -425,6 +433,7 @@
                               button
                               :detail="false"
                               @click="editarNota(nota, estudiante.id)"
+                              :disabled="notasBloqueadas"
                               title="Toca para editar calificación"
                             >
                               <div class="qz-grade-item-icon-wrap">
@@ -455,6 +464,7 @@
                                   class="qz-grade-edit-btn-inline"
                                   title="Editar calificación"
                                   @click.stop="editarNota(nota, estudiante.id)"
+                                  :disabled="notasBloqueadas"
                                 >
                                   <ion-icon :icon="pencilOutline"></ion-icon>
                                 </button>
@@ -463,6 +473,7 @@
                             <ion-item-options side="end">
                               <ion-item-option
                                 @click="editarNota(nota, estudiante.id)"
+                              :disabled="notasBloqueadas"
                                 class="qz-grade-edit-option"
                               >
                                 <ion-icon
@@ -557,6 +568,7 @@
                               button
                               :detail="false"
                               @click="editarNota(nota, estudiante.id)"
+                              :disabled="notasBloqueadas"
                               title="Toca para editar calificación"
                             >
                               <div class="qz-grade-item-icon-wrap">
@@ -587,6 +599,7 @@
                                   class="qz-grade-edit-btn-inline"
                                   title="Editar calificación"
                                   @click.stop="editarNota(nota, estudiante.id)"
+                                  :disabled="notasBloqueadas"
                                 >
                                   <ion-icon :icon="pencilOutline"></ion-icon>
                                 </button>
@@ -595,6 +608,7 @@
                             <ion-item-options side="end">
                               <ion-item-option
                                 @click="editarNota(nota, estudiante.id)"
+                              :disabled="notasBloqueadas"
                                 class="qz-grade-edit-option"
                               >
                                 <ion-icon
@@ -682,6 +696,7 @@
                               button
                               :detail="false"
                               @click="editarNota(nota, estudiante.id)"
+                              :disabled="notasBloqueadas"
                               title="Toca para editar calificación"
                             >
                               <div class="qz-grade-item-icon-wrap">
@@ -712,6 +727,7 @@
                                   class="qz-grade-edit-btn-inline"
                                   title="Editar calificación"
                                   @click.stop="editarNota(nota, estudiante.id)"
+                                  :disabled="notasBloqueadas"
                                 >
                                   <ion-icon :icon="pencilOutline"></ion-icon>
                                 </button>
@@ -720,6 +736,7 @@
                             <ion-item-options side="end">
                               <ion-item-option
                                 @click="editarNota(nota, estudiante.id)"
+                              :disabled="notasBloqueadas"
                                 class="qz-grade-edit-option"
                               >
                                 <ion-icon
@@ -812,6 +829,7 @@
               type="button"
               class="qz-btn-save-grade"
               @click="guardarNota"
+              :disabled="notasBloqueadas"
             >
               <ion-icon :icon="checkmarkCircleOutline"></ion-icon>
               <span>Guardar Calificación</span>
@@ -914,6 +932,7 @@
               type="button"
               class="qz-btn-save-grade"
               @click="guardarNota"
+              :disabled="notasBloqueadas"
             >
               <ion-icon :icon="checkmarkCircleOutline"></ion-icon>
               <span>Guardar Calificación</span>
@@ -1687,6 +1706,7 @@ import {
 } from "ionicons/icons";
 import { LessonType } from "../globalService";
 import GeneradorPlanilla from "../components/GeneradorPlanilla.vue";
+import { expirationForScope } from "../utils/invitationScopes.js";
 
 export default {
   components: {
@@ -2380,6 +2400,13 @@ export default {
     };
 
     const mostrarModalNuevaNota = async (estudianteId) => {
+      if (notasBloqueadas.value) {
+        await mostrarAvisoPeriodo(
+          "Notas bloqueadas",
+          "El informe oficial ya fue generado. Solicita autorización grades_report_unlock para corregir.",
+        );
+        return;
+      }
       blurActiveElement();
       modoEdicion.value = false;
       gradableTypeSelected.value = null;
@@ -2399,6 +2426,13 @@ export default {
     };
 
     const editarNota = async (nota, estudianteId) => {
+      if (notasBloqueadas.value) {
+        await mostrarAvisoPeriodo(
+          "Notas bloqueadas",
+          "El informe oficial ya fue generado. Solicita autorización grades_report_unlock para corregir.",
+        );
+        return;
+      }
       blurActiveElement();
       modoEdicion.value = true;
       notaForm.value = {
@@ -2476,6 +2510,13 @@ export default {
     };
 
     const guardarNota = async () => {
+      if (notasBloqueadas.value) {
+        await mostrarAvisoPeriodo(
+          "Notas bloqueadas",
+          "El informe oficial ya fue generado. Solicita autorización grades_report_unlock para corregir.",
+        );
+        return;
+      }
       const gradeValue = parseFloat(notaForm.value.grade);
       if (isNaN(gradeValue) || gradeValue < 0 || gradeValue > 5) {
         const alert = await alertController.create({
@@ -3277,11 +3318,68 @@ export default {
     // PLAN 02 - INFORMES / BLOQUEO / SNAPSHOT
     // ==========================================
     const periodReportStatus = ref(null);
+    // La comparación se hace contra la nota final que ve el docente en /notas
+    // (promedio con refuerzo/nivelación ya aplicados), no contra un AVG crudo
+    // del backend que ignora la jerarquía de recuperación.
     const periodReportMismatches = computed(() =>
-      (periodReportStatus.value?.discrepancies || []).filter((d) => d.mismatch),
+      (periodReportStatus.value?.sheet?.students || [])
+        .map((row) => {
+          const est = usuariosEstudiantes.value.find((e) => e.id === row.studentId);
+          const rawCurrent = est?.promedio;
+          const currentAverage =
+            rawCurrent !== null && rawCurrent !== undefined && rawCurrent !== ""
+              ? Number(rawCurrent)
+              : null;
+          const rawReported = row.reportedAverage;
+          const reportedAverage =
+            rawReported !== null && rawReported !== undefined && rawReported !== ""
+              ? Number(rawReported)
+              : null;
+          const comparable =
+            currentAverage !== null &&
+            Number.isFinite(currentAverage) &&
+            reportedAverage !== null &&
+            Number.isFinite(reportedAverage);
+          const mismatch = comparable
+            ? Math.abs(currentAverage - reportedAverage) > 0.05
+            : false;
+          return {
+            studentId: row.studentId,
+            currentAverage,
+            reportedAverage,
+            editedByCoordinator: !!row.editedByCoordinator,
+            mismatch,
+          };
+        })
+        .filter((d) => d.mismatch),
+    );
+    const periodReportMismatchDetails = computed(() =>
+      periodReportMismatches.value.map((d) => {
+        const est = usuariosEstudiantes.value.find((e) => e.id === d.studentId);
+        return {
+          ...d,
+          studentName: est
+            ? `${est.name || ""} ${est.lastName || ""}`.trim() || `Estudiante ${d.studentId}`
+            : `Estudiante ${d.studentId}`,
+        };
+      }),
+    );
+    const notasBloqueadas = computed(
+      () => !!periodReportStatus.value?.hasOfficial && !reportesDesbloqueados.value,
+    );
+    const envioPlanillaBloqueado = computed(
+      () =>
+        !periodReportStatus.value?.isStaff &&
+        !reportesDesbloqueados.value &&
+        (!!periodReportStatus.value?.deadlinePassed || !!periodReportStatus.value?.hasOfficial),
     );
     const reportUnlockTargetId = () =>
       `report-lock:${usuario.value?.institute?.id}:${cursoId}:${periodoSelected.value}:${year}`;
+
+    const mostrarAvisoPeriodo = async (header, message) => {
+      const aviso = await alertController.create({ header, message, buttons: ["OK"] });
+      await aviso.present();
+    };
     const formatStatusDate = (d) => {
       if (!d) return "";
       try { return new Date(d).toLocaleString(); } catch { return d; }
@@ -3290,7 +3388,7 @@ export default {
       if (!periodoSelected.value) return;
       try {
         const { data } = await axios.get(
-          `/period-reports/status?courseId=${cursoId}&periodId=${periodoSelected.value}&year=${year}`,
+          `/period-reports/status?courseId=${cursoId}&periodId=${periodoSelected.value}&year=${year}&areaId=${areaId}`,
           tokenHeader(),
         );
         periodReportStatus.value = data;
@@ -3301,11 +3399,21 @@ export default {
     };
     const enviarPlanillaPromedios = async () => {
       if (!periodoSelected.value) return;
+      if (envioPlanillaBloqueado.value) {
+        await mostrarAvisoPeriodo(
+          "Envío de planilla bloqueado",
+          "La fecha límite venció o ya existe informe oficial. Solicita autorización grades_report_unlock o espera a coordinación.",
+        );
+        return;
+      }
       try {
         const payload = {
           courseId: Number(cursoId),
           periodId: Number(periodoSelected.value),
+          areaId: Number(areaId),
           year: Number(year),
+          // e.promedio es la nota final del informe: ya incluye el efecto de
+          // refuerzo/nivelación que el docente ve en /notas.
           students: usuariosEstudiantes.value.map((e) => ({ studentId: e.id, reportedAverage: e.promedio != null ? Number(e.promedio) : null })),
         };
         const { data } = await axios.post("/period-reports/sheet/submit", payload, tokenHeader());
@@ -3323,12 +3431,6 @@ export default {
     // DESBLOQUEO DE NOTAS / REPORTES (PLAN 22)
     // ==========================================
     const reportesDesbloqueados = computed(() => !!periodReportStatus.value?.unlock);
-
-    const paramsDesbloqueo = () => ({
-      scope: "grades_report_unlock",
-      instituteId: Number(usuarioGet()?.institute?.id) || 1,
-      targetId: reportUnlockTargetId(),
-    });
 
     const desbloquearReportes = async () => {
       const alert = await alertController.create({
@@ -3350,18 +3452,20 @@ export default {
               const code = (data.authCode || "").trim();
               if (!code) return;
               try {
-                const response = await axios.post(
-                  "/invitations/consume",
-                  { code, ...paramsDesbloqueo() },
+                await axios.post(
+                  "/period-reports/unlock",
+                  {
+                    code,
+                    courseId: Number(cursoId),
+                    periodId: Number(periodoSelected.value),
+                    year: Number(year),
+                  },
                   { headers: tokenHeader().headers },
                 );
-                if (!response.data?.valid) {
-                  throw new Error("Código no válido");
-                }
-                reportesDesbloqueados.value = true;
+                await fetchPeriodReportStatus();
                 const ok = await alertController.create({
                   header: "Reportes desbloqueados",
-                  message: "Ya puedes consultar y generar reportes de este curso.",
+                  message: "Ya puedes editar notas y reenviar la planilla de este curso.",
                   buttons: ["OK"],
                 });
                 await ok.present();
@@ -3384,17 +3488,15 @@ export default {
 
     const generarCodigoDesbloqueo = async () => {
       try {
-        const ahora = currentServerDate();
-        const expira = new Date(ahora.getTime() + 2 * 60 * 60 * 1000);
         const response = await axios.post(
           "/invitations",
           {
-            expirationDate: expira.toISOString(),
+            expirationDate: expirationForScope("grades_report_unlock", currentServerDate()),
             instituteId: Number(usuarioGet()?.institute?.id) || 1,
             exist: true,
             valid: true,
             scope: "grades_report_unlock",
-            targetId: cursoId || null,
+            targetId: reportUnlockTargetId(),
           },
           { headers: tokenHeader().headers },
         );
@@ -3433,6 +3535,7 @@ export default {
           },
           {
             text: "Enviar planilla de promedios (interna)",
+            disabled: envioPlanillaBloqueado.value,
             handler: () => {
               enviarPlanillaPromedios();
             },
@@ -3840,6 +3943,9 @@ export default {
       reportesDesbloqueados,
       periodReportStatus,
       periodReportMismatches,
+      periodReportMismatchDetails,
+      notasBloqueadas,
+      envioPlanillaBloqueado,
       formatStatusDate,
       enviarPlanillaPromedios,
       lockClosedOutline,
@@ -7171,27 +7277,15 @@ export default {
 }
 </style>
 
-.qz-period-status { margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(106,90,224,.12); }
+.qz-period-status { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--qz-color-border, #e6e6e6); }
 .qz-period-status-row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
 .qz-status-pill { font-size:12px; font-weight:700; padding:4px 10px; border-radius:999px; }
-.qz-status-pill.is-open { background: rgba(83,223,131,.16); color: #1f8a4c; }
-.qz-status-pill.is-warn { background: rgba(255,174,51,.18); color: #a35d00; }
-.qz-status-pill.is-locked { background: rgba(255,143,162,.18); color: #b03a52; }
-.qz-status-meta, .qz-status-note { font-size:12px; color: var(--qz-color-text-muted, #666); margin:6px 0 0; }
-.qz-mismatch-box { margin-top:10px; padding:10px 12px; border-radius:12px; background: rgba(255,174,51,.12); border:1px solid rgba(255,174,51,.28); }
-.qz-mismatch-title { display:flex; gap:6px; align-items:center; font-size:13px; font-weight:700; color:#8a4b00; }
-.qz-mismatch-text { margin:4px 0 0; font-size:12px; color:#7a5a2e; }
-@media (prefers-color-scheme: dark) {
-  body:not(.light) .qz-status-pill.is-open { color:#53df83; }
-  body:not(.light) .qz-status-pill.is-warn { color:#ffae33; }
-  body:not(.light) .qz-status-pill.is-locked { color:#ff8fa2; }
-  body:not(.light) .qz-status-meta, body:not(.light) .qz-status-note { color:#b8b3d6; }
-  body:not(.light) .qz-mismatch-title { color:#ffcf80; }
-  body:not(.light) .qz-mismatch-text { color:#e4d2b0; }
-}
-:global(body.dark) .qz-status-pill.is-open, :global(.dark) .qz-status-pill.is-open { color:#53df83; }
-:global(body.dark) .qz-status-pill.is-warn, :global(.dark) .qz-status-pill.is-warn { color:#ffae33; }
-:global(body.dark) .qz-status-pill.is-locked, :global(.dark) .qz-status-pill.is-locked { color:#ff8fa2; }
-:global(body.dark) .qz-status-meta, :global(body.dark) .qz-status-note, :global(.dark) .qz-status-meta, :global(.dark) .qz-status-note { color:#b8b3d6; }
-:global(body.dark) .qz-mismatch-title, :global(.dark) .qz-mismatch-title { color:#ffcf80; }
-:global(body.dark) .qz-mismatch-text, :global(.dark) .qz-mismatch-text { color:#e4d2b0; }
+.qz-status-pill.is-open { background: var(--qz-color-green-bg, #eafbf1); color: var(--qz-color-green-correct, #53df83); }
+.qz-status-pill.is-warn { background: var(--qz-color-gold-bg, #fff6e7); color: var(--qz-color-gold, #ffae33); }
+.qz-status-pill.is-locked { background: var(--qz-color-pink-bg, #fff0f3); color: var(--qz-color-pink-coral, #ff8fa2); }
+.qz-status-meta, .qz-status-note { font-size:12px; color: var(--qz-color-text-muted, #858494); margin:6px 0 0; }
+.qz-mismatch-box { margin-top:10px; padding:10px 12px; border-radius:12px; background: var(--qz-color-gold-bg, #fff6e7); border:1px solid var(--qz-color-gold, #ffae33); }
+.qz-mismatch-title { display:flex; gap:6px; align-items:center; font-size:13px; font-weight:700; color: var(--qz-color-text-main, #0c092a); }
+.qz-mismatch-text { margin:4px 0 0; font-size:12px; color: var(--qz-color-text-muted, #858494); }
+.qz-mismatch-list { margin:8px 0 0; padding-left:18px; font-size:12px; color: var(--qz-color-text-main, #0c092a); }
+.qz-mismatch-list li + li { margin-top:4px; }

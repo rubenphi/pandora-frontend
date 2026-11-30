@@ -312,7 +312,7 @@ export default {
     const ROLES_EN_ESPAÑOL = {
       admin: "Administrador",
       teacher: "Docente",
-      director: "Director",
+      director: "Rector",
       coordinator: "Coordinador",
       student: "Estudiante",
       user: "Usuario",

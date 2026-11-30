@@ -20,6 +20,38 @@
 
     <template v-else>
       <!-- ================================================================
+           SESIÓN DE CLASE: FECHA DE LA SESIÓN
+           ================================================================ -->
+      <div
+        v-if="scope === 'lesson' && step !== 'slider'"
+        class="qz-card qz-session-card"
+      >
+        <QzDatePicker
+          v-model="attendanceDate"
+          label="Fecha de la sesión"
+          placeholder="Seleccionar fecha"
+          :clearable="false"
+        />
+      </div>
+
+      <!-- ================================================================
+           SESIÓN DE CLASE: HORA DE INICIO (BLOQUE)
+           ================================================================ -->
+      <div
+        v-if="scope === 'lesson' && step !== 'slider'"
+        class="qz-card qz-time-card"
+      >
+        <QzTimePicker
+          v-model="startTime"
+          label="Hora de inicio (opcional)"
+          hint="Déjalo vacío si es la única clase de ese día"
+          placeholder="Sin hora de inicio"
+          :max-time="closingTime"
+          invalid-message="La hora de inicio debe ser anterior a la hora de finalización."
+        />
+      </div>
+
+      <!-- ================================================================
            PASO 1: SELECCIÓN DE MÉTODO (MARCADORES VS LLAMADO A LISTA)
            ================================================================ -->
       <section v-if="step === 'choose'" class="qz-choose-section">
@@ -49,26 +81,17 @@
 
         <!-- Configuración de hora de cierre -->
         <div class="qz-card qz-time-card">
-          <div class="qz-time-row">
-            <div class="qz-time-label-col">
-              <span class="qz-field-label">{{ closingTimeLabel }}</span>
-              <span class="qz-time-hint">
-                {{
-                  scope === "lesson"
-                    ? "Hora programada de finalización de esta clase"
-                    : "Hora de cierre de la jornada escolar"
-                }}
-              </span>
-            </div>
-            <div class="qz-time-input-wrap">
-              <ion-icon :icon="timeOutline" class="qz-time-icon"></ion-icon>
-              <input
-                v-model="closingTime"
-                type="time"
-                class="qz-time-input"
-              />
-            </div>
-          </div>
+          <QzTimePicker
+            v-model="closingTime"
+            :label="closingTimeLabel"
+            :hint="
+              scope === 'lesson'
+                ? 'Hora programada de finalización de esta clase'
+                : 'Hora de cierre de la jornada escolar'
+            "
+            :min-time="startTime"
+            invalid-message="La hora de finalización debe ser posterior a la hora de inicio."
+          />
         </div>
 
         <!-- Pregunta principal: ¿Cómo tomará la asistencia? -->
@@ -310,26 +333,17 @@
 
         <!-- Hora de cierre de jornada / fin de clase -->
         <div class="qz-card qz-time-card">
-          <div class="qz-time-row">
-            <div class="qz-time-label-col">
-              <span class="qz-field-label">{{ closingTimeLabel }}</span>
-              <span class="qz-time-hint">
-                {{
-                  scope === "lesson"
-                    ? "Hora de finalización de la clase"
-                    : "Hora de cierre de la jornada"
-                }}
-              </span>
-            </div>
-            <div class="qz-time-input-wrap">
-              <ion-icon :icon="timeOutline" class="qz-time-icon"></ion-icon>
-              <input
-                v-model="closingTime"
-                type="time"
-                class="qz-time-input"
-              />
-            </div>
-          </div>
+          <QzTimePicker
+            v-model="closingTime"
+            :label="closingTimeLabel"
+            :hint="
+              scope === 'lesson'
+                ? 'Hora de finalización de la clase'
+                : 'Hora de cierre de la jornada'
+            "
+            :min-time="startTime"
+            invalid-message="La hora de finalización debe ser posterior a la hora de inicio."
+          />
         </div>
 
         <!-- Resumen y filtros -->
@@ -447,6 +461,12 @@
                     >
                       Marcador
                     </span>
+                    <span
+                      v-if="getRecord(student.id).note"
+                      class="qz-mini-badge qz-badge--justified"
+                    >
+                      {{ getRecord(student.id).note }}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -488,6 +508,17 @@
               </button>
               <button
                 type="button"
+                class="qz-st-btn qz-st--justified"
+                :class="{
+                  'is-active': getRecord(student.id).note === 'Retardo justificado',
+                }"
+                title="Retardo con justificante de coordinación: cuenta como asistencia normal"
+                @click="setStudentStatus(student.id, 'present', 'Retardo justificado')"
+              >
+                Justificado
+              </button>
+              <button
+                type="button"
                 class="qz-st-btn qz-st--early_exit"
                 :class="{
                   'is-active': getRecord(student.id).status === 'early_exit',
@@ -507,11 +538,13 @@
                 <ion-icon :icon="timeOutline"></ion-icon>
                 Hora de salida inesperada:
               </span>
-              <input
-                type="time"
-                class="qz-time-input qz-time-input--sm"
-                :value="getRecord(student.id).eventTime || ''"
-                @input="setStudentEventTime(student.id, $event.target.value)"
+              <QzTimePicker
+                class="qz-event-time-picker"
+                :model-value="getRecord(student.id).eventTime || ''"
+                :clearable="false"
+                compact
+                placeholder="--:--"
+                @update:model-value="setStudentEventTime(student.id, $event)"
               />
             </div>
           </div>
@@ -524,6 +557,21 @@
         </div>
         <div v-if="saveError" class="qz-error-banner">{{ saveError }}</div>
         <div v-if="saveSuccess" class="qz-success-banner">{{ saveSuccess }}</div>
+
+        <!-- Autorización para corregir después del informe oficial -->
+        <div v-if="scope === 'lesson'" class="qz-auth-row">
+          <label class="qz-field-label" for="qz-auth-code">
+            Código de autorización (solo si el informe ya fue generado)
+          </label>
+          <input
+            id="qz-auth-code"
+            v-model="authCode"
+            type="text"
+            class="qz-auth-input"
+            placeholder="Opcional"
+            autocomplete="off"
+          />
+        </div>
 
         <!-- Botón Guardar -->
         <button
@@ -567,6 +615,8 @@
 
 <script>
 import { ref, computed, watch, onMounted, onBeforeUnmount } from "vue";
+import QzDatePicker from "./common/QzDatePicker.vue";
+import QzTimePicker from "./common/QzTimePicker.vue";
 import { onBeforeRouteLeave } from "vue-router";
 import { IonIcon, IonSpinner, IonModal, alertController } from "@ionic/vue";
 import {
@@ -603,6 +653,8 @@ export default {
     IonSpinner,
     IonModal,
     MatrixScanner,
+    QzDatePicker,
+    QzTimePicker,
   },
   props: {
     courseId: { type: Number, required: true },
@@ -616,6 +668,7 @@ export default {
     lessonId: { type: Number, default: null },
     lessonTopic: { type: String, default: "" },
     initialDate: { type: String, default: "" },
+    initialStartTime: { type: String, default: "" },
   },
   emits: ["saved", "dirty-change"],
   setup(props, { emit }) {
@@ -647,6 +700,13 @@ export default {
     const existingSessionId = ref(null);
     const closingTime = ref(props.scope === "lesson" ? "08:00" : "13:00");
     const attendanceDate = ref(props.initialDate || getTodayIso());
+    // HH:mm que diferencia bloques de una misma lección en un mismo día.
+    const startTime = ref(props.initialStartTime || "");
+    const authCode = ref("");
+    const lastLoadedSlot = ref({
+      date: attendanceDate.value,
+      startTime: startTime.value,
+    });
 
     // { [studentId]: { status: string|null, eventTime: string|null, scannedByMarker: boolean, note: string|null } }
     const recordsMap = ref({});
@@ -773,6 +833,10 @@ export default {
         }
 
         // Consultar si ya existe sesión guardada para este curso/fecha/scope(/lesson)
+        // La hora elegida se preserva aunque no haya sesión: así se puede
+        // preparar una nueva sesión sin que la recarga la borre.
+        const requestedStartTime =
+          props.scope === "lesson" ? startTime.value || "" : "";
         const params = {
           courseId: props.courseId,
           year: props.year,
@@ -781,6 +845,7 @@ export default {
         };
         if (props.scope === "lesson" && props.lessonId) {
           params.lessonId = props.lessonId;
+          if (requestedStartTime) params.startTime = requestedStartTime;
         }
 
         const sessionsRes = await axios.get("/attendance/sessions", {
@@ -805,6 +870,19 @@ export default {
             }
           }
         }
+
+        // Si hay sesión, adoptar su hora para actualizarla al guardar; si no
+        // hay, conservar la hora recién elegida para crear esa nueva sesión.
+        const loadedStartTime = props.scope === "lesson"
+          ? existing
+            ? existing.startTime || ""
+            : requestedStartTime
+          : "";
+        startTime.value = loadedStartTime;
+        lastLoadedSlot.value = {
+          date: attendanceDate.value,
+          startTime: loadedStartTime,
+        };
 
         recordsMap.value = freshMap;
         hasUnsavedChanges.value = false;
@@ -888,7 +966,7 @@ export default {
       step.value = "list";
     };
 
-    const setStudentStatus = (studentId, status) => {
+    const setStudentStatus = (studentId, status, note = null) => {
       const prev = getRecord(studentId);
       let eventTime = prev.eventTime;
       if (status === "early_exit") {
@@ -902,6 +980,9 @@ export default {
           ...prev,
           status,
           eventTime,
+          // "Justificado" = retardo con justificante: se registra como
+          // asistencia normal (present) con nota, nunca como retardo.
+          note: note || null,
         },
       };
       hasUnsavedChanges.value = true;
@@ -971,6 +1052,11 @@ export default {
           year: Number(props.year),
           courseId: Number(props.courseId),
           lessonId: props.scope === "lesson" ? Number(props.lessonId) : null,
+          startTime:
+            props.scope === "lesson" ? startTime.value || null : null,
+          ...(authCode.value.trim()
+            ? { authCode: authCode.value.trim() }
+            : {}),
           records,
         };
 
@@ -1025,12 +1111,52 @@ export default {
     });
 
     watch(
-      () => [props.courseId, props.year, props.lessonId, props.initialDate],
+      () => [
+        props.courseId,
+        props.year,
+        props.lessonId,
+        props.initialDate,
+        props.initialStartTime,
+      ],
       () => {
         if (props.initialDate) attendanceDate.value = props.initialDate;
+        startTime.value = props.initialStartTime || "";
         loadData();
       },
     );
+
+    // Cambiar fecha u hora de inicio recarga esa sesión; si hay cambios sin
+    // guardar se pide confirmación antes de descartarlos.
+    watch([attendanceDate, startTime], async ([newDate, newStart]) => {
+      if (loading.value || !students.value.length) return;
+      if (
+        newDate === lastLoadedSlot.value.date &&
+        newStart === lastLoadedSlot.value.startTime
+      ) {
+        return;
+      }
+      if (hasUnsavedChanges.value) {
+        const alert = await alertController.create({
+          header: "Cambios sin guardar",
+          message:
+            "Tienes registros sin guardar. Al cambiar la sesión se perderán. ¿Deseas continuar?",
+          buttons: [
+            { text: "Seguir aquí", role: "cancel" },
+            { text: "Cambiar sesión", role: "confirm" },
+          ],
+        });
+        await alert.present();
+        const { role } = await alert.onDidDismiss();
+        if (role !== "confirm") {
+          attendanceDate.value = lastLoadedSlot.value.date;
+          startTime.value = lastLoadedSlot.value.startTime;
+          return;
+        }
+        hasUnsavedChanges.value = false;
+        emit("dirty-change", false);
+      }
+      await loadData();
+    });
 
     onMounted(() => {
       window.addEventListener("beforeunload", handleBeforeUnload);
@@ -1055,6 +1181,9 @@ export default {
       existingSessionId,
       closingTime,
       closingTimeLabel,
+      attendanceDate,
+      startTime,
+      authCode,
       recordsMap,
       statusLabels: STATUS_LABELS,
       currentSliderStudent,
@@ -1193,20 +1322,6 @@ export default {
   padding: 14px 16px;
 }
 
-.qz-time-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.qz-time-label-col {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
 .qz-field-label {
   font-size: 12px;
   font-weight: 800;
@@ -1215,42 +1330,14 @@ export default {
   letter-spacing: 0.5px;
 }
 
-.qz-time-hint {
-  font-size: 12px;
-  color: #858494;
+/* SESIÓN DE CLASE (FECHA + HORA DE INICIO) */
+.qz-session-card {
+  padding: 14px 16px;
 }
 
-.qz-time-input-wrap {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  background: #f4f3fd;
-  border: 1.5px solid rgba(106, 90, 224, 0.18);
-  border-radius: 12px;
-  padding: 6px 12px;
-}
-
-.qz-time-icon {
-  color: #6a5ae0;
-  font-size: 17px;
-}
-
-.qz-time-input {
-  border: none;
-  background: transparent;
-  font-size: 14px;
-  font-weight: 700;
-  color: #0c092a;
-  outline: none;
-  font-family: inherit;
-}
-
-.qz-time-input--sm {
-  background: #f4f3fd;
-  border: 1px solid rgba(106, 90, 224, 0.25);
-  border-radius: 10px;
-  padding: 5px 10px;
-  font-size: 13px;
+.qz-event-time-picker {
+  width: 118px;
+  flex-shrink: 0;
 }
 
 /* SELECCIÓN DE MÉTODO */
@@ -1627,6 +1714,11 @@ export default {
   color: #6a5ae0;
 }
 
+.qz-badge--justified {
+  background: #e8f9fe;
+  color: #0284c7;
+}
+
 .qz-filter-tabs {
   display: flex;
   gap: 6px;
@@ -1709,7 +1801,7 @@ export default {
 
 .qz-status-buttons {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 6px;
 }
 
@@ -1751,6 +1843,16 @@ export default {
   color: #ffffff;
   border-color: #0284c7;
 }
+.qz-st--justified {
+  background: #e8f9fe;
+  color: #0284c7;
+  border-color: rgba(2, 132, 199, 0.25);
+}
+.qz-st--justified.is-active {
+  background: #0284c7;
+  color: #ffffff;
+  border-color: #0284c7;
+}
 .qz-st--early_exit.is-active {
   background: #7e22ce;
   color: #ffffff;
@@ -1776,6 +1878,25 @@ export default {
   font-size: 12px;
   font-weight: 700;
   color: #6b21a8;
+}
+
+.qz-auth-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.qz-auth-input {
+  width: 100%;
+  box-sizing: border-box;
+  background: #f4f3fd;
+  border: 1.5px solid rgba(106, 90, 224, 0.2);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 13.5px;
+  font-family: inherit;
+  color: #0c092a;
+  outline: none;
 }
 
 .qz-unsaved-banner {
@@ -1852,28 +1973,21 @@ export default {
     color: #f7f7fd;
   }
   body:not(.light) .qz-state-text,
-  body:not(.light) .qz-time-hint,
   body:not(.light) .qz-methods-subtitle,
   body:not(.light) .qz-method-text p,
   body:not(.light) .qz-slider-code {
     color: #9e9bb8;
   }
   body:not(.light) .qz-field-label,
-  body:not(.light) .qz-slider-counter,
-  body:not(.light) .qz-time-icon {
+  body:not(.light) .qz-slider-counter {
     color: #b5a9ff;
   }
-  body:not(.light) .qz-time-input-wrap,
-  body:not(.light) .qz-time-input--sm,
   body:not(.light) .qz-method-btn,
   body:not(.light) .qz-filter-tabs,
   body:not(.light) .qz-nav-btn {
     background: #241d42;
     border-color: rgba(255, 255, 255, 0.1);
     color: #f7f7fd;
-  }
-  body:not(.light) .qz-time-input {
-    color: #ffffff;
   }
   body:not(.light) .qz-empty-icon,
   body:not(.light) .qz-slider-avatar,
@@ -1936,6 +2050,20 @@ export default {
     border-color: rgba(225, 29, 72, 0.35);
     color: #fda4af;
   }
+  body:not(.light) .qz-auth-input {
+    background: #241d42;
+    border-color: rgba(255, 255, 255, 0.12);
+    color: #f7f7fd;
+  }
+  body:not(.light) .qz-badge--justified {
+    background: rgba(112, 214, 245, 0.2);
+    color: #70d6f5;
+  }
+  body:not(.light) .qz-st--justified {
+    background: rgba(112, 214, 245, 0.12);
+    color: #70d6f5;
+    border-color: rgba(112, 214, 245, 0.25);
+  }
 }
 
 :global(body.dark) .qz-card,
@@ -1965,9 +2093,6 @@ export default {
 :global(body.dark) .qz-state-text,
 :global(html.dark) .qz-state-text,
 :global(.dark) .qz-state-text,
-:global(body.dark) .qz-time-hint,
-:global(html.dark) .qz-time-hint,
-:global(.dark) .qz-time-hint,
 :global(body.dark) .qz-methods-subtitle,
 :global(html.dark) .qz-methods-subtitle,
 :global(.dark) .qz-methods-subtitle,
@@ -1984,18 +2109,9 @@ export default {
 :global(.dark) .qz-field-label,
 :global(body.dark) .qz-slider-counter,
 :global(html.dark) .qz-slider-counter,
-:global(.dark) .qz-slider-counter,
-:global(body.dark) .qz-time-icon,
-:global(html.dark) .qz-time-icon,
-:global(.dark) .qz-time-icon {
+:global(.dark) .qz-slider-counter {
   color: #b5a9ff;
 }
-:global(body.dark) .qz-time-input-wrap,
-:global(html.dark) .qz-time-input-wrap,
-:global(.dark) .qz-time-input-wrap,
-:global(body.dark) .qz-time-input--sm,
-:global(html.dark) .qz-time-input--sm,
-:global(.dark) .qz-time-input--sm,
 :global(body.dark) .qz-method-btn,
 :global(html.dark) .qz-method-btn,
 :global(.dark) .qz-method-btn,
@@ -2008,11 +2124,6 @@ export default {
   background: #241d42;
   border-color: rgba(255, 255, 255, 0.1);
   color: #f7f7fd;
-}
-:global(body.dark) .qz-time-input,
-:global(html.dark) .qz-time-input,
-:global(.dark) .qz-time-input {
-  color: #ffffff;
 }
 :global(body.dark) .qz-empty-icon,
 :global(html.dark) .qz-empty-icon,
@@ -2114,5 +2225,25 @@ export default {
   background: rgba(225, 29, 72, 0.18);
   border-color: rgba(225, 29, 72, 0.35);
   color: #fda4af;
+}
+:global(body.dark) .qz-auth-input,
+:global(html.dark) .qz-auth-input,
+:global(.dark) .qz-auth-input {
+  background: #241d42;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #f7f7fd;
+}
+:global(body.dark) .qz-badge--justified,
+:global(html.dark) .qz-badge--justified,
+:global(.dark) .qz-badge--justified {
+  background: rgba(112, 214, 245, 0.2);
+  color: #70d6f5;
+}
+:global(body.dark) .qz-st--justified,
+:global(html.dark) .qz-st--justified,
+:global(.dark) .qz-st--justified {
+  background: rgba(112, 214, 245, 0.12);
+  color: #70d6f5;
+  border-color: rgba(112, 214, 245, 0.25);
 }
 </style>

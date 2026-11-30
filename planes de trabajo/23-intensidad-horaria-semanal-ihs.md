@@ -1,7 +1,7 @@
 # Plan de trabajo — Intensidad Horaria Semanal (IHS) por asignatura y curso
 
 - **Origen:** Requerimiento interno de Pandora; dato visible en boletines/informes tipo `INFORME VALORATIVO` (columna `IHS`).
-- **Estado:** Por implementar
+- **Estado:** Implementado localmente (sin commit/push)
 - **Prioridad:** Media-Alta
 - **Destino sugerido en Pandora:** `GestionAcademica.vue` (asignación curso–asignatura), `pandora-nest/src/modules/courses/` (`CourseArea`, DTOs, service, controller), reportes/boletines que muestran `IHS`.
 
@@ -79,16 +79,23 @@ Agregar la variable numérica **IHS (Intensidad Horaria Semanal)** a la relació
 - El informe por periodo muestra IHS real cuando existe.
 - La UI funciona en light, dark y móvil ~360 px, usando estilos `qz-*`.
 
-## 7. Decisiones pendientes para el chat específico
+## 7. Decisiones tomadas
 
-- ¿Nombre técnico del campo: `weeklyHours`, `ihs`, o `weeklyIntensityHours`?
-- ¿IHS es por curso+área global, o por curso+área+año? Esto importa si cambia entre años lectivos.
-- ¿Rango permitido y si acepta decimales (ej. 0.5) o solo enteros?
-- ¿Quién puede editarlo: admin/director/coordinador, o también docente asignado?
-- ¿Debe verse en vistas de estudiante/acudiente o solo en gestión/reportes internos?
+- Nombre técnico: `weeklyHours`.
+- Alcance: curso + área + año lectivo (tabla `course_area_weekly_hours`, índice único `courseId + areaId + year`).
+- Tipo: entero 1–40; `NULL`/ausencia de fila significa “sin definir”.
+- Edición: solo admin/director/coordinador, tanto al vincular como desde el campo de la tarjeta.
+- Visibilidad: solo gestión e informes internos; el endpoint de consulta también está restringido por rol.
+- La IHS pertenece a `course_area`, **no** a `course_area_teacher`: expresa las horas semanales del curso para esa asignatura, independientemente de qué docente imparta las clases.
 
 ## 8. Fuera de alcance
 
 - Cálculo automático de IHS desde horarios/clases.
 - Validación contra malla curricular nacional.
 - Cambios en asignación docente más allá de mostrar/convivir con IHS.
+
+## 9. Notas de implementación local
+
+- Backend: entidad `CourseAreaWeeklyHours`, migración `1795970000000-AddCourseAreaWeeklyHours`, DTOs, `PATCH /courses/:id/areas/:areaId/weekly-hours` y `GET /courses/:id/weekly-hours?year=`.
+- Frontend: `/admin/gestion-academica` mantiene el selector de año en el cuerpo con su aviso y usa el mismo `ion-select`/popover (`qz-popover-year`) que `/admin/cuestionarios`. El campo de IHS se captura en el modal **Editar Curso**, junto a cada asignatura seleccionada, y se guarda para el año elegido al pulsar «Guardar Cambios».
+- Informe por periodo: la columna `IHS` del PDF consume el valor guardado por curso/área/año; si no existe, queda vacía.

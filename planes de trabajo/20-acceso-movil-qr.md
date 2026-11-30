@@ -4,6 +4,7 @@
 - **Estado:** Ya cubierto parcialmente en Pandora
 - **Prioridad:** Media
 - **Destino sugerido en Pandora:** `QrScannerOnboarding.vue`, `QrPreguntas.vue`, `PrintableStudentQr.vue`
+- **Alcance:** QR interno de aula/docente. No se usa en boletines ni documentos para acudientes (plan 25).
 
 ## 1. Descripción
 
@@ -14,7 +15,7 @@ dispositivos móviles. En el sistema original aparece como la primera tarjeta de
 
 - Tarjeta **Acceso Móvil** → `modulos/guiaqrdocente.php` — *“Consulta la plataforma desde tu celular.”*
 - No se exploró el contenido interno en detalle.
-- En el sitio público de proveedor se menciona además certificados con **código de validación QR**.
+- ~~En el sitio público de proveedor se menciona además certificados con **código de validación QR**.~~ Descartado para Pandora: los documentos para acudientes no usan QR (plan 25).
 
 ## 3. Similitudes con Pandora
 
@@ -42,7 +43,7 @@ Pandora ya tiene una implementación más rica:
 1. Auditar `guiaqrdocente.php` en un chat específico para ver qué información consulta.
 2. Decidir si la guía original debe traducirse a una pantalla de ayuda en `HerramientasPage.vue`.
 3. Unificar los QR existentes bajo un mismo esquema de URL (`/qr-preguntas/:id`, `/qr-estudiante/:id`).
-4. Agregar validación QR para boletines/certificados (plan 03) si se requiere.
+4. ~~Agregar validación QR para boletines/certificados (plan 03) si se requiere.~~ Descartado: los documentos para familias no usan QR (plan 25).
 5. Pruebas en Android (Capacitor) y navegador.
 
 ## 6. Criterios de aceptación
@@ -54,8 +55,8 @@ Pandora ya tiene una implementación más rica:
 ## 7. Decisiones pendientes para el chat específico
 
 - ¿Los QR son públicos o requieren sesión?
-- ¿Se usa el mismo QR para estudiante, pregunta y boletín?
-- ¿Se necesita generación de QR para acudientes?
+- ¿Se usa el mismo QR para estudiante y pregunta? (boletines: no, plan 25).
+- ~~¿Se necesita generación de QR para acudientes?~~ No: descartado. Ver plan 25.
 
 ## 8. Fuera de alcance
 

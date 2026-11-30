@@ -35,6 +35,15 @@
             <ion-button v-if="canManage" class="qz-btn" @click="generarOficiales(false)" :disabled="loading || !selectedCourseId || !selectedPeriodId">
               Generar informes oficiales
             </ion-button>
+            <ion-button
+              v-if="canManage && status.pendingOfficialGeneration"
+              class="qz-btn"
+              fill="outline"
+              @click="finalizarPeriodo"
+              :disabled="loading"
+            >
+              Finalizar periodo vencido
+            </ion-button>
           </div>
           <p v-if="status.deadline" class="qz-note">Fecha límite: {{ formatDate(status.deadline) }} <span v-if="status.deadlinePassed" class="qz-warn">(vencida)</span></p>
           <p v-if="status.hasOfficial" class="qz-note">Existe informe oficial generado. El último PDF vigente es el válido.</p>
@@ -47,6 +56,34 @@
               </li>
             </ul>
           </div>
+        </section>
+
+        <section v-if="canManage && status.sheets && status.sheets.length" class="qz-card">
+          <h2 class="qz-card-title">Corregir snapshots por asignatura</h2>
+          <ion-item lines="none" class="qz-field">
+            <ion-label position="stacked">Asignatura</ion-label>
+            <ion-select v-model="selectedSheetId" interface="popover" @ionChange="onSheetChange">
+              <ion-select-option v-for="sh in status.sheets" :key="sh.id" :value="sh.id">
+                {{ sh.areaName || ('Área ' + sh.areaId) }}
+              </ion-select-option>
+            </ion-select>
+          </ion-item>
+          <div class="qz-snapshot-list">
+            <div v-for="row in selectedSheet?.students || []" :key="row.studentId" class="qz-snapshot-row">
+              <span class="qz-snapshot-name">{{ row.studentName }}</span>
+              <ion-input
+                class="qz-snapshot-input"
+                type="number"
+                step="any"
+                min="1"
+                max="5"
+                v-model.number="snapshotEdits[row.studentId]"
+              />
+            </div>
+          </div>
+          <ion-button class="qz-btn" :disabled="savingSnapshot || !selectedSheet" @click="guardarSnapshot">
+            {{ savingSnapshot ? 'Guardando...' : 'Guardar correcciones' }}
+          </ion-button>
         </section>
 
         <section class="qz-card" v-if="canManage">
@@ -77,6 +114,22 @@
           </div>
         </section>
       </div>
+
+      <ion-modal :is-open="showMissingModal" class="qz-modal" @ionModalDidDismiss="showMissingModal = false">
+        <div class="qz-modal-content">
+          <h2 class="qz-card-title">Faltan snapshots de asignaturas</h2>
+          <p class="qz-missing-text">Las siguientes asignaturas no tienen snapshot. Puedes generar el informe con las notas actuales del sistema.</p>
+          <ul class="qz-missing-list">
+            <li v-for="m in missingSnapshots" :key="m.areaId + '-' + m.teacherId">
+              <strong>{{ m.areaName || 'Asignatura' }}</strong> — a cargo de {{ m.teacherName || 'Docente' }}
+            </li>
+          </ul>
+          <div class="qz-actions">
+            <ion-button fill="outline" @click="showMissingModal = false">Cancelar</ion-button>
+            <ion-button @click="confirmarGeneracionConFaltantes">Generar de todos modos</ion-button>
+          </div>
+        </div>
+      </ion-modal>
     </ion-content>
   </ion-page>
 </template>
@@ -84,12 +137,12 @@
 <script>
 import { ref, computed, onMounted } from 'vue';
 import axios from 'axios';
-import { alertController, IonPage, IonHeader, IonToolbar, IonTitle, IonContent, IonButtons, IonBackButton, IonItem, IonLabel, IonSelect, IonSelectOption, IonInput, IonButton } from '@ionic/vue';
+import { alertController, IonPage, IonHeader, IonToolbar, IonTitle, IonContent, IonButtons, IonBackButton, IonItem, IonLabel, IonSelect, IonSelectOption, IonInput, IonButton, IonModal } from '@ionic/vue';
 import { adminOprofesor, adminOdirectivo, tokenHeader, usuarioGet } from '../globalService';
 
 export default {
   name: 'InformesPeriodoPage',
-  components: { IonPage, IonHeader, IonToolbar, IonTitle, IonContent, IonButtons, IonBackButton, IonItem, IonLabel, IonSelect, IonSelectOption, IonInput, IonButton },
+  components: { IonPage, IonHeader, IonToolbar, IonTitle, IonContent, IonButtons, IonBackButton, IonItem, IonLabel, IonSelect, IonSelectOption, IonInput, IonButton, IonModal },
   setup() {
     const usuario = ref(usuarioGet() || {});
     const cursos = ref([]);
@@ -101,7 +154,15 @@ export default {
     const loading = ref(false);
     const savingDeadline = ref(false);
     const deadlineInput = ref('');
+    const showMissingModal = ref(false);
+    const missingSnapshots = ref([]);
+    const selectedSheetId = ref(null);
+    const snapshotEdits = ref({});
+    const savingSnapshot = ref(false);
     const canManage = computed(() => adminOdirectivo());
+    const selectedSheet = computed(() =>
+      (status.value.sheets || []).find((sh) => sh.id === selectedSheetId.value) || null,
+    );
 
     const formatDate = (d) => {
       if (!d) return '—';
@@ -131,6 +192,15 @@ export default {
       try {
         const { data } = await axios.get(`/period-reports/status?courseId=${selectedCourseId.value}&periodId=${selectedPeriodId.value}&year=${year.value}`, tokenHeader());
         status.value = data || { reports: [] };
+        const sheets = status.value.sheets || [];
+        if (sheets.length && !sheets.some((sh) => sh.id === selectedSheetId.value)) {
+          selectedSheetId.value = sheets[0].id;
+        }
+        if (selectedSheet.value) {
+          snapshotEdits.value = Object.fromEntries(
+            (selectedSheet.value.students || []).map((r) => [r.studentId, r.reportedAverage]),
+          );
+        }
         if (status.value.deadline) {
           const d = new Date(status.value.deadline);
           const pad = (n) => String(n).padStart(2, '0');
@@ -177,21 +247,67 @@ export default {
         const missing = data?.missingSubjectSnapshots || data?.response?.missingSubjectSnapshots;
         if (data?.code === 'MISSING_SUBJECT_SNAPSHOTS' && Array.isArray(missing) && missing.length) {
           loading.value = false;
-          const msg = missing.map((m) => `• ${m.areaName || 'Asignatura'} — a cargo de ${m.teacherName || 'Docente'}`).join('\n');
-          const alert = await alertController.create({
-            header: 'Faltan snapshots de asignaturas',
-            message: `Las siguientes asignaturas del curso no tienen reporte/snapshot:\n\n${msg}\n\n¿Desea generar el informe de todos modos con las notas que tengan los docentes en su sistema?`,
-            buttons: [
-              { text: 'Cancelar', role: 'cancel' },
-              { text: 'Generar de todos modos', handler: () => { generarOficiales(true); } },
-            ],
-          });
-          await alert.present();
+          missingSnapshots.value = missing;
+          showMissingModal.value = true;
           return;
         }
         const a = await alertController.create({ header: 'Error', message: data?.message || 'No se pudo generar', buttons: ['OK'] });
         await a.present();
       } finally { loading.value = false; }
+    };
+
+    const confirmarGeneracionConFaltantes = async () => {
+      showMissingModal.value = false;
+      await generarOficiales(true);
+    };
+
+    const finalizarPeriodo = async () => {
+      loading.value = true;
+      try {
+        await axios.post('/period-reports/finalize', {
+          courseId: selectedCourseId.value,
+          periodId: selectedPeriodId.value,
+          year: Number(year.value),
+        }, tokenHeader());
+        await loadStatus();
+      } catch (e) {
+        const data = e?.response?.data;
+        const missing = data?.missingSubjectSnapshots;
+        if (data?.code === 'MISSING_SUBJECT_SNAPSHOTS' && Array.isArray(missing) && missing.length) {
+          missingSnapshots.value = missing;
+          showMissingModal.value = true;
+        } else {
+          const a = await alertController.create({ header: 'Error', message: data?.message || 'No se pudo finalizar el periodo', buttons: ['OK'] });
+          await a.present();
+        }
+      } finally { loading.value = false; }
+    };
+
+    const onSheetChange = () => {
+      snapshotEdits.value = Object.fromEntries(
+        (selectedSheet.value?.students || []).map((r) => [r.studentId, r.reportedAverage]),
+      );
+    };
+
+    const guardarSnapshot = async () => {
+      if (!selectedSheet.value) return;
+      savingSnapshot.value = true;
+      try {
+        for (const row of selectedSheet.value.students || []) {
+          const raw = snapshotEdits.value[row.studentId];
+          const value = raw === '' || raw == null ? null : Number(raw);
+          if (value != null && !Number.isFinite(value)) continue;
+          await axios.patch(
+            `/period-reports/sheet/${selectedSheet.value.id}/student/${row.studentId}`,
+            { reportedAverage: value },
+            tokenHeader(),
+          );
+        }
+        await loadStatus();
+      } catch (e) {
+        const a = await alertController.create({ header: 'Error', message: e?.response?.data?.message || 'No se pudo guardar el snapshot', buttons: ['OK'] });
+        await a.present();
+      } finally { savingSnapshot.value = false; }
     };
 
     const descargar = async (id, fileName) => {
@@ -214,32 +330,43 @@ export default {
       await loadStatus();
     });
 
-    return { cursos, periodos, selectedCourseId, selectedPeriodId, year, status, loading, canManage, deadlineInput, savingDeadline, loadStatus, onCourseChange, guardarDeadline, generarOficiales, descargar, formatDate };
+    return {
+      cursos, periodos, selectedCourseId, selectedPeriodId, year, status, loading, canManage,
+      deadlineInput, savingDeadline, showMissingModal, missingSnapshots, selectedSheetId,
+      selectedSheet, snapshotEdits, savingSnapshot, loadStatus, onCourseChange, guardarDeadline,
+      generarOficiales, confirmarGeneracionConFaltantes, finalizarPeriodo, onSheetChange,
+      guardarSnapshot, descargar, formatDate,
+    };
   },
 };
 </script>
 
 <style scoped>
-.qz-informes-page, .qz-content { --background: var(--ion-background-color, #f5f5fb); }
-.qz-toolbar { --background: var(--ion-background-color, #fff); }
-.qz-title { font-weight: 700; }
+.qz-informes-page, .qz-content { --background: var(--qz-color-bg); }
+.qz-toolbar { --background: var(--qz-color-card-bg); }
+.qz-title { font-weight: 700; color: var(--qz-color-text-main); }
 .qz-wrap { padding: 16px; display: grid; gap: 16px; max-width: 1100px; margin: 0 auto; }
-.qz-card { background: var(--ion-card-background, #fff); border-radius: 16px; padding: 16px; box-shadow: 0 2px 10px rgba(0,0,0,.04); }
-.qz-card-title { margin: 0 0 12px; font-size: 1rem; font-weight: 700; color: var(--ion-text-color); }
+.qz-card { background: var(--qz-color-card-bg); border-radius: 16px; padding: 16px; border: 1px solid var(--qz-color-border); }
+.qz-card-title { margin: 0 0 12px; font-size: 1rem; font-weight: 700; color: var(--qz-color-text-main); }
 .qz-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
-.qz-field { --background: var(--ion-color-light, #f4f5f8); border-radius: 12px; }
+.qz-field { --background: var(--qz-color-bg); --color: var(--qz-color-text-main); border-radius: 12px; }
 .qz-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .qz-btn { --border-radius: 10px; }
-.qz-note { margin: 10px 0 0; color: var(--ion-color-medium); font-size: .9rem; }
-.qz-warn { color: var(--ion-color-danger); font-weight: 600; }
-.qz-missing-box { margin-top: 12px; padding: 12px; border-radius: 12px; border: 1px solid rgba(var(--ion-color-warning-rgb,255,196,9),.35); background: rgba(var(--ion-color-warning-rgb,255,196,9),.10); }
-.qz-missing-title { font-weight: 700; color: var(--ion-text-color); margin-bottom: 4px; }
-.qz-missing-text { margin: 0 0 8px; font-size: .9rem; color: var(--ion-color-medium); }
-.qz-missing-list { margin: 0; padding-left: 18px; color: var(--ion-text-color); font-size: .9rem; }
+.qz-note { margin: 10px 0 0; color: var(--qz-color-text-muted); font-size: .9rem; }
+.qz-warn { color: var(--qz-color-gold); font-weight: 600; }
+.qz-missing-box { margin-top: 12px; padding: 12px; border-radius: 12px; border: 1px solid var(--qz-color-gold); background: var(--qz-color-gold-bg); }
+.qz-missing-title { font-weight: 700; color: var(--qz-color-text-main); margin-bottom: 4px; }
+.qz-missing-text { margin: 0 0 8px; font-size: .9rem; color: var(--qz-color-text-muted); }
+.qz-missing-list { margin: 0; padding-left: 18px; color: var(--qz-color-text-main); font-size: .9rem; }
 .qz-missing-list li + li { margin-top: 4px; }
+.qz-snapshot-list { display: grid; gap: 8px; margin: 12px 0; }
+.qz-snapshot-row { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 8px 10px; border-radius: 10px; background: var(--qz-color-bg); }
+.qz-snapshot-name { font-size: .9rem; color: var(--qz-color-text-main); }
+.qz-snapshot-input { max-width: 90px; --color: var(--qz-color-text-main); }
+.qz-modal-content { padding: 16px; background: var(--qz-color-card-bg); color: var(--qz-color-text-main); }
 .qz-list { display: grid; gap: 10px; }
-.qz-report { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 12px; border: 1px solid var(--ion-color-step-150, #ddd); border-radius: 12px; background: var(--ion-background-color, #fff); }
-.qz-report-name { font-weight: 600; color: var(--ion-text-color); }
-.qz-report-meta { font-size: .82rem; color: var(--ion-color-medium); }
-@media (max-width: 420px) { .qz-wrap { padding: 12px; } .qz-report { flex-direction: column; align-items: stretch; } }
+.qz-report { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 12px; border: 1px solid var(--qz-color-border); border-radius: 12px; background: var(--qz-color-bg); }
+.qz-report-name { font-weight: 600; color: var(--qz-color-text-main); }
+.qz-report-meta { font-size: .82rem; color: var(--qz-color-text-muted); }
+@media (max-width: 420px) { .qz-wrap { padding: 12px; } .qz-report { flex-direction: column; align-items: stretch; } .qz-snapshot-row { flex-direction: column; align-items: stretch; } }
 </style>

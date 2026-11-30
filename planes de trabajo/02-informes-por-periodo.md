@@ -5,6 +5,7 @@
 - **Prioridad:** Alta
 - **Destino sugerido en Pandora:** `src/views/InformesPeriodoPage.vue`, ruta `/admin/informes`
 - **Dependencia clave:** Plan 22 (`22-alcances-codigos-autorizacion.md`) — alcance `grades_report_unlock`, ya implementado en local (sin commitear) en frontend y backend.
+- **Relación con el plan 25:** el boletín usa la identidad institucional configurable (logo, color, marca de agua) y **no incluye QR**; ver `25-personalizacion-educativa.md`.
 
 ## 1. Descripción
 
@@ -25,7 +26,7 @@ No hay generación en tiempo real al registrar notas. No hay versionado: siempre
   - Tabla por área/asignatura: `P1`, `P2`, `Fall` (fallas), `IHS`, `Nota`, `Desempeño` (`BAJO/BÁSICO/ALTO/SUPERIOR`) y juicios/descriptores cualitativos por área.
   - Pie: `PUESTO DEL ALUMNO`, `PROMEDIO DEL ALUMNO`, `LLEGADAS TARDE`.
   - `OBSERVACIONES`: **se deja en blanco** para anotación física/manual ante error humano; no se edita digitalmente en este módulo.
-  - Escala de desempeño nacional, firma de rectoría/director de grado, sitio web con clave de acceso y QR.
+  - Escala de desempeño nacional, firma de rectoría/director de grado, sitio web y clave de acceso como texto plano. Sin QR (plan 25).
 - **Reporte interno docente:** desde `/notas`, el docente puede generar/guardar una planilla interna con promedio general por estudiante. Puede corregir y reenviar las veces que necesite **antes de la fecha de cierre** o **antes de que coordinación haya generado los informes oficiales**.
 - **Fecha límite:** definida por **institución y periodo**. Cada periodo tiene su fecha límite de entrega de planilla. **Todos los docentes la pueden ver en `/notas`**. Si ya venció, **no se pueden enviar planillas de promedios**.
 - **Bloqueo de `/notas`:** lo dispara la **generación/publicación del informe oficial del periodo** por coordinación/admin/rector. No lo dispara la planilla interna del docente.
@@ -122,6 +123,8 @@ No hay generación en tiempo real al registrar notas. No hay versionado: siempre
 - El coordinador/director/rector/admin puede intervenir tras cierre según reglas definidas.
 - Si el promedio del snapshot/reporte no coincide con el promedio en `/notas`, se muestra advertencia visual no tipo `alert`.
 - `OBSERVACIONES` del boletín sale en blanco.
+- El PDF del boletín no contiene QR ni la leyenda *“Scanee el Código para Más Información”*: se retira el bloque QR de `PeriodReportsService.buildPdf()` en `pandora-nest` (`QRCode.toDataURL`, `doc.addImage`, rectángulo y texto) y, si la dependencia `qrcode` queda sin uso, se retira de `package.json`.
+- El boletín aplica la identidad institucional configurada en el plan 25 (logo, color, marca de agua y firmas); sin configuración, usa el nombre de la institución y la paleta actual.
 - No se implementa envío de correos.
 - La vista cumple requisitos del índice: estilos `qz-`, light/dark y móvil ~360 px.
 
@@ -141,7 +144,8 @@ No hay generación en tiempo real al registrar notas. No hay versionado: siempre
 6. **Fase 5 — Frontend informes/panel**
    - Vista `/admin/informes`, consulta/descarga, estados/faltantes, link en panel.
 7. **Fase 6 — PDF/storage**
-   - Plantilla INFORME VALORATIVO, último PDF vigente, ruta interna, QR/clave si aplica.
+   - Plantilla INFORME VALORATIVO, último PDF vigente, ruta interna, personalización del plan 25.
+   - Retirar el bloque QR y la leyenda de `period-reports.service.ts` (y la dependencia `qrcode` si queda sin uso). Éste es el plan responsable de esa eliminación.
 8. **Fase 7 — QA**
    - Permisos, bloqueo, vencimiento, autorización, regeneración, auto-generación, discrepancia, light/dark/móvil.
 
@@ -177,3 +181,46 @@ No hay generación en tiempo real al registrar notas. No hay versionado: siempre
 - Borrado de informes oficiales.
 - Edición digital del campo `OBSERVACIONES` del boletín en esta fase.
 - Cambiar el modelo general de roles/permisos más allá de lo necesario para Plan 02 (Plan 21/22 ya cubren base).
+
+## 12. Anexo — Ajustes heredados del chat del plan 22 (entrega al agente del plan 02)
+
+> **Este anexo es aditivo.** No reemplaza ni reescribe las secciones anteriores; solo deja registrado, para el agente que continúe el plan 02, lo que se acordó en el chat del plan 22 y el proceso que debe seguir. Si alguna línea anterior incorporada por otro agente coincide con este anexo, se mantiene; este anexo es la referencia para la entrega.
+
+### 12.1 Contexto
+
+- Los ajustes de identidad institucional y retirada de QR se trataron en el chat del plan 22, pero **pertenecen al plan 02** porque afectan directamente el boletín oficial generado por `PeriodReportsService`.
+- El detalle técnico completo está en `25-personalizacion-educativa.md`. Aquí solo se condensa lo que el agente del plan 02 debe ejecutar/verificar.
+- En este chat **no se modificó código de producción**: se creó el plan 25 y se alinearon documentos. El usuario indica que el proceso de creación del módulo de personalización ya se realizó; por eso el agente debe **verificar lo existente antes de rehacerlo**.
+
+### 12.2 Ajustes acordados
+
+1. **Sin QR en documentos para acudientes.** El boletín no debe contener el bloque QR ni la leyenda *“Scanee el Código para Más Información”*. En `pandora-nest/src/modules/period-reports/period-reports.service.ts` están el `import QRCode from 'qrcode'`, `qrX`, el rectángulo, `QRCode.toDataURL`, `doc.addImage` y el `doc.text(...)`. Si `qrcode` no se usa en otro lugar del backend, se retira de `package.json`.
+2. **QR interno sí se conserva.** `QrPreguntas.vue`, `PrintableStudentQr.vue`, el escáner de asistencia y OMR son herramientas de aula (plan 20); no se eliminan y nunca se incrustan en boletines.
+3. **Personalización educativa (plan 25).** El boletín debe consumir la configuración institucional: logo, color institucional, marca de agua, firmas y textos de cabecera/pie (sitio web y clave como texto plano). Todo local/offline: sin CDN, fuentes remotas ni validación online. Sin configuración, se mantiene el fallback actual (nombre de institución + paleta `qz-`).
+4. **Aislamiento por institución.** La identidad se resuelve desde la institución del curso del informe; un curso de la institución A nunca usa la identidad de la B.
+5. **Auditoría.** Los cambios de identidad quedan registrados como `BRANDING_UPDATED` (actor, rol, institución, campos, fecha), con el patrón de `PeriodReportAudit`.
+6. **Nota operativa verificada en este chat:** las inasistencias del informe se filtran por `lesson.periodId === periodId` del informe en `AttendanceService.getPeriodSummary()`. Si se toma asistencia en una lección del Periodo 4 y se genera el boletín del Periodo 1, `Fall` sale vacío y `LLEGADAS TARDE: -` con el aviso *“Sin sesiones de clase registradas en el periodo para este curso”*. No es un bug: al verificar, seleccionar el **periodo de la lección** antes de regenerar.
+
+### 12.3 Proceso a seguir para el agente del plan 02
+
+1. **Leer primero** `25-personalizacion-educativa.md` y este anexo. No volver a decidir lo que ya está cerrado aquí.
+2. **Auditar el estado real del repositorio** antes de escribir código:
+   - ¿Sigue presente el bloque QR en `PeriodReportsService.buildPdf()`?
+   - ¿Existe ya `brandingConfig` en `Institute` / DTOs / migración?
+   - ¿Existe ya `PersonalizacionPage.vue`, el helper de branding y los assets en `uploads/branding/{instituteId}/`?
+   - Si el módulo de personalización ya fue creado en otro chat, **consumirlo**; no duplicarlo.
+3. **Backend del boletín:**
+   - Quitar el QR y su leyenda de `buildPdf()`; retirar `qrcode` si queda sin uso.
+   - Resolver la institución desde `course.institute` y pasar la configuración de branding al constructor del PDF.
+   - Aplicar logo/color/marca de agua/firmas/textos en cabecera, tabla, resumen y pie. Mantener `OBSERVACIONES` en blanco y respetar el fallback sin configuración.
+   - Verificar que el PDF siga guardándose en `uploads/informes/...` y descargándose por el endpoint autenticado.
+4. **Frontend:** confirmar que `/admin/informes` sigue generando/descargando el PDF correcto y que la vista de personalización (si ya existe) permite previsualizar el mismo resultado. No reintroducir QR ni enlaces de validación pública.
+5. **Asistencia:** al probar `Fall` y `LLEGADAS TARDE`, generar el informe para el mismo periodo de la lección donde se tomó la asistencia (ver 12.2.6).
+6. **QA obligatoria:**
+   - Regenerar un boletín con inasistencia registrada y comprobar el conteo por área y por periodo.
+   - Comprobar que no aparece QR ni la leyenda de escaneo.
+   - Probar sin red (offline), en light/dark y a ~360 px.
+   - Probar dos instituciones con identidades distintas y el fallback sin configuración.
+   - Ejecutar `npm run build` en `pandora-nest` y `pandora-frontend`.
+7. **Cierre:** cuando todo pase, marcar el estado del plan 02 como `Implementado` y dejar constancia de los archivos tocados. **No hacer commit ni push sin permiso explícito del usuario.**
+

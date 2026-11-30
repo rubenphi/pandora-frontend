@@ -266,6 +266,9 @@
                       }}
                     </span>
                     <span class="qz-date-badge">{{ sess.date }}</span>
+                    <span v-if="sess.startTime" class="qz-time-badge">
+                      Inicio: {{ sess.startTime }}
+                    </span>
                     <span v-if="sess.closingTime" class="qz-time-badge">
                       {{
                         sess.scope === "lesson" ? "Fin clase:" : "Cierre:"
@@ -332,6 +335,9 @@
                     : "JORNADA GENERAL"
                 }}
                 · {{ selectedSession.date }}
+                <span v-if="selectedSession.startTime">
+                  · Inicio {{ selectedSession.startTime }}
+                </span>
               </span>
               <h3 class="qz-detail-title">
                 Curso {{ selectedSession.course?.name }}
@@ -361,6 +367,7 @@
               "
               :lesson-topic="selectedSession.lesson?.topic || ''"
               :initial-date="selectedSession.date"
+              :initial-start-time="selectedSession.startTime || ''"
               @saved="onDetailSaved"
               @dirty-change="isDetailDirty = $event"
             />
