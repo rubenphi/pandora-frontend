@@ -229,6 +229,9 @@
                             <span class="qz-user-code" v-if="user.code">
                               Cód: {{ user.code }}
                             </span>
+                            <span class="qz-user-code" v-if="user.document">
+                              {{ documentTypeLabel(user.documentType) }}: {{ user.document }}
+                            </span>
                           </div>
                         </div>
 
@@ -282,7 +285,7 @@
               <input
                 v-model="teacherSearchQuery"
                 type="text"
-                placeholder="Buscar profesor por nombre, apellido o código..."
+                placeholder="Buscar profesor por nombre, apellido, código o documento..."
                 class="qz-search-input"
               />
             </div>
@@ -313,6 +316,9 @@
                     </h4>
                     <span class="qz-teacher-code" v-if="teacher.code"
                       >Cód: {{ teacher.code }}</span
+                    >
+                    <span class="qz-teacher-code" v-if="teacher.document"
+                      >{{ documentTypeLabel(teacher.documentType) }}: {{ teacher.document }}</span
                     >
                     <span class="qz-teacher-role-tag">{{
                       getRoleLabel(teacher)
@@ -411,6 +417,9 @@
                     </span>
                     <span class="qz-user-code" v-if="user.code"
                       >Cód: {{ user.code }}</span
+                    >
+                    <span class="qz-user-code" v-if="user.document"
+                      >{{ documentTypeLabel(user.documentType) }}: {{ user.document }}</span
                     >
                   </div>
                 </div>
@@ -736,6 +745,9 @@
                 <span class="qz-user-code" v-if="student.code">
                   Cód: {{ student.code }}
                 </span>
+                <span class="qz-user-code" v-if="student.document">
+                  {{ documentTypeLabel(student.documentType) }}: {{ student.document }}
+                </span>
               </div>
             </div>
 
@@ -795,6 +807,7 @@ import { ref, computed } from "vue";
 import { tokenHeader, usuarioGet, currentServerYear } from "../globalService";
 import UserImportWizardModal from "../components/UserImportWizardModal.vue";
 import QzSelect from "../components/common/QzSelect.vue";
+import { documentTypeLabel } from "../utils/documentTypes";
 
 import {
   IonPage,
@@ -1421,7 +1434,7 @@ export default {
       const q = courseSearchQuery.value.trim().toLowerCase();
       if (!q) return usersCourse.value;
       return usersCourse.value.filter((u) => {
-        const full = `${u.name} ${u.lastName} ${u.code || ""}`.toLowerCase();
+        const full = `${u.name} ${u.lastName} ${u.code || ""} ${u.document || ""}`.toLowerCase();
         return full.includes(q);
       });
     });
@@ -1431,8 +1444,8 @@ export default {
       if (!q) return allTeachers.value;
       return allTeachers.value.filter((t) => {
         const full = `${t.name} ${t.lastName} ${t.code || ""} ${
-          t.email || ""
-        }`.toLowerCase();
+          t.document || ""
+        } ${t.email || ""}`.toLowerCase();
         return full.includes(q);
       });
     });
@@ -1441,7 +1454,7 @@ export default {
       const q = unassignedSearchQuery.value.trim().toLowerCase();
       if (!q) return unassignedUsers.value;
       return unassignedUsers.value.filter((u) => {
-        const full = `${u.name} ${u.lastName} ${u.code || ""}`.toLowerCase();
+        const full = `${u.name} ${u.lastName} ${u.code || ""} ${u.document || ""}`.toLowerCase();
         return full.includes(q);
       });
     });
@@ -1522,6 +1535,7 @@ export default {
     return {
       router,
       navigateTo,
+      documentTypeLabel,
       usuario,
       years,
       selectedYear,

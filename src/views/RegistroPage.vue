@@ -129,6 +129,35 @@
               </div>
             </div>
 
+            <div class="qz-form-grid">
+              <div class="qz-field-group">
+                <label class="qz-field-label">Documento de identidad</label>
+                <div class="qz-input-box" :class="{ 'qz-input-box--focused': focusedField === 'document' }">
+                  <ion-icon :icon="cardOutline" class="qz-input-icon"></ion-icon>
+                  <input
+                    v-model="formData.document"
+                    type="text"
+                    placeholder="Si es igual al código, déjalo vacío"
+                    class="qz-native-input"
+                    @focus="focusedField = 'document'"
+                    @blur="focusedField = null"
+                  />
+                </div>
+              </div>
+
+              <div class="qz-field-group">
+                <label class="qz-field-label">Tipo de documento</label>
+                <div class="qz-select-box">
+                  <select id="iTDoc" v-model="formData.documentType" class="qz-native-input">
+                    <option value="">Selecciona ...</option>
+                    <option v-for="tipo in documentTypes" :key="tipo.value" :value="tipo.value">
+                      {{ tipo.label }}
+                    </option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
             <div v-if="!esAdmin" class="qz-field-group">
               <label class="qz-field-label">Invitación de la institución</label>
               <div class="qz-input-box" :class="{ 'qz-input-box--focused': focusedField === 'invitation' }">
@@ -334,6 +363,7 @@ import {
 import { ref } from "vue";
 import { useRouter } from "vue-router";
 import { adminOdirectivo, tokenHeader, selectedYear as selectedYearService, currentServerYear } from "../globalService";
+import { DOCUMENT_TYPES, DEFAULT_DOCUMENT_TYPE } from "../utils/documentTypes";
 
 export default {
   components: {
@@ -484,6 +514,7 @@ export default {
       selectedGroupId,
       cursosInstituto,
       gruposCursoDestino,
+      documentTypes: DOCUMENT_TYPES,
       getCursos,
       getGruposCurso,
     };
@@ -495,6 +526,8 @@ export default {
         lastName: "",
         email: "",
         code: "",
+        document: "",
+        documentType: DEFAULT_DOCUMENT_TYPE,
         telephone: "", // Added telephone field
         instituteInvitation: "",
         password: "",
@@ -591,6 +624,8 @@ export default {
           lastName: this.formData.lastName,
           email: this.formData.email,
           code: this.formData.code,
+          document: this.formData.document || this.formData.code,
+          documentType: this.formData.documentType || DEFAULT_DOCUMENT_TYPE,
           telephone: this.formData.telephone || undefined,
           password: this.formData.password,
           exist: true,

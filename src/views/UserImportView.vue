@@ -79,6 +79,28 @@
                 ></ion-input>
               </ion-item>
               <ion-item>
+                <ion-label position="stacked">Documento de identidad</ion-label>
+                <ion-input
+                  v-model="user.document"
+                  placeholder="Si es igual al código, déjalo vacío"
+                  @ionInput="user.documentProvided = !!$event.target.value"
+                ></ion-input>
+              </ion-item>
+              <ion-item>
+                <ion-label position="stacked">Tipo de documento</ion-label>
+                <ion-select
+                  id="iTDoc"
+                  v-model="user.documentType"
+                  interface="popover"
+                  placeholder="Selecciona ..."
+                >
+                  <ion-select-option value="">Selecciona ...</ion-select-option>
+                  <ion-select-option v-for="tipo in documentTypes" :key="tipo.value" :value="tipo.value">
+                    {{ tipo.label }}
+                  </ion-select-option>
+                </ion-select>
+              </ion-item>
+              <ion-item>
                 <ion-label position="stacked">Teléfono</ion-label>
                 <ion-input
                   v-model="user.telephone"
@@ -174,6 +196,7 @@ import * as XLSX from "xlsx";
 import axios from "axios";
 import { onIonViewWillEnter } from "@ionic/vue";
 import { tokenHeader, usuarioGet } from "../globalService";
+import { DOCUMENT_TYPES, parseDocumentType } from "../utils/documentTypes";
 
 /**
  * @typedef {object} UserImportData
@@ -299,6 +322,16 @@ export default defineComponent({
       }
     };
 
+    const pickColumn = (row, names) => {
+      for (const name of names) {
+        const value = row[name];
+        if (value !== undefined && value !== null && String(value).trim()) {
+          return String(value).trim();
+        }
+      }
+      return "";
+    };
+
     // Refactored file processing logic
     const processFile = async (file) => {
       const reader = new FileReader();
@@ -337,11 +370,32 @@ export default defineComponent({
             }
           }
 
+          const importedDocument = pickColumn(row, [
+            "Documento",
+            "documento",
+            "Cedula",
+            "Cédula",
+            "Identificacion",
+            "Identificación",
+          ]);
+          const importedDocumentType = parseDocumentType(
+            pickColumn(row, [
+              "TipoDocumento",
+              "Tipo de documento",
+              "Tipo de Documento",
+              "TipoDoc",
+              "Tipo de Identificación",
+            ])
+          );
+
           const user = {
             name: row.Nombre || "",
             lastName: row.Apellido || "",
             email: row.Email || `${row.Codigo}@yopmail.com`,
             code: row.Codigo ? String(row.Codigo) : "",
+            document: importedDocument || (row.Codigo ? String(row.Codigo) : ""),
+            documentProvided: !!importedDocument,
+            documentType: importedDocumentType,
             telephone: row.Telefono ? String(row.Telefono) : "",
             password: row.Contraseña ? String(row.Contraseña) : "defaultpassword",
             exist: true,
@@ -433,6 +487,8 @@ export default defineComponent({
           Apellido: "Perez",
           Email: "juan.perez@example.com",
           Codigo: "001",
+          Documento: "001",
+          TipoDocumento: "TI",
           Contraseña: "password123",
           "Rol en Sistema": "estudiante",
           Curso: "Matematicas",
@@ -443,6 +499,8 @@ export default defineComponent({
           Apellido: "Gomez",
           Email: "maria.gomez@example.com",
           Codigo: "002",
+          Documento: "002",
+          TipoDocumento: "TI",
           Contraseña: "password123",
           "Rol en Sistema": "estudiante",
           Curso: "Historia",
@@ -453,6 +511,8 @@ export default defineComponent({
           Apellido: "Ruiz",
           Email: "carlos.ruiz@example.com",
           Codigo: "003",
+          Documento: "12345678",
+          TipoDocumento: "CC",
           Contraseña: "password123",
           "Rol en Sistema": "profesor",
           Curso: "",
@@ -486,7 +546,7 @@ export default defineComponent({
     const doImport = async () => {
       try {
         const usersToSend = usersToImport.value.map((user) => {
-          return {
+          const payload = {
             name: user.name,
             lastName: user.lastName,
             email: user.email,
@@ -497,6 +557,13 @@ export default defineComponent({
             courseId: user.course,
             telephone: String(user.telephone || ""),
           };
+          if (user.documentProvided && String(user.document || "").trim()) {
+            payload.document = String(user.document).trim();
+          }
+          if (String(user.documentType || "").trim()) {
+            payload.documentType = String(user.documentType).trim();
+          }
+          return payload;
         });
 
         await axios.post("/users/bulk", {
@@ -628,6 +695,7 @@ export default defineComponent({
 
     return {
       usersToImport,
+      documentTypes: DOCUMENT_TYPES,
       generateSampleExcel,
       submitImport,
       cursos,

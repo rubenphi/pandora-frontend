@@ -58,6 +58,7 @@ Estas reglas aplican a todos los planes listados y deben pegarse también en el 
 | 23 | [Intensidad Horaria Semanal (IHS) por asignatura y curso](23-intensidad-horaria-semanal-ihs.md) | Requerimiento interno; columna IHS en informes valorativos | Media-Alta |
 | 24 | [Múltiples sesiones de asistencia por lección](24-asistencia-multiple-por-leccion.md) | Requerimiento interno; `/admin/asistencia` y Plan 02 | Alta |
 | 25 | [Personalización educativa](25-personalizacion-educativa.md) | Requerimiento interno; identidad institucional offline y sin QR para familias | Alta |
+| 26 | [Rediseño moderno del informe de notas](26-rediseno-moderno-informe-notas.md) | Requerimiento interno; estilo contemporáneo tipo factura corporativa para informes valorativos | Alta |
 
 ## Convenciones usadas en cada plan
 

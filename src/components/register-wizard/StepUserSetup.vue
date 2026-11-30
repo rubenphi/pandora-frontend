@@ -94,6 +94,38 @@
         </div>
 
         <div class="qz-field-group">
+          <label class="qz-field-label">Documento de identidad</label>
+          <div
+            class="qz-input-box"
+            :class="{ 'qz-input-box--focused': focused === 'document' }"
+          >
+            <ion-icon :icon="cardOutline" class="qz-input-icon"></ion-icon>
+            <input
+              v-model="localUser.document"
+              type="text"
+              placeholder="Si es igual al código, déjalo vacío"
+              class="qz-native-input"
+              @focus="focused = 'document'"
+              @blur="focused = null"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div class="qz-form-grid">
+        <div class="qz-field-group">
+          <label class="qz-field-label">Tipo de documento</label>
+          <div class="qz-input-box">
+            <select id="iTDoc" v-model="localUser.documentType" class="qz-native-input">
+              <option value="">Selecciona ...</option>
+              <option v-for="tipo in documentTypes" :key="tipo.value" :value="tipo.value">
+                {{ tipo.label }}
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <div class="qz-field-group">
           <label class="qz-field-label">Teléfono</label>
           <div
             class="qz-input-box"
@@ -172,6 +204,7 @@ import {
   mailOutline,
   personOutline,
 } from "ionicons/icons";
+import { DOCUMENT_TYPES, DEFAULT_DOCUMENT_TYPE } from "../../utils/documentTypes";
 
 export default {
   components: { IonIcon },
@@ -181,6 +214,8 @@ export default {
   emits: ["next", "back", "update:user"],
   setup(props, { emit }) {
     const localUser = reactive({ ...props.user });
+    if (!localUser.documentType) localUser.documentType = DEFAULT_DOCUMENT_TYPE;
+    if (!localUser.document) localUser.document = "";
     const focused = ref(null);
     const showPassword = ref(false);
     const errorMsg = ref("");
@@ -221,6 +256,7 @@ export default {
 
     return {
       localUser,
+      documentTypes: DOCUMENT_TYPES,
       focused,
       showPassword,
       errorMsg,

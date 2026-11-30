@@ -1707,6 +1707,7 @@ import {
 import { LessonType } from "../globalService";
 import GeneradorPlanilla from "../components/GeneradorPlanilla.vue";
 import { expirationForScope } from "../utils/invitationScopes.js";
+import { documentTypeLabel } from "../utils/documentTypes";
 
 export default {
   components: {
@@ -2950,14 +2951,16 @@ export default {
 
       pdf.setFont("helvetica", "bold");
       pdf.setTextColor(70, 80, 100);
-      pdf.text("Código:", col1X, row2Y);
+      pdf.text("Documento:", col1X, row2Y);
       pdf.setFont("helvetica", "normal");
       pdf.setTextColor(20, 20, 30);
-      pdf.text(
-        String(student.document || student.code || "N/A"),
-        col1X + 18,
-        row2Y,
-      );
+      const documentoTexto = [
+        documentTypeLabel(student.documentType),
+        student.document || student.code || "N/A",
+      ]
+        .filter(Boolean)
+        .join(" ");
+      pdf.text(documentoTexto, col1X + 22, row2Y);
 
       pdf.setFont("helvetica", "bold");
       pdf.setTextColor(70, 80, 100);

@@ -51,6 +51,28 @@
           ></ion-input>
         </ion-item>
         <ion-item>
+          <ion-label position="stacked">Documento de identidad</ion-label>
+          <ion-input
+            v-model="formData.document"
+            placeholder="Número de documento"
+            clear-input
+          ></ion-input>
+        </ion-item>
+        <ion-item>
+          <ion-label position="stacked">Tipo de documento</ion-label>
+          <ion-select
+            id="iTDoc"
+            v-model="formData.documentType"
+            interface="popover"
+            placeholder="Selecciona ..."
+          >
+            <ion-select-option value="">Selecciona ...</ion-select-option>
+            <ion-select-option v-for="tipo in documentTypes" :key="tipo.value" :value="tipo.value">
+              {{ tipo.label }}
+            </ion-select-option>
+          </ion-select>
+        </ion-item>
+        <ion-item>
           <ion-label position="stacked">Teléfono</ion-label>
           <ion-input
             v-model="formData.telephone"
@@ -108,6 +130,8 @@ import {
   IonItem,
   IonLabel,
   IonInput,
+  IonSelect,
+  IonSelectOption,
   IonPage,
   IonHeader,
   IonToolbar,
@@ -124,6 +148,11 @@ import axios from "axios";
 import { arrowBackOutline, checkmarkOutline } from "ionicons/icons";
 import { ref } from "vue";
 import { tokenHeader } from "../globalService";
+import {
+  DOCUMENT_TYPES,
+  DEFAULT_DOCUMENT_TYPE,
+  normalizeDocumentType,
+} from "../utils/documentTypes";
 
 export default {
   components: {
@@ -139,6 +168,8 @@ export default {
     IonItem,
     IonLabel,
     IonInput,
+    IonSelect,
+    IonSelectOption,
     IonToast,
   },
   setup() {
@@ -170,6 +201,7 @@ export default {
       errorMessage,
       userLoged,
       route,
+      documentTypes: DOCUMENT_TYPES,
     };
   },
   data() {
@@ -179,6 +211,8 @@ export default {
         lastName: "",
         email: "",
         code: "",
+        document: "",
+        documentType: DEFAULT_DOCUMENT_TYPE,
         telephone: "", // Added telephone field
         instituteInvitation: "",
         password: "",
@@ -213,6 +247,8 @@ export default {
           lastName: userData.lastName,
           email: userData.email,
           code: userData.code,
+          document: userData.document || userData.code || "",
+          documentType: normalizeDocumentType(userData.documentType),
           telephone: userData.telephone, // Added telephone field
           password: "", // Password siempre vacío inicialmente
         };

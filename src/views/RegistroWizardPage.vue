@@ -106,6 +106,7 @@ import {
 } from "@ionic/vue";
 import { arrowBackOutline } from "ionicons/icons";
 import { tokenHeader } from "../globalService";
+import { DEFAULT_DOCUMENT_TYPE } from "../utils/documentTypes";
 import StepRoleSelection from "../components/register-wizard/StepRoleSelection.vue";
 import StepInstitutionChoice from "../components/register-wizard/StepInstitutionChoice.vue";
 import StepInstituteSetup from "../components/register-wizard/StepInstituteSetup.vue";
@@ -195,6 +196,10 @@ const finishWizard = async () => {
         lastName: wizardState.user.lastName.trim(),
         email: wizardState.user.email.trim() || undefined,
         code: wizardState.user.code.trim(),
+        document:
+          wizardState.user.document?.trim() || wizardState.user.code.trim(),
+        documentType:
+          wizardState.user.documentType || DEFAULT_DOCUMENT_TYPE,
         telephone: wizardState.user.telephone.trim() || undefined,
         password: wizardState.user.password,
       },

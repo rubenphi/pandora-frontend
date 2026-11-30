@@ -6,7 +6,10 @@
         <p><strong>Estudiante:</strong> {{ estudiante.lastName }} {{ estudiante.name }}</p>
         <p><strong>Curso:</strong> {{ cursoSelected?.name || 'N/A' }}</p>
         <p><strong>Área:</strong> {{ areaSelected?.name || 'N/A' }}</p>
-        <p v-if="estudiante.document"><strong>Código:</strong> {{ estudiante.document }}</p>
+        <p v-if="estudiante.code"><strong>Código:</strong> {{ estudiante.code }}</p>
+        <p v-if="estudiante.document">
+          <strong>Documento:</strong> {{ documentTypeLabel(estudiante.documentType) }} {{ estudiante.document }}
+        </p>
       </div>
       
       <div class="grades-summary">
@@ -106,6 +109,8 @@
 </template>
 
 <script>
+import { documentTypeLabel } from "../utils/documentTypes";
+
 export default {
   name: "StudentReportPDFTemplate",
   props: {
@@ -123,6 +128,7 @@ export default {
     },
   },
   methods: {
+    documentTypeLabel,
     getGradeColorClass(grade) {
       if (grade === null || grade === undefined || isNaN(grade)) return "";
       const val = parseFloat(grade);

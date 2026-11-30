@@ -215,6 +215,39 @@
                 </select>
               </div>
 
+              <!-- Número de documento (si difiere del código) -->
+              <div class="qz-field-box">
+                <label class="qz-field-label">Número de documento (Opcional)</label>
+                <select v-model="fieldMap.documentCol" class="qz-select">
+                  <option :value="null">-- Usar el código como documento --</option>
+                  <option v-for="col in detectedColumns" :key="col.index" :value="col.index">
+                    {{ col.letter }}: {{ col.label }}
+                  </option>
+                </select>
+              </div>
+
+              <!-- Tipo de documento por columna (opcional) -->
+              <div class="qz-field-box">
+                <label class="qz-field-label">Tipo de documento por columna (Opcional)</label>
+                <select v-model="fieldMap.documentTypeCol" class="qz-select">
+                  <option :value="null">-- Usar el tipo fijo indicado abajo --</option>
+                  <option v-for="col in detectedColumns" :key="col.index" :value="col.index">
+                    {{ col.letter }}: {{ col.label }}
+                  </option>
+                </select>
+              </div>
+
+              <!-- Tipo de documento fijo -->
+              <div class="qz-field-box">
+                <label class="qz-field-label">Tipo de documento</label>
+                <select id="iTDoc" v-model="fieldMap.defaultDocumentType" class="qz-select">
+                  <option value="">Selecciona ...</option>
+                  <option v-for="tipo in documentTypes" :key="tipo.value" :value="tipo.value">
+                    {{ tipo.label }}
+                  </option>
+                </select>
+              </div>
+
               <!-- Correo original (si existe) -->
               <div class="qz-field-box">
                 <label class="qz-field-label">Columna de Correo (Opcional)</label>
@@ -663,6 +696,7 @@
                     <th>Nombres</th>
                     <th>Apellidos</th>
                     <th>Documento</th>
+                    <th>Tipo</th>
                     <th>Correo</th>
                     <th>Contraseña</th>
                     <th>Curso Asignado</th>
@@ -673,7 +707,8 @@
                     <td>{{ idx + 1 }}</td>
                     <td><strong>{{ user.name }}</strong></td>
                     <td>{{ user.lastName }}</td>
-                    <td><code>{{ user.code }}</code></td>
+                    <td><code>{{ user.document || user.code }}</code></td>
+                    <td>{{ user.documentType ? documentTypeLabel(user.documentType) : "—" }}</td>
                     <td>
                       {{ user.email }}
                       <span v-if="user.isDuplicateEmail" class="qz-badge-duplicate" title="Compartía correo en el Excel (comodín). Se reemplazó por correo único.">Comodín</span>
@@ -768,6 +803,13 @@ import {
 import * as XLSX from "xlsx";
 import axios from "axios";
 import { tokenHeader, usuarioGet } from "../globalService";
+import {
+  DOCUMENT_TYPES,
+  DEFAULT_DOCUMENT_TYPE,
+  normalizeDocumentType,
+  parseDocumentType,
+  documentTypeLabel,
+} from "../utils/documentTypes";
 
 export default defineComponent({
   name: "UserImportWizardModal",
@@ -813,6 +855,9 @@ export default defineComponent({
       nameCol: null,
       lastNameCol: null,
       codeCol: null,
+      documentCol: null,
+      documentTypeCol: null,
+      defaultDocumentType: DEFAULT_DOCUMENT_TYPE,
       emailCol: null,
       telephoneCol: null,
       headquartersCol: null,
@@ -937,6 +982,9 @@ export default defineComponent({
         nameCol: null,
         lastNameCol: null,
         codeCol: null,
+        documentCol: null,
+        documentTypeCol: null,
+        defaultDocumentType: DEFAULT_DOCUMENT_TYPE,
         emailCol: null,
         telephoneCol: null,
         headquartersCol: null,
@@ -1206,6 +1254,14 @@ export default defineComponent({
     const autoSuggestFieldMappings = (cols) => {
       cols.forEach((col) => {
         const l = col.label.toLowerCase();
+        const esDocumento =
+          l.includes("documento") ||
+          l.includes("cédula") ||
+          l.includes("cedula") ||
+          l.includes("t.i") ||
+          l.includes("identific");
+        const esTipoDocumento =
+          l.includes("tipo") && (esDocumento || l.includes("doc"));
         if (
           !fieldMap.value.nameCol &&
           (l.includes("nombre") || l.includes("primer nombre") || l.includes("nombres")) &&
@@ -1217,19 +1273,22 @@ export default defineComponent({
           (l.includes("apellido") || l.includes("primer apellido") || l.includes("apellidos"))
         ) {
           fieldMap.value.lastNameCol = col.index;
+        } else if (fieldMap.value.documentTypeCol === null && esTipoDocumento) {
+          fieldMap.value.documentTypeCol = col.index;
         } else if (
           !fieldMap.value.codeCol &&
-          (l.includes("documento") ||
-            l.includes("cédula") ||
-            l.includes("cedula") ||
-            l.includes("t.i") ||
-            l.includes("identific") ||
+          (esDocumento ||
             l.includes("código") ||
             l.includes("codigo") ||
             l.includes("id"))
         ) {
           fieldMap.value.codeCol = col.index;
+          if (esDocumento && fieldMap.value.documentCol === null) {
+            fieldMap.value.documentCol = col.index;
+          }
           columnTypes.value[col.index] = "number"; // Limpieza de miles por defecto para documento
+        } else if (fieldMap.value.documentCol === null && esDocumento) {
+          fieldMap.value.documentCol = col.index;
         } else if (
           !fieldMap.value.emailCol &&
           (l.includes("correo") || l.includes("email") || l.includes("mail"))
@@ -1429,6 +1488,8 @@ export default defineComponent({
         const rawName = fieldMap.value.nameCol !== null ? row[fieldMap.value.nameCol] : "";
         const rawLastName = fieldMap.value.lastNameCol !== null ? row[fieldMap.value.lastNameCol] : "";
         const rawCode = fieldMap.value.codeCol !== null ? row[fieldMap.value.codeCol] : "";
+        const rawDocument = fieldMap.value.documentCol !== null ? row[fieldMap.value.documentCol] : "";
+        const rawDocumentType = fieldMap.value.documentTypeCol !== null ? row[fieldMap.value.documentTypeCol] : "";
         const rawEmail = fieldMap.value.emailCol !== null ? row[fieldMap.value.emailCol] : "";
         const rawTelephone = fieldMap.value.telephoneCol !== null ? row[fieldMap.value.telephoneCol] : "";
 
@@ -1458,6 +1519,19 @@ export default defineComponent({
           }
         }
         const code = formatValueByType(rawCode, columnTypes.value[fieldMap.value.codeCol]);
+        const rawDocumentText = String(rawDocument ?? "").trim();
+        // Si la columna viene vacía no enviamos documento: así se conserva el
+        // documento corregido manualmente en usuarios ya existentes.
+        const document = rawDocumentText
+          ? formatValueByType(rawDocument, columnTypes.value[fieldMap.value.documentCol])
+          : "";
+        const documentProvided = !!rawDocumentText;
+        const documentTypeFromColumn = fieldMap.value.documentTypeCol !== null
+          ? parseDocumentType(rawDocumentType)
+          : "";
+        const documentType =
+          documentTypeFromColumn ||
+          (documentProvided ? normalizeDocumentType(fieldMap.value.defaultDocumentType) : "");
         const telephone = formatValueByType(rawTelephone, columnTypes.value[fieldMap.value.telephoneCol]);
 
         // Generate password
@@ -1554,6 +1628,9 @@ export default defineComponent({
           name: name || "Sin Nombre",
           lastName: lastName || "Sin Apellido",
           code: code || String(Date.now()),
+          document,
+          documentProvided,
+          documentType,
           email,
           password: password || "123456",
           telephone: telephone || "",
@@ -1781,7 +1858,7 @@ export default defineComponent({
             }
           }
 
-          return {
+          const payload = {
             name: u.name,
             lastName: u.lastName,
             email: u.email,
@@ -1792,6 +1869,13 @@ export default defineComponent({
             courseId: resolvedCourseId ? Number(resolvedCourseId) : undefined,
             exist: true,
           };
+          if (u.documentProvided && String(u.document || "").trim()) {
+            payload.document = String(u.document).trim();
+          }
+          if (String(u.documentType || "").trim()) {
+            payload.documentType = String(u.documentType).trim();
+          }
+          return payload;
         });
 
         // 3. Enviar lote masivo
@@ -1849,6 +1933,8 @@ export default defineComponent({
       detectedColumns,
       rawRowsPreview,
       fieldMap,
+      documentTypes: DOCUMENT_TYPES,
+      documentTypeLabel,
       columnTypes,
       passwordConfig,
       emailConfig,
