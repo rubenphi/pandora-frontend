@@ -1,11 +1,12 @@
 # Plan de trabajo — Informes académicos por periodo
 
 - **Origen:** ColegiosOnline `informes.php`
-- **Estado:** Por implementar
+- **Estado:** En cierre — solución funcional implementada; pendientes ajustes menores de interfaz y QA visual final. No se marca `Implementado` hasta cerrar ese QA.
 - **Prioridad:** Alta
 - **Destino sugerido en Pandora:** `src/views/InformesPeriodoPage.vue`, ruta `/admin/informes`
 - **Dependencia clave:** Plan 22 (`22-alcances-codigos-autorizacion.md`) — alcance `grades_report_unlock`, ya implementado en local (sin commitear) en frontend y backend.
 - **Relación con el plan 25:** el boletín usa la identidad institucional configurable (logo, color, marca de agua) y **no incluye QR**; ver `25-personalizacion-educativa.md`.
+- **Relación con el plan 26:** el rediseño moderno del boletín ya está aplicado en código (ondas, dos columnas, badges, tabla sin enrejado, KPIs, escala horizontal y firmas); ver `26-rediseno-moderno-informe-notas.md`. Su estado documental se cerrará junto con el QA visual.
 
 ## 1. Descripción
 
@@ -223,4 +224,131 @@ No hay generación en tiempo real al registrar notas. No hay versionado: siempre
    - Probar dos instituciones con identidades distintas y el fallback sin configuración.
    - Ejecutar `npm run build` en `pandora-nest` y `pandora-frontend`.
 7. **Cierre:** cuando todo pase, marcar el estado del plan 02 como `Implementado` y dejar constancia de los archivos tocados. **No hacer commit ni push sin permiso explícito del usuario.**
+
+## 13. Solución implementada hasta el momento
+
+> Esta sección es la constancia del estado real del código. Las secciones 2, 5 y 10 siguen siendo el diseño original; donde difieran, prevalece lo descrito aquí. El módulo está funcionando, pero el plan no se marca `Implementado` hasta cerrar los detalles de interfaz y el QA visual final.
+
+### 13.1 Arquitectura y archivos principales
+
+Backend (`pandora-nest`):
+
+- `src/modules/period-reports/period-reports.controller.ts`: endpoints REST autenticados.
+- `src/modules/period-reports/period-reports.service.ts`: reglas de negocio, snapshots, bloqueo, autorización, generación/regeneración y construcción del PDF con `jsPDF`.
+- Entidades en `src/modules/period-reports/entities/`:
+  - `PeriodDeadline`: fecha límite única por `institute + period + year`.
+  - `PeriodReportSheet`: snapshot por `course + period + year + area`, con estados `SUBMITTED`, `LOCKED_BY_OFFICIAL` y `REOPENED_BY_AUTH`.
+  - `PeriodReportSheetStudent`: `reportedAverage`, `sourceAverage`, `editedByCoordinator`, `coordinatorEditedBy`, `coordinatorEditedAt`.
+  - `PeriodOfficialReport`: último PDF vigente por `student + course + period + year`, con `filePath`, `fileName`, `generatedAt` y `sourceSheet`.
+  - `PeriodReportUnlockGrant`: desbloqueo temporal por usuario con `targetId` exacto y `expiresAt`.
+  - `PeriodReportAudit`: auditoría de todas las acciones del ciclo.
+- `src/database/migrations/1795990000000-NormalizePeriodReportSheetArea.ts`: corrige snapshots legacy con `areaId = NULL`; `PeriodReportSheet.area` quedó no nullable.
+- `src/modules/grades/grades.service.ts`: llama a `PeriodReportsService.assertCanEditGrades()` antes de crear/actualizar notas.
+- `src/modules/attendance/attendance.service.ts`: también respeta el bloqueo del informe oficial.
+- `src/modules/institutes/academic-config.util.ts`: resuelve `academicConfig` vigente por año y la paleta de desempeño configurada en `/admin/evaluacion`.
+
+Frontend (`pandora-frontend`):
+
+- `src/views/NotasPage.vue`: fecha límite, bloqueo de envío, discrepancias y flujo `grades_report_unlock`.
+- `src/views/InformesPeriodoPage.vue`: consulta, generación, finalización, corrección de snapshots y descarga.
+- `src/views/PersonalizacionPage.vue`: identidad institucional y vista previa del boletín.
+- `src/utils/documentBranding.js`: helper de branding, marca de agua y paleta de desempeño.
+- `src/router/index.js`: ruta `/admin/informes`.
+- `src/views/PanelPage.vue`: acceso desde el panel.
+
+### 13.2 Endpoints implementados
+
+| Método | Ruta | Propósito |
+|---|---|---|
+| `GET` | `/period-reports/deadlines?instituteId=&year=` | Consultar fechas límite. |
+| `POST` | `/period-reports/deadlines` | Configurar fecha límite (`Admin`, `Director`, `Coordinator`). |
+| `GET` | `/period-reports/status?courseId=&periodId=&year=&areaId=` | Estado completo: deadline, oficial, permisos, snapshots faltantes, unlock, discrepancias y asistencia. **No genera PDFs**. |
+| `POST` | `/period-reports/sheet/submit` | Enviar/reenviar planilla de promedios por área. |
+| `PATCH` | `/period-reports/sheet/:sheetId/student/:studentId` | Corregir snapshot (`Admin`, `Director`, `Coordinator`). |
+| `POST` | `/period-reports/generate` | Generar/regenerar informes oficiales (`Admin`, `Director`, `Coordinator`). |
+| `POST` | `/period-reports/finalize` | Cierre idempotente de periodo vencido (`Admin`, `Director`, `Coordinator`). |
+| `POST` | `/period-reports/unlock` | Consumir código `grades_report_unlock` y crear grant temporal. |
+| `GET` | `/period-reports/:id/view` | Visualizar PDF autenticado. |
+| `GET` | `/period-reports/:id/download` | Descargar PDF autenticado. |
+
+La ruta de archivos es interna: `uploads/informes/{year}/{courseName-courseId}/{periodName-periodId}/{studentName-studentId}.pdf`. No hay acceso público directo; el servicio valida institución del usuario antes de servir el archivo y audita `REPORT_DOWNLOADED`.
+
+### 13.3 Cómo funciona el ciclo
+
+1. Coordinación configura la fecha límite por institución/periodo/año. `/notas` la muestra a todos los docentes.
+2. El docente califica normalmente. `/notas` sigue siendo la fuente de verdad; no se generan boletines al guardar notas.
+3. El docente envía desde `/notas` una planilla por **área/asignatura** con el promedio final de cada estudiante. El backend guarda:
+   - `reportedAverage`: valor reportado en la planilla.
+   - `sourceAverage`: nota final enviada desde `/notas` en el momento del envío. El `AVG` crudo solo se usa como fallback.
+4. Si hay informe oficial o la fecha venció, el envío docente queda bloqueado (`envioPlanillaBloqueado`). Solo lo puede hacer staff, o un docente con `grades_report_unlock` vigente.
+5. Coordinación genera los oficiales desde `/admin/informes`. Si faltan snapshots de asignaturas, el sistema lista asignatura y docente; con confirmación se autocrean desde las notas actuales y se auditan (`SHEET_AUTO_CREATED_BY_OFFICIAL_GENERATION`).
+6. La generación crea/reemplaza el último PDF por estudiante y marca las planillas como `LOCKED_BY_OFFICIAL`. Eso bloquea la edición de notas y asistencia, salvo que haya rol staff o unlock vigente.
+7. Para corregir después del cierre:
+   - Camino preferido: corregir la nota en `/notas`, reenviar con staff/unlock y regenerar (`SHEET_RESENT`).
+   - Alternativa: coordinación edita el snapshot (`SNAPSHOT_EDITED`).
+   - Ambos caminos regeneran el PDF vigente; no se borra el informe oficial.
+8. `GET /status` calcula `pendingOfficialGeneration = deadlinePassed && !hasOfficial && missingSubjectSnapshots.length === 0`. El botón **Finalizar periodo** llama a `/finalize`, que es idempotente y solo genera si aún no hay oficial.
+9. Las discrepancias se muestran inline en `/notas`: el backend compara `reportedAverage` contra `sourceAverage` (tolerancia `0.01`) y el frontend compara en vivo contra la nota final mostrada (tolerancia `0.05`).
+
+### 13.4 Desbloqueo `grades_report_unlock`
+
+- Se reutiliza el Plan 22; no hay mecanismo paralelo.
+- `targetId` exacto: `report-lock:{instituteId}:{courseId}:{periodId}:{year}`.
+- El código es de un solo uso; al consumirse crea un `PeriodReportUnlockGrant` con vigencia de **2 horas** y `active = true`.
+- Los permisos se validan en backend (`assertCanEditGrades` / `assertCanEditReportData`) y en el frontend (`reportUnlockTargetId`, `expirationForScope`).
+- Auditoría: `UNLOCK_BY_AUTH` con `targetId`, `grant.id`, actor, rol e institución.
+
+### 13.5 Asistencia y promedios
+
+- `AttendanceService.getPeriodSummary()` filtra por `lesson.periodId === periodId` del informe.
+- `Fall` = `COUNT(*)` de registros `late` por área/sesión; `excused` no cuenta.
+- `IHS` sale de `CourseAreaWeeklyHours`.
+- Si el periodo del informe no coincide con el de la lección: `Fall` vacío y `LLEGADAS TARDE: -`, con el aviso *“Sin sesiones de clase registradas en el periodo para este curso”*. No es un bug.
+- `PUESTO DEL ALUMNO` se calcula en `generateReports()` con promedio simple de snapshots por área y se pasa `place` / `totalStudents` al PDF.
+
+### 13.6 PDF / boletín (Plan 26)
+
+- Layout heredado: `Primer Informe`, 5 columnas `ÁREAS / ASIGNATURAS`, `Fall`, `IHS`, `Nota`, `Desempeño`; sin `P1/P2`; `Página: 1 de 1`.
+- Diseño moderno: ondas vectoriales superiores e inferiores, dos columnas (estudiante vs. datos del informe), badges, tabla sin enrejado, KPIs, escala MEN horizontal y firmas.
+- `Sede` usa `course.sede?.name` con fallback a `branding.config.municipality`.
+- `Documento` queda vacío en la práctica: `User` solo declara `code`, no `document`/`documento`.
+- `OBSERVACIONES` se deja en blanco; descriptores cualitativos quedan como placeholder, sin inventar texto.
+- Marca de agua: una sola instancia centrada; `scale` = alto visual sobre la página (`1` = todo el alto); conserva proporción, rotación y opacidad; `repeat` se conserva en config/DTO pero no se renderiza.
+- Colores de desempeño: se leen de `institute.academicConfig.performanceLevels.<nivel>.color`, respetando `historyByYear` y el año; el PDF y la vista previa usan los mismos hex. El texto se elige automáticamente entre blanco y negro por contraste.
+- Color institucional: se conserva siempre; si tiene poco contraste, se cambia el color del texto, no el color elegido.
+- Sin QR ni leyenda de escaneo. La dependencia `qrcode` se retiró de `package.json`.
+
+### 13.7 Vista previa de personalización
+
+- Usa datos de ejemplo, no reales: **Pedro Perez Perez**, **TI 1011011011 · Cód: 1011011011**.
+- Carga `GET /institutes/:id` para tomar `academicConfig` real, además del branding.
+- Ondas superiores ajustadas a la escala del PDF: `32px` / `20px` de alto en una página de `420px`, con recorte que empieza en `30%` / `36%` del ancho para dejar el logo sobre blanco.
+- Píldoras centradas con `inline-flex`, `align-items: center`, `justify-content: center` y `line-height: 1`.
+- Light/dark real vía `:root[data-theme="dark"]`; estilos `qz-*`; sin colores literales en los componentes nuevos.
+
+### 13.8 Auditoría registrada
+
+`DEADLINE_SET`, `UNLOCK_BY_AUTH`, `SHEET_SUBMITTED`, `SNAPSHOT_EDITED`, `SHEET_AUTO_CREATED_BY_OFFICIAL_GENERATION`, `OFFICIAL_GENERATED`, `OFFICIAL_REGENERATED`, `OFFICIAL_AUTO_GENERATED`, `REPORT_DOWNLOADED` y `ATTENDANCE_SESSION_SAVED`. Cada evento guarda actor, rol, institución/curso/periodo/año, `targetId` y detalle cuando aplica.
+
+### 13.9 QA ya ejecutado y pendiente
+
+Ejecutado sin builds completos (el usuario tiene `-watch` activo):
+
+- `npx tsc --noEmit` limpio en `pandora-nest`.
+- Suite Jest `src/modules/grades`: 2 suites / 10 pruebas en verde. La suite general sigue rota de antes.
+- 22 PDF oficiales regenerados de prueba sin errores.
+- Revisión del contenido del PDF: una página, `Sede`, `PUESTO EN EL GRADO`, `LLEGADAS TARDE`, `ESCALA MEN`, `Página: 1 de 1`, 5 columnas, `OBSERVACIONES` vacío y ausencia de `P1`/`P2`/QR/leyenda de escaneo en el texto mostrado.
+- Colores exactos de desempeño verificados en PDF (`#ef4444`, `#f59e0b`, `#10b981`, `#059669`) y en la vista previa.
+- DOM de la vista previa: una sola marca de agua, píldoras centradas, datos de ejemplo, sin errores de consola.
+
+Pendiente para marcar `Implementado`:
+
+- Ajustes menores de interfaz que el usuario está revisando.
+- QA visual light/dark real, ~360 px, offline, fallback de branding y consola del navegador.
+- Verificación con dos instituciones con identidades distintas si aparece un segundo registro en `GET /institutes`.
+- Confirmar la jerarquía de refuerzo/nivelación: hoy gana la mayor nota entre `maxReinforcementGrade` / `maxRemedialGrade`.
+- Cerrar descriptores (¿`colspan="5"` o vacíos?) y decidir el contenido final de `Documento`.
+- Actualizar el estado de `26-rediseno-moderno-informe-notas.md` tras el QA visual.
+
+**No se hicieron commit ni push.**
 

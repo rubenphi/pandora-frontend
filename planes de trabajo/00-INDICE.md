@@ -59,6 +59,7 @@ Estas reglas aplican a todos los planes listados y deben pegarse también en el 
 | 24 | [Múltiples sesiones de asistencia por lección](24-asistencia-multiple-por-leccion.md) | Requerimiento interno; `/admin/asistencia` y Plan 02 | Alta |
 | 25 | [Personalización educativa](25-personalizacion-educativa.md) | Requerimiento interno; identidad institucional offline y sin QR para familias | Alta |
 | 26 | [Rediseño moderno del informe de notas](26-rediseno-moderno-informe-notas.md) | Requerimiento interno; estilo contemporáneo tipo factura corporativa para informes valorativos | Alta |
+| 27 | [Informe de convivencia](27-informe-de-convivencia.md) | Requerimiento interno; derivado del plan 03 | Media-Alta |
 
 ## Convenciones usadas en cada plan
 
