@@ -145,7 +145,7 @@
                     </div>
                     <div class="qz-student-info">
                       <span class="qz-student-name">
-                        {{ student.lastName }} {{ student.name }}
+                        {{ formatPersonName(student) }}
                       </span>
                       <span v-if="student._groupName" class="qz-student-group-tag">
                         {{ student._groupName }}
@@ -276,6 +276,10 @@ import CriterionList from "../components/CriterionList.vue";
 import SingleCriterionStudentList from "../components/SingleCriterionStudentList.vue";
 import EvidenceUploader from "../components/EvidenceUploader.vue";
 
+import {
+  formatPersonName,
+  getInitials as getPersonInitials,
+} from "../utils/nameFormat.js";
 export default {
   name: "EvaluarPares",
   components: {
@@ -337,11 +341,7 @@ export default {
     };
 
     // ─── Helpers de Iniciales y Clases de Calificación ─────────────────────────
-    const getInitials = (student) => {
-      const first = student.name ? student.name.trim()[0] : "";
-      const last = student.lastName ? student.lastName.trim()[0] : "";
-      return (first + last).toUpperCase() || "?";
-    };
+    const getInitials = (student) => getPersonInitials(student) || "?";
 
     const getGradeClass = (grade) => {
       if (grade === null || grade === undefined || isNaN(grade)) {
@@ -751,6 +751,8 @@ export default {
     });
 
     return {
+
+      formatPersonName,
       activityId,
       arrowBackOutline,
       saveOutline,

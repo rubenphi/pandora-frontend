@@ -119,7 +119,7 @@
                 </div>
                 <div class="qz-student-info">
                   <h3 class="qz-student-name">
-                    {{ student.lastName }} {{ student.name }}
+                    {{ formatPersonName(student) }}
                   </h3>
                   <div class="qz-student-meta">
                     <span v-if="student.code" class="qz-student-code">Cód. {{ student.code }}</span>
@@ -155,7 +155,7 @@
             <div class="qz-modal-header-info">
               <span class="qz-modal-tag">TARJETA DE RESPUESTA</span>
               <h2 class="qz-modal-title">
-                {{ selectedStudent?.lastName }} {{ selectedStudent?.name }}
+                {{ formatPersonName(selectedStudent) }}
               </h2>
             </div>
             <button
@@ -248,6 +248,7 @@ import { Capacitor } from "@capacitor/core";
 import { markGridForId, GRID_SIZE } from "../utils/matrixPattern";
 import router from "../router";
 
+import { formatPersonName } from "../utils/nameFormat.js";
 export default {
   name: "PrintableStudentQr",
   components: {
@@ -303,7 +304,7 @@ export default {
         singleMarkerPreviewUrl.value = await drawMarkerToDataURL(
           student.id,
           optionRange.value,
-          `Nombre: ${student.lastName} ${student.name}`,
+          `Nombre: ${formatPersonName(student)}`,
           180
         );
       } catch (e) {
@@ -403,7 +404,7 @@ export default {
         const dataUrl = await drawMarkerToDataURL(
           student.id,
           range,
-          `Nombre: ${student.lastName} ${student.name}`,
+          `Nombre: ${formatPersonName(student)}`,
           cellPx
         );
 
@@ -563,7 +564,7 @@ export default {
       await loading.present();
 
       try {
-        const labelText = `Nombre: ${student.lastName} ${student.name}`;
+        const labelText = `Nombre: ${formatPersonName(student)}`;
         const dataUrl = await drawMarkerToDataURL(
           student.id,
           optionRange.value,
@@ -612,6 +613,8 @@ export default {
     const printQrItem = (student) => shareQrImage(student);
 
     return {
+
+      formatPersonName,
       allStudents,
       isStudentModalOpen,
       selectedStudent,

@@ -129,7 +129,7 @@
                   :key="index"
                   class="roulette-item"
                 >
-                  {{ student.lastName }} {{ student.name }}
+                  {{ formatPersonName(student) }}
                 </div>
               </div>
               <div class="roulette-highlight"></div>
@@ -140,7 +140,7 @@
               <div class="qz-winner-banner">
                 <span class="qz-winner-label">GANADOR</span>
                 <h2 class="winner-name">
-                  {{ winner.lastName }} {{ winner.name }}
+                  {{ formatPersonName(winner) }}
                 </h2>
               </div>
 
@@ -307,6 +307,8 @@ import {
   fetchServerTime,
 } from "../globalService";
 import { useRouter } from "vue-router";
+
+import { formatPersonName } from "../utils/nameFormat.js";
 
 export default defineComponent({
   name: "RuletaPage",
@@ -521,6 +523,8 @@ export default defineComponent({
     });
 
     return {
+
+      formatPersonName,
       playOutline,
       refreshOutline,
       arrowBackOutline,

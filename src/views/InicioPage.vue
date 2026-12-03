@@ -122,6 +122,7 @@ import {
 import QRCode from "qrcode";
 import { Capacitor } from "@capacitor/core";
 import { resetDemoLock } from "../utils/demoLicense";
+import { formatPersonName } from "../utils/nameFormat";
 
 export default {
   name: "InicioPage",
@@ -145,7 +146,7 @@ export default {
     };
 
     const userName = computed(() => {
-      return user.value?.nombre || user.value?.code || "Docente";
+      return formatPersonName(user.value) || user.value?.code || "Docente";
     });
 
     const userRoleLabel = computed(() => {

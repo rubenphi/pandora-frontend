@@ -217,7 +217,7 @@
 
                         <div class="qz-user-info-col">
                           <h4 class="qz-user-fullname">
-                            {{ idx + 1 }}. {{ user.lastName }} {{ user.name }}
+                            {{ idx + 1 }}. {{ formatPersonName(user) }}
                           </h4>
                           <div class="qz-user-meta-tags">
                             <span
@@ -312,7 +312,7 @@
                   </div>
                   <div class="qz-teacher-details">
                     <h4 class="qz-teacher-name">
-                      {{ teacher.lastName }} {{ teacher.name }}
+                      {{ formatPersonName(teacher) }}
                     </h4>
                     <span class="qz-teacher-code" v-if="teacher.code"
                       >Cód: {{ teacher.code }}</span
@@ -406,7 +406,7 @@
 
                 <div class="qz-user-info-col">
                   <h4 class="qz-user-fullname">
-                    {{ idx + 1 }}. {{ user.lastName }} {{ user.name }}
+                    {{ idx + 1 }}. {{ formatPersonName(user) }}
                   </h4>
                   <div class="qz-user-meta-tags">
                     <span
@@ -461,7 +461,7 @@
               </div>
               <div>
                 <h4 class="qz-user-fullname">
-                  {{ selectedUser.lastName }} {{ selectedUser.name }}
+                  {{ formatPersonName(selectedUser) }}
                 </h4>
                 <p class="qz-user-sub">
                   Rol actual:
@@ -740,7 +740,7 @@
                   {{ getInitials(student) }}
                 </div>
                 <span class="qz-bulk-student-name">
-                  {{ student.lastName }} {{ student.name }}
+                  {{ formatPersonName(student) }}
                 </span>
                 <span class="qz-user-code" v-if="student.code">
                   Cód: {{ student.code }}
@@ -844,6 +844,10 @@ const AssignmentType = {
   GROUP: "GROUP",
 };
 
+import {
+  formatPersonName,
+  getInitials as getPersonInitials,
+} from "../utils/nameFormat.js";
 export default {
   name: "GestionUsuarios",
   components: {
@@ -1157,7 +1161,7 @@ export default {
     const deactivateUser = async (user) => {
       const alert = await alertController.create({
         header: "Confirmar Desvinculación",
-        message: `¿Estás seguro de desvincular a ${user.name} ${user.lastName} de su curso y grupo actual? El usuario no será borrado y quedará en 'Sin Asignar'.`,
+        message: `¿Estás seguro de desvincular a ${formatPersonName(user)} de su curso y grupo actual? El usuario no será borrado y quedará en 'Sin Asignar'.`,
         buttons: [
           { text: "Cancelar", role: "cancel" },
           {
@@ -1434,7 +1438,7 @@ export default {
       const q = courseSearchQuery.value.trim().toLowerCase();
       if (!q) return usersCourse.value;
       return usersCourse.value.filter((u) => {
-        const full = `${u.name} ${u.lastName} ${u.code || ""} ${u.document || ""}`.toLowerCase();
+        const full = `${formatPersonName(u)} ${u.code || ""} ${u.document || ""}`.toLowerCase();
         return full.includes(q);
       });
     });
@@ -1443,7 +1447,7 @@ export default {
       const q = teacherSearchQuery.value.trim().toLowerCase();
       if (!q) return allTeachers.value;
       return allTeachers.value.filter((t) => {
-        const full = `${t.name} ${t.lastName} ${t.code || ""} ${
+        const full = `${formatPersonName(t)} ${t.code || ""} ${
           t.document || ""
         } ${t.email || ""}`.toLowerCase();
         return full.includes(q);
@@ -1454,7 +1458,7 @@ export default {
       const q = unassignedSearchQuery.value.trim().toLowerCase();
       if (!q) return unassignedUsers.value;
       return unassignedUsers.value.filter((u) => {
-        const full = `${u.name} ${u.lastName} ${u.code || ""} ${u.document || ""}`.toLowerCase();
+        const full = `${formatPersonName(u)} ${u.code || ""} ${u.document || ""}`.toLowerCase();
         return full.includes(q);
       });
     });
@@ -1519,20 +1523,15 @@ export default {
       return "qz-badge--student";
     };
 
-    const getInitials = (user) => {
-      if (!user) return "?";
-      const name = user.name || "";
-      const last = user.lastName || "";
-      const initial1 = name.charAt(0).toUpperCase();
-      const initial2 = last.charAt(0).toUpperCase();
-      return (initial1 + initial2).trim() || "?";
-    };
+    const getInitials = (user) => getPersonInitials(user) || "?";
 
     const navigateTo = (path) => {
       router.push(path);
     };
 
     return {
+
+      formatPersonName,
       router,
       navigateTo,
       documentTypeLabel,

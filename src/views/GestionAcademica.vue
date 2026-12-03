@@ -224,6 +224,9 @@
                           <span class="qz-status-badge qz-status--active"
                             >Activo</span
                           >
+                          <span class="qz-status-badge">{{
+                            getCourseGradeLabel(curso)
+                          }}</span>
                         </div>
                         <button
                           type="button"
@@ -699,6 +702,19 @@
               @keyup.enter="createCourse"
             />
           </div>
+          <div class="qz-input-group">
+            <label class="qz-input-label">Grado académico</label>
+            <select v-model="newCourse.educationGradeLevelId" class="qz-form-input">
+              <option :value="null" disabled>Seleccione un grado</option>
+              <option
+                v-for="gradeLevel in educationGradeLevels"
+                :key="gradeLevel.id"
+                :value="gradeLevel.id"
+              >
+                {{ getEducationGradeLevelLabel(gradeLevel) }}
+              </option>
+            </select>
+          </div>
           <div class="qz-toggle-group">
             <label class="qz-input-label">Estado</label>
             <div class="qz-toggle-row">
@@ -751,6 +767,22 @@
               class="qz-form-input"
               @keyup.enter="editCourse"
             />
+          </div>
+          <div class="qz-input-group">
+            <label class="qz-input-label">Grado académico</label>
+            <select
+              v-model="editedCourse.educationGradeLevelId"
+              class="qz-form-input"
+            >
+              <option :value="null" disabled>Seleccione un grado</option>
+              <option
+                v-for="gradeLevel in educationGradeLevels"
+                :key="gradeLevel.id"
+                :value="gradeLevel.id"
+              >
+                {{ getEducationGradeLevelLabel(gradeLevel) }}
+              </option>
+            </select>
           </div>
           <div class="qz-toggle-group">
             <label class="qz-input-label">Estado</label>
@@ -1179,6 +1211,7 @@
 </template>
 
 <script setup>
+import { formatPersonName } from "../utils/nameFormat.js";
 import axios from "axios";
 import { ref, computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
@@ -1301,18 +1334,25 @@ const openCreateModalForCurrentTab = () => {
 // --- Course Management ---
 const cursosInstituto = ref([]);
 const isCreateCourseModalOpen = ref(false);
-const newCourse = ref({ name: "", instituteId: null, exist: true });
+const newCourse = ref({
+  name: "",
+  instituteId: null,
+  educationGradeLevelId: null,
+  exist: true,
+});
 const isEditCourseModalOpen = ref(false);
 const editedCourse = ref({
   id: null,
   name: "",
   instituteId: null,
+  educationGradeLevelId: null,
   exist: true,
 });
 const allAreas = ref([]);
 const editedCourseAreas = ref([]);
 const editedCourseIhs = ref({});
 const archivedCourses = ref([]);
+const educationGradeLevels = ref([]);
 
 const fetchCourses = async () => {
   try {
@@ -1346,10 +1386,45 @@ const fetchArchivedCourses = async () => {
   }
 };
 
-const openCreateCourseModal = () => {
+const fetchEducationGradeLevels = async () => {
+  try {
+    const response = await axios.get("/education-levels/grade-levels", tokenHeader());
+    educationGradeLevels.value = (response.data || []).slice().sort(
+      (a, b) => (a.order ?? 0) - (b.order ?? 0),
+    );
+  } catch (error) {
+    console.error("Error fetching education grade levels:", error);
+    educationGradeLevels.value = [];
+  }
+};
+
+const getEducationGradeLevelLabel = (gradeLevel) => {
+  if (!gradeLevel) return "Sin grado asignado";
+  const levelName =
+    gradeLevel.educationLevel?.name || gradeLevel.educationLevelName || "";
+  return levelName ? `${gradeLevel.name} - ${levelName}` : gradeLevel.name;
+};
+
+const getCourseGradeLabel = (course) => {
+  if (course?.educationGradeLevel) {
+    return getEducationGradeLevelLabel(course.educationGradeLevel);
+  }
+  const id = course?.educationGradeLevelId;
+  if (id) {
+    const found = educationGradeLevels.value.find((level) => level.id === id);
+    if (found) return getEducationGradeLevelLabel(found);
+  }
+  return "Sin grado asignado";
+};
+
+const openCreateCourseModal = async () => {
+  if (!educationGradeLevels.value.length) {
+    await fetchEducationGradeLevels();
+  }
   newCourse.value = {
     name: "",
     instituteId: usuario.value.institute.id,
+    educationGradeLevelId: null,
     exist: true,
   };
   isCreateCourseModalOpen.value = true;
@@ -1369,8 +1444,26 @@ const createCourse = async () => {
     await alert.present();
     return;
   }
+  if (!newCourse.value.educationGradeLevelId) {
+    const alert = await alertController.create({
+      header: "Error",
+      message: "Debe seleccionar el grado académico del curso.",
+      buttons: ["OK"],
+    });
+    await alert.present();
+    return;
+  }
   try {
-    await axios.post("/courses", newCourse.value, tokenHeader());
+    await axios.post(
+      "/courses",
+      {
+        name: newCourse.value.name,
+        instituteId: newCourse.value.instituteId,
+        educationGradeLevelId: Number(newCourse.value.educationGradeLevelId),
+        exist: newCourse.value.exist,
+      },
+      tokenHeader(),
+    );
     closeCreateCourseModal();
     sectionViewMode.value.courses = "active";
     await fetchCourses();
@@ -1392,7 +1485,14 @@ const createCourse = async () => {
 };
 
 const openEditCourseModal = async (course) => {
-  editedCourse.value = { ...course };
+  if (!educationGradeLevels.value.length) {
+    await fetchEducationGradeLevels();
+  }
+  editedCourse.value = {
+    ...course,
+    educationGradeLevelId:
+      course?.educationGradeLevel?.id ?? course?.educationGradeLevelId ?? null,
+  };
   editedCourseIhs.value = {};
   try {
     const [areasResponse, weeklyHoursResponse] = await Promise.all([
@@ -1458,6 +1558,15 @@ const editCourse = async () => {
     await alert.present();
     return;
   }
+  if (!editedCourse.value.educationGradeLevelId) {
+    const alert = await alertController.create({
+      header: "Error",
+      message: "Debe seleccionar el grado académico del curso.",
+      buttons: ["OK"],
+    });
+    await alert.present();
+    return;
+  }
   const invalidIhs = editedCourseAreas.value.some((areaId) => {
     const raw = editedCourseIhs.value[areaId];
     return (
@@ -1473,6 +1582,7 @@ const editCourse = async () => {
     const payload = {
       name: editedCourse.value.name,
       instituteId: editedCourse.value.institute.id,
+      educationGradeLevelId: Number(editedCourse.value.educationGradeLevelId),
       exist: editedCourse.value.exist,
     };
     await axios.patch(
@@ -1739,7 +1849,7 @@ const openTeacherPickerForArea = async (area) => {
 
   const inputs = allTeachersList.value.map((t) => ({
     type: "radio",
-    label: `${t.lastName} ${t.name}`,
+    label: formatPersonName(t),
     value: t.id,
     checked: currentTeacher && currentTeacher.id === t.id,
   }));
@@ -2341,9 +2451,12 @@ const reactivatePeriod = async (period) => {
 onMounted(async () => {
   usuario.value = usuarioGet();
   if (usuario.value) {
-    await fetchCourses();
-    await fetchAreas();
-    await fetchPeriods();
+    await Promise.all([
+      fetchCourses(),
+      fetchAreas(),
+      fetchPeriods(),
+      fetchEducationGradeLevels(),
+    ]);
   }
 });
 </script>

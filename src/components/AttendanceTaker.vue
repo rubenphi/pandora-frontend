@@ -202,7 +202,7 @@
           </div>
 
           <h2 class="qz-slider-name">
-            {{ currentSliderStudent.lastName }} {{ currentSliderStudent.name }}
+            {{ formatPersonName(currentSliderStudent) }}
           </h2>
           <p v-if="currentSliderStudent.code" class="qz-slider-code">
             Código: {{ currentSliderStudent.code }}
@@ -442,7 +442,7 @@
                 </div>
                 <div class="qz-student-text">
                   <h4 class="qz-student-name">
-                    {{ student.lastName }} {{ student.name }}
+                    {{ formatPersonName(student) }}
                   </h4>
                   <div class="qz-student-badges">
                     <span
@@ -646,6 +646,10 @@ const STATUS_LABELS = {
   early_exit: "Salida",
 };
 
+import {
+  formatPersonName,
+  getInitials as getPersonInitials,
+} from "../utils/nameFormat.js";
 export default {
   name: "AttendanceTaker",
   components: {
@@ -787,12 +791,7 @@ export default {
       return students.value;
     });
 
-    const getInitials = (student) => {
-      if (!student) return "?";
-      const first = (student.name || "").trim()[0] || "";
-      const last = (student.lastName || "").trim()[0] || "";
-      return (last + first).toUpperCase() || "?";
-    };
+    const getInitials = (student) => getPersonInitials(student) || "?";
 
     const loadData = async () => {
       if (!props.courseId || !props.year) return;
@@ -1020,7 +1019,7 @@ export default {
         return r.status === "early_exit" && !r.eventTime;
       });
       if (missingExitTime) {
-        saveError.value = `Indica la hora de salida inesperada para ${missingExitTime.lastName} ${missingExitTime.name}.`;
+        saveError.value = `Indica la hora de salida inesperada para ${formatPersonName(missingExitTime)}.`;
         return;
       }
 
@@ -1168,6 +1167,8 @@ export default {
     });
 
     return {
+
+      formatPersonName,
       loading,
       saving,
       hasUnsavedChanges,

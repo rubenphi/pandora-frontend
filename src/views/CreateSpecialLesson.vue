@@ -237,7 +237,7 @@
                     ></ion-checkbox>
 
                     <div class="qz-student-avatar">
-                      {{ getInitials(student.name) }}
+                      {{ getInitials(student) }}
                     </div>
 
                     <div class="qz-student-meta">
@@ -397,6 +397,11 @@ import {
   createOutline,
 } from "ionicons/icons";
 
+import {
+  formatPersonName,
+  getInitials as getPersonInitials,
+} from "../utils/nameFormat.js";
+
 export default {
   name: "CreateSpecialLesson",
   components: {
@@ -506,14 +511,7 @@ export default {
       student.selected = !student.selected;
     };
 
-    const getInitials = (fullName) => {
-      if (!fullName) return "E";
-      const parts = fullName.trim().split(/\s+/);
-      if (parts.length >= 2) {
-        return (parts[0][0] + parts[1][0]).toUpperCase();
-      }
-      return parts[0].substring(0, 2).toUpperCase();
-    };
+    const getInitials = (student) => getPersonInitials(student) || "E";
 
     const getGradeBadgeClass = (grade) => {
       if (grade === null || isNaN(grade) || grade === undefined || grade === 0) {
@@ -727,7 +725,7 @@ export default {
 
             return {
               id: student.id,
-              name: student.name + " " + (student.lastName || ""),
+              name: formatPersonName(student),
               averageRegular: formatGrade(promedioRegular),
               averageReinforcement: formatGrade(promedioReinforcement),
               selected: isEditing.value

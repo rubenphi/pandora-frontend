@@ -50,6 +50,32 @@
               </button>
             </div>
 
+            <!-- Orden del nombre -->
+            <div class="qz-card qz-setting-card">
+              <div class="qz-setting-left">
+                <div class="qz-card-icon-squircle qz-icon--cyan">
+                  <ion-icon :icon="personOutline"></ion-icon>
+                </div>
+                <div class="qz-setting-text">
+                  <h2 class="qz-setting-title">Orden del nombre</h2>
+                  <p class="qz-setting-desc">
+                    Cómo se muestran juntos el nombre y el apellido en listados, documentos y exportaciones
+                  </p>
+                </div>
+              </div>
+              <ion-select
+                class="qz-name-order-select"
+                v-model="selectedNameOrder"
+                interface="popover"
+                aria-label="Orden del nombre"
+                :disabled="!puedeEditarNombre"
+                @ionChange="guardarNombreOrden"
+              >
+                <ion-select-option value="lastName-first">Apellido y nombre</ion-select-option>
+                <ion-select-option value="name-first">Nombre y apellido</ion-select-option>
+              </ion-select>
+            </div>
+
             <!-- Vista Administrador -->
             <div class="qz-card qz-setting-card">
               <div class="qz-setting-left">
@@ -152,6 +178,8 @@ import {
   IonPage,
   IonContent,
   IonToggle,
+  IonSelect,
+  IonSelectOption,
   IonIcon,
   alertController,
   toastController,
@@ -165,9 +193,16 @@ import {
   lockOpenOutline,
   shieldCheckmarkOutline,
   optionsOutline,
+  personOutline,
 } from "ionicons/icons";
 import axios from "axios";
-import { basedeURL } from "../globalService";
+import { basedeURL, esAdmin, tokenHeader, usuarioGet } from "../globalService";
+import {
+  NAME_ORDER,
+  nameOrder,
+  setNameOrder,
+  syncNameOrder,
+} from "../utils/nameFormat";
 
 export default {
   name: "ConfiguracionesPage",
@@ -175,16 +210,60 @@ export default {
     IonPage,
     IonContent,
     IonToggle,
+    IonSelect,
+    IonSelectOption,
     IonIcon,
   },
   setup() {
     const router = useRouter();
     const adminView = ref(false);
+    const selectedNameOrder = ref(syncNameOrder());
+    const puedeEditarNombre = ref(esAdmin());
 
     onMounted(() => {
       const stored = localStorage.getItem("adminView");
       adminView.value = stored === "true";
+      selectedNameOrder.value = syncNameOrder();
     });
+
+    const guardarNombreOrden = async (event) => {
+      const orden = event?.detail?.value;
+      if (!orden || orden === nameOrder.value) return;
+
+      const instituteId = usuarioGet()?.institute?.id;
+      if (!instituteId || !puedeEditarNombre.value) {
+        selectedNameOrder.value = nameOrder.value;
+        return;
+      }
+
+      try {
+        await axios.patch(
+          `/institutes/${instituteId}`,
+          { nameOrder: orden },
+          tokenHeader(),
+        );
+        setNameOrder(orden);
+        const toast = await toastController.create({
+          message:
+            orden === NAME_ORDER.nameFirst
+              ? "Nombre y apellido actualizados."
+              : "Apellido y nombre actualizados.",
+          duration: 2000,
+          color: "success",
+          position: "bottom",
+        });
+        await toast.present();
+      } catch (error) {
+        selectedNameOrder.value = nameOrder.value;
+        const toast = await toastController.create({
+          message: "No se pudo guardar el orden del nombre.",
+          duration: 2500,
+          color: "danger",
+          position: "bottom",
+        });
+        await toast.present();
+      }
+    };
 
     const goBack = () => {
       if (window.history.length > 1) {
@@ -354,6 +433,10 @@ export default {
 
     return {
       adminView,
+      selectedNameOrder,
+      puedeEditarNombre,
+      guardarNombreOrden,
+      personOutline,
       goBack,
       navigateTo,
       toggleAdminView,
@@ -626,6 +709,17 @@ export default {
   flex-shrink: 0;
 }
 
+.qz-name-order-select {
+  max-width: 190px;
+  min-width: 150px;
+  flex-shrink: 0;
+  --background: #ffffff;
+  --color: #2b2545;
+  border: 1px solid rgba(106, 90, 224, 0.22);
+  border-radius: 12px;
+  padding: 0 8px;
+}
+
 @media (max-width: 540px) {
   .qz-setting-card {
     flex-direction: column;
@@ -638,6 +732,11 @@ export default {
 
   .qz-toggle {
     align-self: flex-end;
+  }
+
+  .qz-name-order-select {
+    max-width: none;
+    width: 100%;
   }
 }
 

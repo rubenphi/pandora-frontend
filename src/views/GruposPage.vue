@@ -136,7 +136,7 @@
               >
                 <div class="qz-chip-avatar">{{ getInitials(student) }}</div>
                 <div class="qz-chip-info">
-                  <span class="qz-chip-name">{{ student.lastName }} {{ student.name }}</span>
+                  <span class="qz-chip-name">{{ formatPersonName(student) }}</span>
                   <span class="qz-chip-code" v-if="student.code">{{ student.code }}</span>
                 </div>
                 <button
@@ -247,7 +247,7 @@
                   >
                     <div class="qz-chip-avatar">{{ getInitials(member) }}</div>
                     <div class="qz-chip-info">
-                      <span class="qz-chip-name">{{ member.lastName }} {{ member.name }}</span>
+                      <span class="qz-chip-name">{{ formatPersonName(member) }}</span>
                       <span class="qz-chip-code" v-if="member.code">{{ member.code }}</span>
                     </div>
                     <div v-if="canManageGroups" class="qz-chip-actions">
@@ -315,7 +315,7 @@
               </div>
               <div class="qz-student-card-details">
                 <h4 class="qz-student-fullname">
-                  {{ selectedStudentObj.lastName }} {{ selectedStudentObj.name }}
+                  {{ formatPersonName(selectedStudentObj) }}
                 </h4>
                 <p class="qz-student-code-text">
                   Código: <strong>{{ selectedStudentObj.code || "S/C" }}</strong>
@@ -574,6 +574,10 @@ import {
   alertCircleOutline,
 } from "ionicons/icons";
 
+import {
+  formatPersonName,
+  getInitials as getPersonInitials,
+} from "../utils/nameFormat.js";
 export default {
   components: {
     IonPage,
@@ -636,12 +640,7 @@ export default {
       router.back();
     };
 
-    const getInitials = (user) => {
-      if (!user) return "EST";
-      const first = (user.name || "").trim().charAt(0);
-      const last = (user.lastName || "").trim().charAt(0);
-      return (first + last).toUpperCase() || "EST";
-    };
+    const getInitials = (user) => getPersonInitials(user) || "EST";
 
     const getGroupBadge = (name) => {
       if (!name) return "GR";
@@ -666,7 +665,7 @@ export default {
     const matchesSearch = (user) => {
       if (!searchQuery.value) return true;
       const q = searchQuery.value.toLowerCase().trim();
-      const fullName = `${user.lastName || ""} ${user.name || ""}`.toLowerCase();
+      const fullName = formatPersonName(user).toLowerCase();
       const code = (user.code || "").toLowerCase();
       return fullName.includes(q) || code.includes(q);
     };
@@ -701,7 +700,7 @@ export default {
       usersWithoutGroup.value.forEach((s) => {
         list.push({
           id: s.id,
-          label: `${s.lastName || ""} ${s.name || ""} (Sin grupo)`,
+          label: `${formatPersonName(s)} (Sin grupo)`,
         });
       });
       const unassignedIds = new Set(usersWithoutGroup.value.map((s) => s.id));
@@ -709,7 +708,7 @@ export default {
         if (!unassignedIds.has(s.id)) {
           list.push({
             id: s.id,
-            label: `${s.lastName || ""} ${s.name || ""}`,
+            label: formatPersonName(s),
           });
         }
       });
@@ -1266,6 +1265,8 @@ export default {
     });
 
     return {
+
+      formatPersonName,
       router,
       goBack,
       getInitials,

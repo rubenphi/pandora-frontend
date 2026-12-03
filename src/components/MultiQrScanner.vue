@@ -152,7 +152,7 @@
                 >
                   <div class="sidebar-item-main">
                     <span class="sidebar-item-name"
-                      >{{ item.name }} {{ item.lastName }}</span
+                      >{{ formatPersonName(item) }}</span
                     >
                     <span class="sidebar-item-option">{{ item.option }}</span>
                   </div>
@@ -173,7 +173,7 @@
                 >
                   <div class="sidebar-item-main">
                     <span class="sidebar-item-name"
-                      >{{ s.name }} {{ s.lastName }}</span
+                      >{{ formatPersonName(s) }}</span
                     >
                     <span
                       class="sidebar-item-option sidebar-item--missing-label"
@@ -242,7 +242,7 @@
         <ion-list v-else>
           <ion-item v-for="item in scannedListItems" :key="item.rawCode">
             <ion-label class="ion-text-wrap">
-              <h3>{{ item.name }} {{ item.lastName }}</h3>
+              <h3>{{ formatPersonName(item) }}</h3>
               <p>
                 Opción seleccionada: <strong>{{ item.option }}</strong>
               </p>
@@ -533,6 +533,7 @@ function decodeMarkerContour(contour, gray, rejectedQuads = null) {
   }
 }
 
+import { formatPersonName } from "../utils/nameFormat.js";
 export default {
   name: "MultiQrScanner",
   components: {
@@ -1449,6 +1450,8 @@ export default {
     });
 
     return {
+
+      formatPersonName,
       video,
       outputCanvas,
       isLoading,

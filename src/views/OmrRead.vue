@@ -176,7 +176,7 @@
                   El código escaneado en esta sección es <strong>{{ invalidSectionDetails[currentSection].code }}</strong>, pero la primera sección pertenece al estudiante con código <strong>{{ sectionStudentCodes[0] }}</strong>.
                 </p>
                 <div v-if="invalidSectionDetails[currentSection].name" class="qz-alert-detected">
-                  Estudiante detectado: <strong>{{ invalidSectionDetails[currentSection].name }} {{ invalidSectionDetails[currentSection].lastName }}</strong>
+                  Estudiante detectado: <strong>{{ formatPersonName(invalidSectionDetails[currentSection]) }}</strong>
                 </div>
                 <div class="qz-alert-actions">
                   <button type="button" class="qz-alert-btn" @click="startScan">
@@ -235,7 +235,7 @@
 
                   <div class="qz-student-details">
                     <h4 class="qz-student-fullname">
-                      {{ student.name }} {{ student.lastName }}
+                      {{ formatPersonName(student) }}
                     </h4>
                     <div class="qz-student-badges">
                       <span class="qz-code-badge">
@@ -490,6 +490,10 @@ import axios from "axios";
 import { getEffectiveOptions, QUIZ_MODES } from "../utils/quizModeAdapter";
 import { isCameraAvailable, CAMERA_UNAVAILABLE_MESSAGE } from "@/utils/cameraCapability";
 
+import {
+  formatPersonName,
+  getInitials as getPersonInitials,
+} from "../utils/nameFormat.js";
 export default {
   name: "OmrRead",
   components: {
@@ -561,12 +565,7 @@ export default {
     };
 
     // Helper: get initials
-    const getInitials = (user) => {
-      if (!user) return "?";
-      const first = user.name ? user.name.trim().charAt(0) : "";
-      const last = user.lastName ? user.lastName.trim().charAt(0) : "";
-      return (first + last).toUpperCase() || "?";
-    };
+    const getInitials = (user) => getPersonInitials(user) || "?";
 
     // Guardar imagen del escaneo en uploads/test/:quizId y registrar la entidad QuizScan
     const saveScanToBackend = async (dataUrl, sectionNum) => {
@@ -907,7 +906,7 @@ export default {
           ) {
             const alert = await alertController.create({
               header: "Estudiante no Autorizado",
-              message: `El estudiante ${student.value.name} ${student.value.lastName} no pertenece al curso activo de este cuestionario.`,
+              message: `El estudiante ${formatPersonName(student.value)} no pertenece al curso activo de este cuestionario.`,
               buttons: [
                 {
                   text: "OK",
@@ -1191,6 +1190,8 @@ export default {
     });
 
     return {
+
+      formatPersonName,
       canUseCamera,
       isScanning,
       student,

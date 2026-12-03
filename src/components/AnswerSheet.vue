@@ -43,6 +43,7 @@ import { onBeforeUnmount, ref, watch, nextTick } from "vue";
 import html2canvas from "html2canvas";
 import { questionNumbers } from "@/answerSheetNumbers";
 
+import { formatPersonName } from "../utils/nameFormat.js";
 export default {
   props: {
     student: {
@@ -413,7 +414,7 @@ export default {
 
       if (student.name && student.lastName) {
         putText(
-          `${student.lastName} ${student.name}`,
+          formatPersonName(student),
           nameTopPercent,
           nameLeftPercent,
           nameWidthPercent,
@@ -502,6 +503,8 @@ export default {
     });
 
     return {
+
+      formatPersonName,
       textLayerRef,
       digitLayerRef,
       numberLayerRef,

@@ -671,7 +671,7 @@
                           :key="st.id"
                           :value="st.id"
                         >
-                          {{ st.lastName }} {{ st.name }} ({{ st.code || 'Sin doc' }})
+                          {{ formatPersonName(st) }} ({{ st.code || 'Sin doc' }})
                         </option>
                       </select>
                     </div>
@@ -883,6 +883,7 @@ import {
   ribbonOutline,
 } from "ionicons/icons";
 
+import { formatPersonName } from "../utils/nameFormat.js";
 export default {
   name: "GeneradorPlanilla",
   emits: ["close"],
@@ -1793,7 +1794,7 @@ export default {
 
             list.push({
               NUM: list.length + 1,
-              NOMBRE: `${st.lastName} ${st.name}`,
+              NOMBRE: formatPersonName(st),
               FALLAS: "",
               DEF: def !== undefined && def !== null ? def : "",
               NIV: niv !== undefined && niv !== null ? niv : "",
@@ -1842,7 +1843,7 @@ export default {
 
         return {
           NUM: index + 1,
-          NOMBRE: `${estudiante.lastName} ${estudiante.name}`,
+          NOMBRE: formatPersonName(estudiante),
           FALLAS: "",
           DEF: def,
           NIV: niv,
@@ -2063,6 +2064,8 @@ export default {
     };
 
     return {
+
+      formatPersonName,
       tableClickMode,
       currentStep,
       steps,

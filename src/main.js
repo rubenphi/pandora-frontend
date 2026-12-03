@@ -3,8 +3,10 @@ import App from "./App.vue";
 import router from "./router";
 import axios from "axios";
 import { initializeBaseUrl, tokenHeader } from "./globalService";
+import { syncNameOrder } from "./utils/nameFormat";
 initializeBaseUrl();
 tokenHeader();
+syncNameOrder();
 
 // Asegurar que todas las peticiones axios incluyan siempre el token de autenticación
 axios.interceptors.request.use((config) => {

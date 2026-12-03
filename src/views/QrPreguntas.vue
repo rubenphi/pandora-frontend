@@ -60,14 +60,14 @@
                 <ion-label class="ion-text-wrap">
                   <p class="code-number">Respuesta #{{ index + 1 }}</p>
                   <h3 v-if="code.lessonQuizType === 'individual'">
-                    {{ code.user.name }} {{ code.user.lastName }}:
+                    {{ formatPersonName(code.user) }}:
                     {{ code.optionSelected.identifier }}
                   </h3>
                   <h3 v-else-if="code.lessonQuizType === 'group'">
                     {{ code.group.name }}: {{ code.optionSelected.identifier }}
                   </h3>
                   <h3 v-else>
-                    {{ code.user.name }} {{ code.user.lastName }} (Individual):
+                    {{ formatPersonName(code.user) }} (Individual):
                     {{ code.optionSelected.identifier }}
                   </h3>
                 </ion-label>
@@ -168,6 +168,7 @@ import axios from "axios";
 import { tokenHeader, selectedYear } from "../globalService";
 import { getEffectiveOptions, QUIZ_MODES } from "../utils/quizModeAdapter";
 
+import { formatPersonName } from "../utils/nameFormat.js";
 export default {
   name: "QrScannerMultiple",
   components: {
@@ -183,6 +184,7 @@ export default {
   },
   data() {
     return {
+      formatPersonName,
       scannedCodes: [],
       isScanning: false,
       isShowingScanner: false,

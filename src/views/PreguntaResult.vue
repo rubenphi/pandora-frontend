@@ -665,6 +665,11 @@ import {
   toastController,
 } from "@ionic/vue";
 
+import {
+  formatPersonName,
+  getInitials as getPersonInitials,
+} from "../utils/nameFormat.js";
+
 export default {
   name: "PreguntaResult",
   components: {
@@ -888,9 +893,7 @@ export default {
         if (pregunta.value.quiz?.quizType === "group") return "Grupo Desconocido";
       }
       if (respuesta.user) {
-        const first = cleanString(respuesta.user.name);
-        const last = cleanString(respuesta.user.lastName);
-        const fullName = `${first} ${last}`.trim();
+        const fullName = formatPersonName(respuesta.user);
         if (fullName) return fullName;
         const username = cleanString(respuesta.user.username);
         if (username) return username;
@@ -931,20 +934,8 @@ export default {
           return getGroupInitials(itemOrName.group.name);
         }
         if (itemOrName.user) {
-          const first = cleanString(itemOrName.user.name);
-          const last = cleanString(itemOrName.user.lastName);
-          const firstInitial = first ? first.charAt(0) : "";
-          const lastInitial = last ? last.charAt(0) : "";
-
-          if (firstInitial && lastInitial) {
-            return (firstInitial + lastInitial).toUpperCase();
-          }
-          if (firstInitial) {
-            return first.substring(0, 2).toUpperCase();
-          }
-          if (lastInitial) {
-            return last.substring(0, 2).toUpperCase();
-          }
+          const initials = getPersonInitials(itemOrName.user);
+          if (initials) return initials;
         }
         return getInitials(getParticipantName(itemOrName));
       }

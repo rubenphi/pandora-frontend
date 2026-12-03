@@ -187,7 +187,13 @@ export default {
 
     const openModal = () => {
       if (props.disabled) return;
-      tempValue.value = normalizeTime(props.modelValue);
+      const current = normalizeTime(props.modelValue);
+      if (current) {
+        tempValue.value = current;
+      } else {
+        const now = new Date();
+        tempValue.value = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+      }
       errorMessage.value = "";
       pendingValue.value = null;
       isOpen.value = true;
@@ -236,10 +242,11 @@ export default {
     const confirmTime = () => {
       const value = normalizeTime(tempValue.value);
       const error = validateTime(value);
-      // El modal se cierra siempre al confirmar. Si la hora no cumple la
-      // restricción, no se aplica y el aviso queda visible bajo el campo.
       errorMessage.value = error;
-      if (!error) pendingValue.value = value;
+      if (!error) {
+        pendingValue.value = null;
+        emitValue(value);
+      }
       closeModal();
     };
 
@@ -252,7 +259,8 @@ export default {
     const clearTimeAndClose = () => {
       tempValue.value = "";
       errorMessage.value = "";
-      pendingValue.value = "";
+      pendingValue.value = null;
+      emitValue("");
       closeModal();
     };
 

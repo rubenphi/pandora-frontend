@@ -200,7 +200,7 @@
                 </div>
                 <div class="qz-student-info">
                   <h3 class="qz-student-name">
-                    {{ student.lastName }} {{ student.name }}
+                    {{ formatPersonName(student) }}
                   </h3>
                   <div class="qz-student-meta">
                     <span class="qz-student-code">Cód. {{ student.code }}</span>
@@ -235,7 +235,7 @@
             <div>
               <span class="qz-modal-tag">VISTA PREVIA DE HOJA</span>
               <h3 class="qz-modal-title" v-if="selectedStudent">
-                {{ selectedStudent.lastName }} {{ selectedStudent.name }}
+                {{ formatPersonName(selectedStudent) }}
               </h3>
             </div>
             <div class="qz-modal-header-actions">
@@ -525,6 +525,7 @@ import { Capacitor } from "@capacitor/core";
 import axios from "axios";
 import { tokenHeader, usuarioGet } from "@/globalService";
 
+import { formatPersonName } from "../utils/nameFormat.js";
 export default {
   name: "PrintableStudentSheet",
   components: {
@@ -630,8 +631,8 @@ export default {
       if (data) {
         if (data[0] && data[0].students) {
           data[0].students.sort((a, b) => {
-            const nameA = (a.lastName + " " + a.name).toLowerCase();
-            const nameB = (b.lastName + " " + b.name).toLowerCase();
+            const nameA = (formatPersonName(a)).toLowerCase();
+            const nameB = (formatPersonName(b)).toLowerCase();
             return nameA.localeCompare(nameB);
           });
         }
@@ -1261,9 +1262,7 @@ export default {
           const fontScale = targetW / 100; // factor relativo
 
           // --- A. Nombre del Estudiante ---
-          const fullName = `${student.lastName || ""} ${
-            student.name || ""
-          }`.trim();
+          const fullName = formatPersonName(student);
           pdf.setFontSize(Math.max(6, 6.5 * fontScale));
           // Y = 110 / 4919 * 100 + altura de línea aproximada
           const nameX = pxToMmX((600 / 3313) * 100);
@@ -1583,6 +1582,8 @@ export default {
     };
 
     return {
+
+      formatPersonName,
       allStudents,
       year,
       courseName,

@@ -280,7 +280,7 @@
                             {{
                               group.members
                                 .map((m) =>
-                                  `${m.name} ${m.lastName || ""}`.trim(),
+                                  formatPersonName(m),
                                 )
                                 .join(", ")
                             }}
@@ -372,7 +372,7 @@
                             {{
                               group.members
                                 .map((m) =>
-                                  `${m.name} ${m.lastName || ""}`.trim(),
+                                  formatPersonName(m),
                                 )
                                 .join(", ")
                             }}
@@ -455,7 +455,7 @@
                     </div>
                     <div class="qz-perm-info">
                       <h3 class="qz-perm-name">
-                        {{ student.lastName }} {{ student.name }}
+                        {{ formatPersonName(student) }}
                       </h3>
                       <p class="qz-perm-subtext">Estudiante</p>
                     </div>
@@ -473,15 +473,14 @@
                         placeholder="¿A quién revisa?"
                         :interface-options="{
                           header: 'Asignar a quién evalúa',
-                          subHeader: `Revisor: ${student.name} ${student.lastName}`,
+                          subHeader: `Revisor: ${formatPersonName(student)}`,
                         }"
                       >
                         <ion-select-option :value="-1"
                           >Ninguno (Sin evaluar)</ion-select-option
                         >
                         <ion-select-option :value="student.id">
-                          {{ student.lastName }}
-                          {{ student.name }} (Autoevaluación)
+                          {{ formatPersonName(student) }} (Autoevaluación)
                         </ion-select-option>
                         <ion-select-option
                           v-for="reviserStudent in getAvailableReviserStudents(
@@ -490,8 +489,7 @@
                           :key="reviserStudent.id"
                           :value="reviserStudent.id"
                         >
-                          {{ reviserStudent.lastName }}
-                          {{ reviserStudent.name }}
+                          {{ formatPersonName(reviserStudent) }}
                         </ion-select-option>
                       </ion-select>
                     </div>
@@ -585,6 +583,10 @@ import {
   alertCircleOutline,
 } from "ionicons/icons";
 
+import {
+  formatPersonName,
+  getInitials as getPersonInitials,
+} from "../utils/nameFormat.js";
 export default {
   name: "ConfiguracionPermisos",
   components: {
@@ -672,11 +674,7 @@ export default {
       router.push(`/actividades/${activityId.value}`);
     };
 
-    const getInitials = (student) => {
-      const first = student.name ? student.name.trim()[0] : "";
-      const last = student.lastName ? student.lastName.trim()[0] : "";
-      return (first + last).toUpperCase() || "?";
-    };
+    const getInitials = (student) => getPersonInitials(student) || "?";
 
     const getAvailableReviserGroups = (currentGroupId) => {
       const otherSelectedIds = Object.entries(groupPermissions.value)
@@ -887,7 +885,7 @@ export default {
                 );
               });
               const memberNames = groupMembers
-                .map((m) => `${m.name} ${m.lastName || ""}`.trim())
+                .map((m) => formatPersonName(m))
                 .join(", ");
 
               detectedFreeGroups.push({
@@ -1244,6 +1242,8 @@ export default {
     });
 
     return {
+
+      formatPersonName,
       activityId,
       selectedTab,
       courseGroups,

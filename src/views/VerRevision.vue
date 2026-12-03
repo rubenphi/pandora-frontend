@@ -18,7 +18,7 @@
           @ionChange="handleAccordionChange($event, student)"
         >
           <IonItem slot="header">
-            <IonLabel>{{ student.lastName + " " + student.name }}</IonLabel>
+            <IonLabel>{{ formatPersonName(student) }}</IonLabel>
             <IonNote slot="end"
               >Nota:
               {{
@@ -107,6 +107,7 @@ import {
 import { arrowBackOutline } from "ionicons/icons";
 import EvidenceUploader from "../components/EvidenceUploader.vue";
 
+import { formatPersonName } from "../utils/nameFormat.js";
 export default {
   components: {
     IonPage,
@@ -281,6 +282,8 @@ export default {
     });
 
     return {
+
+      formatPersonName,
       actividad,
       activityId,
       students,

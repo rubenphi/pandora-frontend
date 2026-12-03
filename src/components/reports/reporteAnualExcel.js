@@ -1,13 +1,15 @@
 import * as XLSX from "xlsx-js-style";
+import { formatPersonName } from "../../utils/nameFormat";
 
-const CABECERAS = [
+const cabeceras = (esPeriodo) => [
   ["numero", "N°"],
   ["nombre", "ESTUDIANTE"],
   ["codigo", "CÓDIGO"],
   ["curso", "CURSO"],
   ["sede", "SEDE"],
-  ["promedio", "PROMEDIO ANUAL"],
+  ["promedio", esPeriodo ? "PROMEDIO PERIODO" : "PROMEDIO ANUAL"],
   ["puestoCurso", "PUESTO CURSO"],
+  ["puestoGrado", "PUESTO GRADO"],
   ["puestoInstitucion", "PUESTO INSTITUCIÓN"],
   ["fallas", "FALLAS"],
   ["llegadasTarde", "LLEGADAS TARDE"],
@@ -19,16 +21,19 @@ const formatear = (valor) => (valor === null || valor === undefined ? "—" : va
 
 export function construirLibroReporteAnual(datos) {
   const libro = XLSX.utils.book_new();
+  const esPeriodo = !!datos.period && !datos.periods;
+  const CABECERAS = cabeceras(esPeriodo);
 
   const registros = (datos.students || []).map((estudiante, indice) => {
     const fila = {
       numero: indice + 1,
-      nombre: estudiante.nombre,
+      nombre: formatPersonName(estudiante),
       codigo: estudiante.codigo,
       curso: estudiante.curso,
       sede: estudiante.sede,
       promedio: estudiante.promedio,
       puestoCurso: estudiante.puestoCurso,
+      puestoGrado: estudiante.puestoGrado,
       puestoInstitucion: estudiante.puestoInstitucion,
       fallas: estudiante.inasistencias?.fallas,
       llegadasTarde: estudiante.inasistencias?.llegadasTarde,
@@ -56,16 +61,16 @@ export function construirLibroReporteAnual(datos) {
   });
   hoja["!cols"] = [
     { wch: 5 }, { wch: 30 }, { wch: 16 }, { wch: 14 }, { wch: 18 },
-    { wch: 15 }, { wch: 14 }, { wch: 18 }, { wch: 9 }, { wch: 16 },
+    { wch: 15 }, { wch: 14 }, { wch: 14 }, { wch: 18 }, { wch: 9 }, { wch: 16 },
     { wch: 18 }, { wch: 28 },
   ];
-  XLSX.utils.book_append_sheet(libro, hoja, "Reporte Anual");
+  XLSX.utils.book_append_sheet(libro, hoja, esPeriodo ? "Reporte Periodo" : "Reporte Anual");
 
   const areas = [];
   for (const estudiante of datos.students || []) {
     for (const area of estudiante.areas || []) {
       areas.push({
-        estudiante: estudiante.nombre,
+        estudiante: formatPersonName(estudiante),
         curso: estudiante.curso,
         area: area.areaName || `Área ${area.areaId}`,
         notaFinal: formatear(area.finalGrade),
@@ -81,7 +86,7 @@ export function construirLibroReporteAnual(datos) {
   if ((datos.missingGrades || []).length) {
     const hojaFaltantes = XLSX.utils.json_to_sheet(
       datos.missingGrades.map((m) => ({
-        estudiante: m.studentName,
+        estudiante: formatPersonName(m) || m.studentName,
         curso: m.courseName,
         asignatura: m.areaName,
         periodo: m.periodName,

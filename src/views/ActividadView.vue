@@ -425,6 +425,7 @@ import {
 } from "@ionic/vue";
 import EvidenceUploader from "../components/EvidenceUploader.vue";
 
+import { formatPersonName } from "../utils/nameFormat.js";
 export default {
   name: "ActividadView",
   components: {
@@ -616,11 +617,11 @@ export default {
       if (grupoUsuario.value?.usersToGroup) {
         return grupoUsuario.value.usersToGroup
           .filter((utg) => utg.active && utg.user)
-          .map((utg) => `${utg.user.lastName || ""} ${utg.user.name || ""}`.trim());
+          .map((utg) => formatPersonName(utg.user));
       }
       if (deliveryStatus.value?.groupMembers) {
         return deliveryStatus.value.groupMembers.map(
-          (m) => `${m.lastName || ""} ${m.name || ""}`.trim()
+          (m) => formatPersonName(m)
         );
       }
       return [];
@@ -702,6 +703,8 @@ export default {
     };
 
     return {
+
+      formatPersonName,
       admin,
       actividad,
       criteriaList,

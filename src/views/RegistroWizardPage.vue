@@ -106,6 +106,7 @@ import {
 } from "@ionic/vue";
 import { arrowBackOutline } from "ionicons/icons";
 import { tokenHeader } from "../globalService";
+import { syncNameOrder } from "../utils/nameFormat";
 import { DEFAULT_DOCUMENT_TYPE } from "../utils/documentTypes";
 import StepRoleSelection from "../components/register-wizard/StepRoleSelection.vue";
 import StepInstitutionChoice from "../components/register-wizard/StepInstitutionChoice.vue";
@@ -221,6 +222,7 @@ const finishWizard = async () => {
     if (userLoged?.accessToken) {
       localStorage.setItem("token", "Bearer " + userLoged.accessToken);
       localStorage.setItem("usuario", JSON.stringify(userLoged));
+      syncNameOrder();
       tokenHeader();
     }
 

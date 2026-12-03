@@ -287,29 +287,32 @@ export function dibujarMarcaDeAgua(doc, branding, { width, height } = {}) {
   const opciones = opcionesMarcaDeAgua(branding);
   if (!opciones) return;
 
-  const ancho = width || doc.internal.pageSize.getWidth();
-  const alto = height || doc.internal.pageSize.getHeight();
+  const anchoFijo = width || null;
+  const altoFijo = height || null;
   const paginas = Array.from({ length: doc.internal.getNumberOfPages() }, (_, i) => i + 1);
   const datosImagen = opciones.mode === "image" ? opciones.image : null;
   const formato = datosImagen?.startsWith("data:image/png") ? "PNG" : "JPEG";
-  const dimensiones = datosImagen
-    ? dimensionesImagenMarcaDeAgua(doc, datosImagen, alto, opciones.scale, opciones.rotation)
-    : null;
-  const posicion = dimensiones
-    ? posicionImagenMarcaDeAgua(
-        dimensiones.anchoImagen,
-        dimensiones.altoImagen,
-        opciones.rotation,
-        ancho,
-        alto,
-      )
-    : null;
 
   const GState = doc.GState;
   const estadoMarca = GState ? new GState({ opacity: opciones.opacity }) : null;
 
   paginas.forEach((pagina) => {
     doc.setPage(pagina);
+    // Cada página puede tener orientación distinta (listado apaisado, boletines verticales).
+    const ancho = anchoFijo || doc.internal.pageSize.getWidth();
+    const alto = altoFijo || doc.internal.pageSize.getHeight();
+    const dimensiones = datosImagen
+      ? dimensionesImagenMarcaDeAgua(doc, datosImagen, alto, opciones.scale, opciones.rotation)
+      : null;
+    const posicion = dimensiones
+      ? posicionImagenMarcaDeAgua(
+          dimensiones.anchoImagen,
+          dimensiones.altoImagen,
+          opciones.rotation,
+          ancho,
+          alto,
+        )
+      : null;
     if (estadoMarca) doc.setGState(estadoMarca);
     doc.setTextColor(120, 120, 120);
 

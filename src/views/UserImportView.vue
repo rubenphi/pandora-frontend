@@ -46,7 +46,7 @@
             :value="`user-${index}`"
           >
             <ion-item slot="header" :color="user.hasError ? 'danger' : user.isUpdate ? 'warning' : 'light'">
-              <ion-label>{{ user.lastName }}, {{ user.name }}<span v-if="user.isUpdate"> (Actualizar)</span></ion-label>
+              <ion-label>{{ formatPersonName(user, { separator: ", " }) }}<span v-if="user.isUpdate"> (Actualizar)</span></ion-label>
             </ion-item>
             <div class="ion-padding" slot="content">
               <ion-item>
@@ -197,6 +197,7 @@ import axios from "axios";
 import { onIonViewWillEnter } from "@ionic/vue";
 import { tokenHeader, usuarioGet } from "../globalService";
 import { DOCUMENT_TYPES, parseDocumentType } from "../utils/documentTypes";
+import { formatPersonName } from "../utils/nameFormat.js";
 
 /**
  * @typedef {object} UserImportData
@@ -408,7 +409,7 @@ export default defineComponent({
           if (user.code && !/^\d+$/.test(user.code)) {
             user.hasError = true;
             inconsistentUsers.value.push(
-              `${user.lastName}, ${user.name} (Código "${user.code}" no es numérico)`
+              `${formatPersonName(user, { separator: ", " })} (Código "${user.code}" no es numérico)`
             );
           } else if (user.code && existingUserCodes.value.has(user.code)) {
             // Mark as update, NOT as error
@@ -418,13 +419,13 @@ export default defineComponent({
           if (user.systemRol === "student" && user.course === undefined) {
             user.hasError = true;
             inconsistentUsers.value.push(
-              `${user.lastName}, ${user.name} (Estudiante sin curso válido)`
+              `${formatPersonName(user, { separator: ", " })} (Estudiante sin curso válido)`
             );
           }
           if (user.systemRol === undefined) {
             user.hasError = true;
             inconsistentUsers.value.push(
-              `${user.lastName}, ${user.name} (Rol en Sistema inválido: "${row["Rol en Sistema"]}")`
+              `${formatPersonName(user, { separator: ", " })} (Rol en Sistema inválido: "${row["Rol en Sistema"]}")`
             );
           }
 
@@ -448,7 +449,7 @@ export default defineComponent({
 
       const messages = currentInconsistentUsers
         .map((user) => {
-          let msg = `${user.lastName}, ${user.name}`;
+          let msg = formatPersonName(user, { separator: ", " });
           if (user.code && !/^\d+$/.test(user.code)) {
             msg += ` (Código "${user.code}" no es numérico)`;
           }
@@ -586,7 +587,7 @@ export default defineComponent({
 
       if (usersToUpdate.length > 0) {
         const names = usersToUpdate
-          .map((u) => `${u.lastName}, ${u.name}`)
+          .map((u) => formatPersonName(u, { separator: ", " }))
           .join("<br>");
         const confirmAlert = await alertController.create({
           header: "Usuarios existentes",
@@ -621,28 +622,28 @@ export default defineComponent({
       if (user.code && !/^\d+$/.test(user.code)) {
         user.hasError = true;
         currentInconsistencies.push(
-          `${user.lastName}, ${user.name} (Código "${user.code}" no es numérico)`
+          `${formatPersonName(user, { separator: ", " })} (Código "${user.code}" no es numérico)`
         );
       }
 
       if (user.systemRol === undefined) {
         user.hasError = true;
         currentInconsistencies.push(
-          `${user.lastName}, ${user.name} (Rol en Sistema inválido)`
+          `${formatPersonName(user, { separator: ", " })} (Rol en Sistema inválido)`
         );
       }
 
       if (user.systemRol === "student" && user.course === undefined) {
         user.hasError = true;
         currentInconsistencies.push(
-          `${user.lastName}, ${user.name} (Estudiante sin curso válido)`
+          `${formatPersonName(user, { separator: ", " })} (Estudiante sin curso válido)`
         );
       }
       // Validate telephone is numeric if not empty
       if (user.telephone && !/^\d+$/.test(user.telephone)) {
         user.hasError = true;
         currentInconsistencies.push(
-          `${user.lastName}, ${user.name} (Teléfono "${user.telephone}" no es numérico)`
+          `${formatPersonName(user, { separator: ", " })} (Teléfono "${user.telephone}" no es numérico)`
         );
       }
 
@@ -694,6 +695,8 @@ export default defineComponent({
     };
 
     return {
+
+      formatPersonName,
       usersToImport,
       documentTypes: DOCUMENT_TYPES,
       generateSampleExcel,

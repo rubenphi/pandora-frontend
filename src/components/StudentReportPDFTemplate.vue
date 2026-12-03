@@ -3,7 +3,7 @@
     <div class="report-header">
       <h2>Reporte de Notas del Estudiante</h2>
       <div class="info-grid">
-        <p><strong>Estudiante:</strong> {{ estudiante.lastName }} {{ estudiante.name }}</p>
+        <p><strong>Estudiante:</strong> {{ formatPersonName(estudiante) }}</p>
         <p><strong>Curso:</strong> {{ cursoSelected?.name || 'N/A' }}</p>
         <p><strong>Área:</strong> {{ areaSelected?.name || 'N/A' }}</p>
         <p v-if="estudiante.code"><strong>Código:</strong> {{ estudiante.code }}</p>
@@ -111,6 +111,7 @@
 <script>
 import { documentTypeLabel } from "../utils/documentTypes";
 
+import { formatPersonName } from "../utils/nameFormat.js";
 export default {
   name: "StudentReportPDFTemplate",
   props: {
@@ -129,6 +130,7 @@ export default {
   },
   methods: {
     documentTypeLabel,
+    formatPersonName,
     getGradeColorClass(grade) {
       if (grade === null || grade === undefined || isNaN(grade)) return "";
       const val = parseFloat(grade);

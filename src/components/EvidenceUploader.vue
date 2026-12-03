@@ -330,7 +330,7 @@
                 @change="toggleCustomStudent(st.id)"
               />
               <span class="qz-member-name">
-                {{ st.lastName || "" }} {{ st.name || "" }}
+                {{ formatPersonName(st) }}
                 <small v-if="st.id === studentId" class="qz-self-badge"
                   >(Entrega actual)</small
                 >
@@ -542,6 +542,7 @@ import {
   keyOutline,
 } from "ionicons/icons";
 
+import { formatPersonName } from "../utils/nameFormat.js";
 export default {
   name: "EvidenceUploader",
   components: {
@@ -713,7 +714,7 @@ export default {
     const studentFullName = computed(() => {
       const s = props.student;
       if (s && (s.name || s.lastName)) {
-        return `${s.lastName || ""} ${s.name || ""}`.trim();
+        return formatPersonName(s);
       }
       return `Estudiante #${props.studentId}`;
     });
@@ -752,7 +753,7 @@ export default {
     const defaultGroupMemberNames = computed(() => {
       return defaultGroupMembers.value.map(
         (u) =>
-          `${u.name || ""} ${u.lastName || ""}`.trim() || `Usuario #${u.id}`,
+          formatPersonName(u) || `Usuario #${u.id}`,
       );
     });
 
@@ -761,7 +762,7 @@ export default {
       const q = (searchQuery.value || "").trim().toLowerCase();
       if (!q) return list;
       return list.filter((st) => {
-        const full = `${st.name || ""} ${st.lastName || ""} ${
+        const full = `${formatPersonName(st)} ${
           st.code || ""
         }`.toLowerCase();
         return full.includes(q);
@@ -1527,6 +1528,8 @@ export default {
     };
 
     return {
+
+      formatPersonName,
       fileInput,
       cameraInput,
       isLoading,

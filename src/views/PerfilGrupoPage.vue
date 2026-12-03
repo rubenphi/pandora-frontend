@@ -34,7 +34,7 @@
             <h1 class="qz-hero-title">
               {{
                 usuario
-                  ? (usuario.name + " " + (usuario.lastName || "")).trim()
+                  ? formatPersonName(usuario)
                   : "Estudiante"
               }}
             </h1>
@@ -139,7 +139,7 @@
                     {{ getInitials(miembro?.user) }}
                   </div>
                   <span class="qz-member-chip-name">
-                    {{ miembro?.user?.name }} {{ miembro?.user?.lastName }}
+                    {{ formatPersonName(miembro?.user) }}
                   </span>
                   <span
                     v-if="miembro?.user?.id === usuario?.id"
@@ -320,7 +320,7 @@
                 class="qz-member-header-item"
               >
                 <div class="qz-member-avatar-chip">
-                  {{ getInitials({ name: member.userName }) }}
+                  {{ getInitials(member) }}
                 </div>
                 <ion-label class="qz-member-name-label">
                   <h3>{{ member.userName }}</h3>
@@ -926,6 +926,10 @@ import {
 } from "@ionic/vue";
 import { useRouter } from "vue-router";
 
+import {
+  formatPersonName,
+  getInitials as getPersonInitials,
+} from "../utils/nameFormat.js";
 export default {
   name: "PerfilGrupoPage",
   components: {
@@ -1090,18 +1094,7 @@ export default {
     };
 
     // Helper para obtener iniciales del estudiante
-    const getInitials = (user) => {
-      if (!user) return "ES";
-      const name = String(user.name || "").trim();
-      const last = String(user.lastName || "").trim();
-      if (name && last) {
-        return (name.charAt(0) + last.charAt(0)).toUpperCase();
-      }
-      if (name) {
-        return name.substring(0, 2).toUpperCase();
-      }
-      return "ES";
-    };
+    const getInitials = (user) => getPersonInitials(user) || "ES";
 
     // Helper para iniciales de un grupo
     const getGroupInitials = (groupName) => {
@@ -1157,11 +1150,13 @@ export default {
           const userObj = miembro.user || miembro;
           const fullName =
             userObj.name && userObj.lastName
-              ? `${userObj.name} ${userObj.lastName}`
+              ? formatPersonName(userObj)
               : userObj.name || userObj.username || "Estudiante";
 
           return {
             userId: userObj.id,
+            name: userObj.name || "",
+            lastName: userObj.lastName || "",
             userName: fullName,
             isIndividual: !grupoUsuario.value?.id,
             areas: areas.map((area) => ({
@@ -1688,6 +1683,8 @@ export default {
     };
 
     return {
+
+      formatPersonName,
       usuario,
       adminOProfesor,
       finalPeriodo,

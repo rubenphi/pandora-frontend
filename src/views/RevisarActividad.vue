@@ -214,7 +214,7 @@
                     'Trabajo en equipo con: ' +
                     getTeamMembers(student.id)
                       .filter((s) => Number(s.id) !== Number(student.id))
-                      .map((s) => `${s.lastName || ''} ${s.name || ''}`.trim())
+                      .map((s) => formatPersonName(s))
                       .join(', ')
                   "
                 >
@@ -265,7 +265,7 @@
                     <strong>Integrantes del equipo:</strong>
                     {{
                       getTeamMembers(student.id)
-                        .map((s) => `${s.lastName || ''} ${s.name || ''}`.trim())
+                        .map((s) => formatPersonName(s))
                         .join(', ')
                     }}
                   </span>
@@ -314,7 +314,7 @@
 
                     <div class="qz-student-header-info">
                       <span class="qz-student-fullname">
-                        {{ student.lastName }} {{ student.name }}
+                        {{ formatPersonName(student) }}
                       </span>
                       <div class="qz-student-badges">
                         <span
@@ -325,7 +325,7 @@
                             getTeamMembers(student.id)
                               .filter((s) => Number(s.id) !== Number(student.id))
                               .map((s) =>
-                                `${s.lastName || ''} ${s.name || ''}`.trim(),
+                                formatPersonName(s),
                               )
                               .join(', ')
                           "
@@ -397,7 +397,7 @@
                           <strong>Integrantes del equipo:</strong>
                           {{
                             getTeamMembers(student.id)
-                              .map((s) => `${s.lastName || ''} ${s.name || ''}`.trim())
+                              .map((s) => formatPersonName(s))
                               .join(', ')
                           }}
                         </span>
@@ -707,7 +707,7 @@
               <div>
                 <h3 class="qz-physical-title">Entrega en Físico</h3>
                 <p class="qz-physical-sub">
-                  Estudiante: <strong>{{ physicalModalStudent ? `${physicalModalStudent.lastName || ''} ${physicalModalStudent.name || ''}`.trim() : '' }}</strong>
+                  Estudiante: <strong>{{ physicalModalStudent ? formatPersonName(physicalModalStudent) : '' }}</strong>
                 </p>
               </div>
             </div>
@@ -815,7 +815,7 @@
                     @change="togglePhysicalCustomStudent(st.id)"
                   />
                   <span class="qz-member-name">
-                    {{ st.lastName || '' }} {{ st.name || '' }}
+                    {{ formatPersonName(st) }}
                     <small v-if="physicalModalStudent && st.id === physicalModalStudent.id" class="qz-self-badge">(Estudiante actual)</small>
                   </span>
                 </div>
@@ -909,6 +909,7 @@ import CriterionList from "../components/CriterionList.vue";
 import SingleCriterionStudentList from "../components/SingleCriterionStudentList.vue";
 import EvidenceUploader from "../components/EvidenceUploader.vue";
 
+import { formatPersonName } from "../utils/nameFormat.js";
 export default {
   name: "RevisarActividad",
   components: {
@@ -1382,7 +1383,7 @@ export default {
 
     const physicalCourseGroupMemberNames = computed(() => {
       return physicalCourseGroupMembers.value.map(
-        (m) => `${m.lastName || ""} ${m.name || ""}`.trim(),
+        (m) => formatPersonName(m),
       );
     });
 
@@ -1390,7 +1391,7 @@ export default {
       const q = (physicalSearchQuery.value || "").trim().toLowerCase();
       if (!q) return students.value;
       return students.value.filter((st) => {
-        const full = `${st.name || ""} ${st.lastName || ""} ${st.code || ""}`.toLowerCase();
+        const full = `${formatPersonName(st)} ${st.code || ""}`.toLowerCase();
         return full.includes(q);
       });
     });
@@ -1463,7 +1464,7 @@ export default {
       if (hasDigitalEvidence(student.id)) {
         const ev = evidences.value[student.id];
         const actionSheet = await actionSheetController.create({
-          header: `Entrega Digital: ${student.name} ${student.lastName || ""}`,
+          header: `Entrega Digital: ${formatPersonName(student)}`,
           subHeader: `Archivo: ${ev?.filename || "Evidencia digital adjunta"}`,
           buttons: [
             {
@@ -1588,7 +1589,7 @@ export default {
       }
 
       const teamNames = allMembers
-        .map((m) => `${m.lastName || ""} ${m.name || ""}`.trim())
+        .map((m) => formatPersonName(m))
         .join(", ");
 
       const alert = await alertController.create({
@@ -1642,7 +1643,7 @@ export default {
       );
       if (teammates.length > 0) {
         const teamNames = allMembers
-          .map((t) => `${t.lastName || ""} ${t.name || ""}`.trim())
+          .map((t) => formatPersonName(t))
           .join(", ");
         const alert = await alertController.create({
           header: "Guardar Calificación",
@@ -1777,7 +1778,7 @@ export default {
       for (const s of students.value) {
         const sEv = evidences.value[s.id];
         if (sEv && sEv.pdfUrl === ev.pdfUrl) {
-          names.push(`${s.name || ""} ${s.lastName || ""}`.trim());
+          names.push(formatPersonName(s));
         }
       }
       return names;
@@ -1874,7 +1875,7 @@ export default {
       wsData.push(criteriaRow);
 
       students.value.forEach((student) => {
-        wsData.push([student.code, `${student.lastName} ${student.name}`]);
+        wsData.push([student.code, formatPersonName(student)]);
       });
 
       const ws = XLSX.utils.aoa_to_sheet(wsData);
@@ -2100,7 +2101,7 @@ export default {
             foundStudents.push({ student, excelRow });
           } else {
             notInExcel.push(
-              `${student.code} - ${student.lastName} ${student.name}`,
+              `${student.code} - ${formatPersonName(student)}`,
             );
           }
         }
@@ -2148,7 +2149,7 @@ export default {
 
         if (studentsWithExisting.length > 0) {
           const namesList = studentsWithExisting
-            .map(({ student }) => `${student.lastName} ${student.name}`)
+            .map(({ student }) => formatPersonName(student))
             .join(", ");
 
           const alert = await alertController.create({
@@ -2193,7 +2194,7 @@ export default {
 
             if (value !== null && value > criterion.score) {
               violations.push({
-                student: `${student.lastName} ${student.name}`,
+                student: formatPersonName(student),
                 criterion: criterion.description,
                 value,
                 max: criterion.score,
@@ -2546,7 +2547,7 @@ export default {
       try {
         await saveEvaluation(student);
         showSuccessToast(
-          `Evaluación guardada para ${student.lastName} ${student.name}`,
+          `Evaluación guardada para ${formatPersonName(student)}`,
         );
         await fetchStudentCriterionScores(activityId);
       } catch (error) {
@@ -2741,7 +2742,7 @@ export default {
             evaluation.value[student.id]?.[criterion.id]?.value === null,
         );
         if (hasMissing) {
-          studentsWithMissing.push(student.name + " " + student.lastName);
+          studentsWithMissing.push(formatPersonName(student));
         }
       });
       return studentsWithMissing;
@@ -2808,6 +2809,8 @@ export default {
     };
 
     return {
+
+      formatPersonName,
       isActivityClosed,
       isGroupActivity,
       isStudentWorkingAlone,

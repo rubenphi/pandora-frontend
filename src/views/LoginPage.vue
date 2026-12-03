@@ -114,6 +114,7 @@ import {
   initializeBaseUrl,
 } from "../globalService";
 import { resetDemoLock } from "../utils/demoLicense";
+import { syncNameOrder } from "../utils/nameFormat";
 import {
   alertController,
   IonPage,
@@ -203,6 +204,7 @@ export default {
         );
 
         resetDemoLock();
+        syncNameOrder();
 
         error.value.estatus = 0;
         tokenHeader();

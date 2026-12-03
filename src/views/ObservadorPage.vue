@@ -93,7 +93,7 @@
                         :key="s.id"
                         :value="s.id"
                       >
-                        {{ s.lastName }}, {{ s.name }}
+                        {{ formatPersonName(s, { separator: ", " }) }}
                       </ion-select-option>
                     </ion-select>
                   </div>
@@ -836,6 +836,7 @@ const ROLES_STUDENT = ["student", "user"];
 const TIPO_POSITIVA = "Positiva";
 const TIPO_CONVIVENCIA = "Convivencia";
 
+import { formatPersonName } from "../utils/nameFormat.js";
 export default {
   name: "ObservadorPage",
   components: {
@@ -920,12 +921,12 @@ export default {
 
     const nombreEstudiante = (obs) => {
       const s = obs?.estudiante;
-      return s ? `${s.lastName || ""}, ${s.name || ""}`.trim().replace(/^, /, "") : "—";
+      return s ? formatPersonName(s, { separator: ", " }).replace(/^, /, "") : "—";
     };
 
     const nombreAutor = (obs) => {
       const a = obs?.autor;
-      return a ? `${a.name || ""} ${a.lastName || ""}`.trim() : "—";
+      return a ? formatPersonName(a) : "—";
     };
 
     const estadoClase = (estado) => {
@@ -1452,6 +1453,8 @@ export default {
     });
 
     return {
+
+      formatPersonName,
       arrowBackOutline,
       calendarOutline,
       checkmarkDoneOutline,

@@ -115,13 +115,13 @@
             <p v-if="periodReportStatus.hasOfficial" class="qz-status-note">Las notas están bloqueadas por informe oficial. Para corregir, usa autorización <strong>grades_report_unlock</strong>.</p>
             <p v-else-if="periodReportStatus.deadlinePassed" class="qz-status-note">Venció la fecha límite: no se pueden enviar planillas de promedios.</p>
             <div v-if="periodReportMismatches.length" class="qz-mismatch-box">
-              <div class="qz-mismatch-title"><ion-icon :icon="alertCircleOutline"></ion-icon> Hay diferencias entre la nota final del informe y el snapshot reportado</div>
+              <div class="qz-mismatch-title"><ion-icon :icon="alertCircleOutline"></ion-icon> Hay diferencias entre la nota final del informe y la planilla reportada</div>
               <p class="qz-mismatch-text">La nota final ya incluye refuerzo/nivelación. Revisa con coordinación antes de generar o regenerar el informe oficial. {{ periodReportMismatches.length }} estudiante(s) con diferencia.</p>
               <ul class="qz-mismatch-list">
                 <li v-for="m in periodReportMismatchDetails" :key="m.studentId">
                   <strong>{{ m.studentName }}</strong>
                   · notas: {{ m.currentAverage == null ? '-' : Number(m.currentAverage).toFixed(1) }}
-                  · snapshot: {{ m.reportedAverage == null ? '-' : Number(m.reportedAverage).toFixed(1) }}
+                  · planilla: {{ m.reportedAverage == null ? '-' : Number(m.reportedAverage).toFixed(1) }}
                   <span v-if="m.editedByCoordinator"> · editado por coordinación</span>
                 </li>
               </ul>
@@ -311,14 +311,10 @@
                 class="qz-student-header-item"
               >
                 <div class="qz-student-avatar">
-                  {{
-                    getStudentInitials(
-                      estudiante.lastName + " " + estudiante.name,
-                    )
-                  }}
+                  {{ getStudentInitials(estudiante) }}
                 </div>
                 <ion-label class="qz-student-name-label">
-                  <h3>{{ estudiante.lastName }} {{ estudiante.name }}</h3>
+                  <h3>{{ formatPersonName(estudiante) }}</h3>
                   <span class="qz-student-meta">
                     Código: {{ estudiante.code || "—" }}
                   </span>
@@ -1188,7 +1184,7 @@
               class="detailed-student"
             >
               <div class="student-info-header">
-                <strong>{{ est.lastName }} {{ est.name }}</strong>
+                <strong>{{ formatPersonName(est) }}</strong>
                 <ion-chip :class="getGradeColorClass(est.promedioRegular)">
                   NC: {{ est.promedioRegular }}
                 </ion-chip>
@@ -1267,7 +1263,7 @@
             </p>
             <ul>
               <li v-for="est in estudiantesNuevos" :key="est.id">
-                {{ est.lastName }}, {{ est.name }}
+                {{ formatPersonName(est, { separator: ", " }) }}
                 <em>(ingresó el {{ est.enrolledAt }})</em>
               </li>
             </ul>
@@ -1535,11 +1531,11 @@
               title="Toca para ver o colapsar actividades pendientes"
             >
               <div class="qz-audit-student-avatar">
-                <span>{{ getStudentInitials(est.nombreCompleto) }}</span>
+                <span>{{ getStudentInitials(est) }}</span>
               </div>
               <div class="qz-audit-student-details">
                 <span class="qz-audit-student-name">{{
-                  est.nombreCompleto
+                  formatPersonName(est)
                 }}</span>
                 <span class="qz-audit-student-count">
                   {{ est.pendientes.length }}
@@ -1709,6 +1705,10 @@ import GeneradorPlanilla from "../components/GeneradorPlanilla.vue";
 import { expirationForScope } from "../utils/invitationScopes.js";
 import { documentTypeLabel } from "../utils/documentTypes";
 
+import {
+  formatPersonName,
+  getInitials as getPersonInitials,
+} from "../utils/nameFormat.js";
 export default {
   components: {
     IonHeader,
@@ -2942,11 +2942,7 @@ export default {
       pdf.text("Estudiante:", col1X, row1Y);
       pdf.setFont("helvetica", "normal");
       pdf.setTextColor(20, 20, 30);
-      const studentNameStr = (
-        (student.lastName || "") +
-        " " +
-        (student.name || "")
-      ).trim();
+      const studentNameStr = formatPersonName(student);
       pdf.text(studentNameStr, col1X + 18, row1Y);
 
       pdf.setFont("helvetica", "bold");
@@ -3259,9 +3255,7 @@ export default {
         }
 
         const est = usuariosEstudiantes.value[i];
-        zipProgressText.value = `Generando reporte para ${est.lastName} ${
-          est.name
-        } (${i + 1}/${total})...`;
+        zipProgressText.value = `Generando reporte para ${formatPersonName(est)} (${i + 1}/${total})...`;
         zipProgressValue.value = i / total;
 
         try {
@@ -3362,7 +3356,7 @@ export default {
         return {
           ...d,
           studentName: est
-            ? `${est.name || ""} ${est.lastName || ""}`.trim() || `Estudiante ${d.studentId}`
+            ? formatPersonName(est) || `Estudiante ${d.studentId}`
             : `Estudiante ${d.studentId}`,
         };
       }),
@@ -3417,7 +3411,11 @@ export default {
           year: Number(year),
           // e.promedio es la nota final del informe: ya incluye el efecto de
           // refuerzo/nivelación que el docente ve en /notas.
-          students: usuariosEstudiantes.value.map((e) => ({ studentId: e.id, reportedAverage: e.promedio != null ? Number(e.promedio) : null })),
+          students: usuariosEstudiantes.value.map((e) => ({
+            studentId: e.id,
+            reportedAverage: e.promedio != null ? Number(e.promedio) : null,
+            remedialGrade: e.promedioNivelacion != null && e.promedioNivelacion !== '' ? Number(e.promedioNivelacion) : null,
+          })),
         };
         const { data } = await axios.post("/period-reports/sheet/submit", payload, tokenHeader());
         periodReportStatus.value = data;
@@ -3688,14 +3686,7 @@ export default {
       return p ? p.name : "N/A";
     };
 
-    const getStudentInitials = (name) => {
-      if (!name) return "E";
-      const parts = name.trim().split(/\s+/);
-      if (parts.length >= 2) {
-        return (parts[0][0] + parts[1][0]).toUpperCase();
-      }
-      return name.substring(0, 2).toUpperCase();
-    };
+    const getStudentInitials = (student) => getPersonInitials(student) || "E";
 
     const getPendingStatusLabel = (nota) => {
       if (nota?.submissionStatus === SubmissionStatus.NOT_SUBMITTED) {
@@ -3829,9 +3820,9 @@ export default {
         if (pendientes.length > 0) {
           resultado.push({
             id: estudiante.id,
-            nombreCompleto: `${estudiante.lastName || ""} ${
-              estudiante.name || ""
-            }`.trim(),
+            name: estudiante.name || "",
+            lastName: estudiante.lastName || "",
+            nombreCompleto: formatPersonName(estudiante),
             pendientes,
           });
         }
@@ -3897,6 +3888,8 @@ export default {
     });
 
     return {
+
+      formatPersonName,
       usuario,
       usuariosEstudiantes,
       periodos,

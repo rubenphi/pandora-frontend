@@ -138,7 +138,7 @@
                     :key="usuario.id"
                     :value="usuario.id"
                   >
-                    {{ usuario.name }} {{ usuario.lastName }} ({{
+                    {{ formatPersonName(usuario) }} ({{
                       rolEnEspanol(usuario.rol)
                     }})
                   </ion-select-option>
@@ -191,7 +191,7 @@
                   </span>
                   <span v-if="esSuperAdmin() && codigo.createdBy" class="qz-code-owner">
                     Creado por:
-                    {{ codigo.createdBy.name }} {{ codigo.createdBy.lastName }}
+                    {{ formatPersonName(codigo.createdBy) }}
                   </span>
                   <span>
                     Expira:
@@ -287,6 +287,7 @@ import {
   IonSelectOption,
 } from "@ionic/vue";
 
+import { formatPersonName } from "../utils/nameFormat.js";
 export default {
   name: "AutorizacionesPage",
   components: {
@@ -518,6 +519,8 @@ export default {
     });
 
     return {
+
+      formatPersonName,
       codigos,
       arrowBackOutline,
       keyOutline,

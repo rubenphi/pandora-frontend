@@ -236,6 +236,7 @@ import { matrixMarkerOutline } from "../utils/customIcons";
 import axios from "axios";
 import { tokenHeader, usuarioGet } from "../globalService";
 
+import { formatPersonName } from "../utils/nameFormat.js";
 export default {
   name: "PapeleriaPage",
   components: {
@@ -453,7 +454,7 @@ export default {
       preparedCoursesData.value.forEach((course) => {
         course.students.forEach((student) => {
           const rollNo = student.code ? String(student.code).substring(1) : "";
-          const name = `${student.lastName} ${student.name}`;
+          const name = formatPersonName(student);
           const className = `${course.name}-${year}`;
           const email = student.email || "";
           const phoneNo = "";
@@ -481,6 +482,8 @@ export default {
     };
 
     return {
+
+      formatPersonName,
       router,
       selectedYear,
       years,

@@ -10,7 +10,7 @@
       <div class="row-header">
         <slot name="row-prefix" :student="student" />
         <span class="student-name">
-          {{ student.lastName }} {{ student.name }}
+          {{ formatPersonName(student) }}
           <slot name="name-suffix" :student="student">
             <ion-icon
               v-if="hasEvidence(student.id)"
@@ -64,6 +64,7 @@ import { IonButton, IonIcon } from "@ionic/vue";
 import { attachOutline } from "ionicons/icons";
 import { calculateFinalGrade } from "../composables/useEvaluation";
 
+import { formatPersonName } from "../utils/nameFormat.js";
 export default {
   name: "SingleCriterionStudentList",
   components: { IonButton, IonIcon },
@@ -152,6 +153,8 @@ export default {
     };
 
     return {
+
+      formatPersonName,
       focusedStudentId,
       setRef,
       displayValue,
