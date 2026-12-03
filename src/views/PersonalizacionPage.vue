@@ -15,14 +15,14 @@
 
             <div class="qz-hero-status-pill">
               <ion-icon :icon="colorPaletteOutline"></ion-icon>
-              <span>Identidad institucional</span>
+              <span>Datos de la institución</span>
             </div>
 
             <button
               v-if="puedeEditar"
               type="button"
               class="qz-action-btn"
-              title="Guardar personalización"
+              title="Guardar datos de la institución"
               :disabled="guardando"
               @click="guardar"
             >
@@ -32,10 +32,9 @@
 
           <div class="qz-hero-titles">
             <span class="qz-hero-tag">ADMINISTRACIÓN</span>
-            <h1 class="qz-hero-title">Personalización</h1>
+            <h1 class="qz-hero-title">Datos de la institución</h1>
             <p class="qz-hero-subtitle">
-              Configure logo, colores, marcas de agua, textos y firmas de los
-              documentos de su institución. Todo se guarda de forma local.
+              Registre la información legal, contacto, directivos, identidad visual y configuración de documentos de su institución.
             </p>
           </div>
         </header>
@@ -73,7 +72,46 @@
                 </ion-select>
               </section>
 
-              <section class="qz-panel-card qz-brand-card">
+              <div class="qz-subtabs-grid" role="tablist" aria-label="Secciones de datos institucionales">
+                <button
+                  type="button"
+                  role="tab"
+                  class="qz-subtab-btn"
+                  :class="{ 'is-active': activeSection === 'identidad' }"
+                  @click="activeSection = 'identidad'"
+                >
+                  Identidad y logo
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  class="qz-subtab-btn"
+                  :class="{ 'is-active': activeSection === 'legales' }"
+                  @click="activeSection = 'legales'"
+                >
+                  Datos legales
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  class="qz-subtab-btn"
+                  :class="{ 'is-active': activeSection === 'firmas' }"
+                  @click="activeSection = 'firmas'"
+                >
+                  Firmas y directivos
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  class="qz-subtab-btn"
+                  :class="{ 'is-active': activeSection === 'documentos' }"
+                  @click="activeSection = 'documentos'"
+                >
+                  Documentos y vista
+                </button>
+              </div>
+
+              <section v-show="activeSection === 'identidad'" class="qz-panel-card qz-brand-card">
                 <h2 class="qz-section-title">Identidad</h2>
 
                 <div class="qz-field">
@@ -192,22 +230,44 @@
                       :disabled="!puedeEditar"
                     />
                   </div>
-                  <div class="qz-field">
-                    <label class="qz-input-label" for="clave-acceso">Clave de acceso (texto)</label>
-                    <input
-                      id="clave-acceso"
-                      v-model="config.accessKey"
-                      type="text"
-                      class="qz-form-input"
-                      placeholder="Opcional"
-                      maxlength="120"
-                      :disabled="!puedeEditar"
-                    />
-                  </div>
                 </div>
               </section>
 
-              <section class="qz-panel-card qz-brand-card">
+              <section v-show="activeSection === 'legales'" class="qz-panel-card qz-brand-card">
+                <h2 class="qz-section-title">Datos legales y de contacto</h2>
+                <div class="qz-field-grid">
+                  <div class="qz-field">
+                    <label class="qz-input-label" for="dane-code">Código DANE</label>
+                    <input id="dane-code" v-model="config.daneCode" type="text" class="qz-form-input" placeholder="Ej. 173870000521" maxlength="60" :disabled="!puedeEditar" />
+                  </div>
+                  <div class="qz-field">
+                    <label class="qz-input-label" for="nit-code">NIT</label>
+                    <input id="nit-code" v-model="config.nit" type="text" class="qz-form-input" placeholder="Ej. 800.028.362-5" maxlength="60" :disabled="!puedeEditar" />
+                  </div>
+                  <div class="qz-field">
+                    <label class="qz-input-label" for="icfes-code">Código ICFES</label>
+                    <input id="icfes-code" v-model="config.icfesCode" type="text" class="qz-form-input" placeholder="Ej. 016550" maxlength="60" :disabled="!puedeEditar" />
+                  </div>
+                  <div class="qz-field">
+                    <label class="qz-input-label" for="jornada-inst">Jornada</label>
+                    <input id="jornada-inst" v-model="config.jornada" type="text" class="qz-form-input" placeholder="Ej. UNICA, MAÑANA, TARDE" maxlength="60" :disabled="!puedeEditar" />
+                  </div>
+                  <div class="qz-field">
+                    <label class="qz-input-label" for="direccion-inst">Dirección</label>
+                    <input id="direccion-inst" v-model="config.address" type="text" class="qz-form-input" placeholder="Ej. Calle 12 No 4-265" maxlength="160" :disabled="!puedeEditar" />
+                  </div>
+                  <div class="qz-field">
+                    <label class="qz-input-label" for="telefono-inst">Teléfono</label>
+                    <input id="telefono-inst" v-model="config.phone" type="text" class="qz-form-input" placeholder="Ej. 321 4917446" maxlength="60" :disabled="!puedeEditar" />
+                  </div>
+                </div>
+                <div class="qz-field" style="margin-top: 12px">
+                  <label class="qz-input-label" for="resolucion-inst">Resolución de aprobación</label>
+                  <input id="resolucion-inst" v-model="config.resolutionText" type="text" class="qz-form-input" placeholder="Ej. No. 1277 del 02 de Marzo de 2026" maxlength="200" :disabled="!puedeEditar" />
+                </div>
+              </section>
+
+              <section v-show="activeSection === 'documentos'" class="qz-panel-card qz-brand-card">
                 <h2 class="qz-section-title">Marca de agua</h2>
                 <div class="qz-field-grid">
                   <div class="qz-field">
@@ -328,13 +388,41 @@
                 </div>
               </section>
 
-              <section v-if="puedeEditar" class="qz-panel-card qz-brand-card">
-                <h2 class="qz-section-title">Firma del rector</h2>
-                <div
-                  v-for="firma in firmas"
-                  :key="firma.key"
-                  class="qz-firma-row"
-                >
+              <section v-show="activeSection === 'firmas'" class="qz-panel-card qz-brand-card">
+                <h2 class="qz-section-title">Directivos y firmas</h2>
+                <div class="qz-field-grid">
+                  <div class="qz-field">
+                    <label class="qz-input-label" for="rector-nombre">Nombre Rector / Rectora</label>
+                    <input id="rector-nombre" v-model="config.rectorName" type="text" class="qz-form-input" placeholder="Nombre completo" maxlength="120" :disabled="!puedeEditar" />
+                  </div>
+                  <div class="qz-field">
+                    <label class="qz-input-label" for="rector-doc">Cédula Rector / Rectora</label>
+                    <input id="rector-doc" v-model="config.rectorDocument" type="text" class="qz-form-input" placeholder="Ej. CC. 28984755" maxlength="40" :disabled="!puedeEditar" />
+                  </div>
+                  <div class="qz-field">
+                    <label class="qz-input-label" for="rector-cargo">Cargo Rectoría</label>
+                    <input id="rector-cargo" v-model="config.rectorTitle" type="text" class="qz-form-input" placeholder="Ej. RECTORA / RECTOR" maxlength="60" :disabled="!puedeEditar" />
+                  </div>
+                  <div class="qz-field">
+                    <label class="qz-input-label" for="sec-nombre">Nombre Secretario / Secretaria</label>
+                    <input id="sec-nombre" v-model="config.secretaryName" type="text" class="qz-form-input" placeholder="Nombre completo" maxlength="120" :disabled="!puedeEditar" />
+                  </div>
+                  <div class="qz-field">
+                    <label class="qz-input-label" for="sec-doc">Cédula Secretario / Secretaria</label>
+                    <input id="sec-doc" v-model="config.secretaryDocument" type="text" class="qz-form-input" placeholder="Ej. CC. 1111453087" maxlength="40" :disabled="!puedeEditar" />
+                  </div>
+                  <div class="qz-field">
+                    <label class="qz-input-label" for="sec-cargo">Cargo Secretaría</label>
+                    <input id="sec-cargo" v-model="config.secretaryTitle" type="text" class="qz-form-input" placeholder="Ej. SECRETARIO / SECRETARIA" maxlength="60" :disabled="!puedeEditar" />
+                  </div>
+                </div>
+                <template v-if="puedeEditar">
+                  <div
+                    v-for="firma in firmas"
+                    :key="firma.key"
+                    class="qz-firma-row"
+                    style="margin-top: 14px"
+                  >
                   <div class="qz-field">
                     <label class="qz-input-label" :for="`firma-${firma.key}`">
                       {{ firma.label }} (texto)
@@ -383,10 +471,11 @@
                       </div>
                     </div>
                   </div>
-                </div>
+                  </div>
+                </template>
               </section>
 
-              <section class="qz-panel-card qz-brand-card">
+              <section v-show="activeSection === 'documentos'" class="qz-panel-card qz-brand-card">
                 <h2 class="qz-section-title">Aplicar a documentos</h2>
                 <div class="qz-toggle-group">
                   <div
@@ -404,7 +493,7 @@
                 </div>
               </section>
 
-              <section class="qz-panel-card qz-brand-card">
+              <section v-show="activeSection === 'documentos'" class="qz-panel-card qz-brand-card">
                 <h2 class="qz-section-title">Vista previa del boletín</h2>
                 <div class="qz-preview-wrap">
                   <article class="qz-preview-sheet" :style="estilosVistaPrevia">
@@ -497,7 +586,6 @@
                     <div class="qz-preview-wave qz-preview-wave--bottom"></div>
                     <div class="qz-preview-pie">
                       <span v-if="branding.website">{{ branding.website }}</span>
-                      <span v-if="branding.accessKey">Clave: {{ branding.accessKey }}</span>
                     </div>
 
                     <div
@@ -534,7 +622,7 @@
                   :disabled="guardando"
                   @click="guardar"
                 >
-                  {{ guardando ? "Guardando…" : "Guardar personalización" }}
+                  {{ guardando ? "Guardando…" : "Guardar datos" }}
                 </button>
                 <p v-else class="qz-field-help">
                   Modo solo lectura: el administrador/rector edita la identidad y carga la firma del rector.
@@ -583,6 +671,7 @@ import {
 const router = useRouter();
 const cargando = ref(true);
 const guardando = ref(false);
+const activeSection = ref("identidad");
 const usuario = ref(usuarioGet() || {});
 const instituciones = ref([]);
 const institucionId = ref(usuario.value?.institute?.id ?? null);
@@ -594,7 +683,19 @@ const config = reactive({
   secondaryColor: "",
   municipality: "",
   website: "",
-  accessKey: "",
+  daneCode: "",
+  nit: "",
+  icfesCode: "",
+  resolutionText: "",
+  jornada: "",
+  address: "",
+  phone: "",
+  rectorName: "",
+  rectorDocument: "",
+  rectorTitle: "",
+  secretaryName: "",
+  secretaryDocument: "",
+  secretaryTitle: "",
   watermark: {
     mode: "none",
     text: "",
@@ -756,7 +857,19 @@ const aplicarRespuesta = (respuesta) => {
     secondaryColor: nuevaConfig.secondaryColor ?? "",
     municipality: nuevaConfig.municipality ?? "",
     website: nuevaConfig.website ?? "",
-    accessKey: nuevaConfig.accessKey ?? "",
+    daneCode: nuevaConfig.daneCode ?? "",
+    nit: nuevaConfig.nit ?? "",
+    icfesCode: nuevaConfig.icfesCode ?? "",
+    resolutionText: nuevaConfig.resolutionText ?? "",
+    jornada: nuevaConfig.jornada ?? "",
+    address: nuevaConfig.address ?? "",
+    phone: nuevaConfig.phone ?? "",
+    rectorName: nuevaConfig.rectorName ?? "",
+    rectorDocument: nuevaConfig.rectorDocument ?? "",
+    rectorTitle: nuevaConfig.rectorTitle ?? "",
+    secretaryName: nuevaConfig.secretaryName ?? "",
+    secretaryDocument: nuevaConfig.secretaryDocument ?? "",
+    secretaryTitle: nuevaConfig.secretaryTitle ?? "",
   });
   Object.assign(config.watermark, {
     mode: nuevaConfig.watermark?.mode ?? "none",
@@ -923,7 +1036,19 @@ const guardar = async () => {
         secondaryColor: config.secondaryColor || null,
         municipality: config.municipality || null,
         website: config.website || null,
-        accessKey: config.accessKey || null,
+        daneCode: config.daneCode || null,
+        nit: config.nit || null,
+        icfesCode: config.icfesCode || null,
+        resolutionText: config.resolutionText || null,
+        jornada: config.jornada || null,
+        address: config.address || null,
+        phone: config.phone || null,
+        rectorName: config.rectorName || null,
+        rectorDocument: config.rectorDocument || null,
+        rectorTitle: config.rectorTitle || null,
+        secretaryName: config.secretaryName || null,
+        secretaryDocument: config.secretaryDocument || null,
+        secretaryTitle: config.secretaryTitle || null,
         watermark: {
           mode: config.watermark.mode,
           text: config.watermark.text || null,
@@ -941,7 +1066,7 @@ const guardar = async () => {
       tokenHeader(),
     );
     aplicarRespuesta(respuesta);
-    await mostrarAlerta("Éxito", "Personalización guardada correctamente.");
+    await mostrarAlerta("Éxito", "Datos de la institución guardados correctamente.");
   } catch (error) {
     console.error("No se pudo guardar la personalización:", error);
     await mostrarAlerta(
@@ -963,6 +1088,55 @@ onMounted(async () => {
 <style scoped>
 .qz-brand-content {
   --background: var(--qz-color-purple-bg, #efeefc);
+}
+
+.qz-subtabs-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  padding: 6px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(102, 50, 255, 0.14);
+  border-radius: 18px;
+  box-shadow: 0 4px 14px rgba(20, 14, 54, 0.04);
+}
+
+.qz-subtab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 12px;
+  border: 0;
+  border-radius: 13px;
+  background: transparent;
+  color: #475569;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.qz-subtab-btn:hover {
+  background: rgba(102, 50, 255, 0.07);
+  color: #1e1b4b;
+}
+
+.qz-subtab-btn--active {
+  background: var(--qz-color-primary, #6632ff);
+  color: #ffffff;
+  box-shadow: 0 6px 14px rgba(102, 50, 255, 0.24);
+}
+
+.qz-subtab-btn--active:hover {
+  background: var(--qz-color-primary, #6632ff);
+  color: #ffffff;
+}
+
+@media (max-width: 720px) {
+  .qz-subtabs-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .qz-brand-wrapper {

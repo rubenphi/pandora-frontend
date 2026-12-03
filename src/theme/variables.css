@@ -2348,6 +2348,7 @@ html.dark .qz-compact-select::part(icon),
 ion-popover {
   --border-radius: 20px !important;
   --backdrop-opacity: 0.35;
+  --max-height: min(70vh, 420px);
 }
 
 ion-popover::part(content) {
@@ -2356,7 +2357,9 @@ ion-popover::part(content) {
   border-top-right-radius: 20px !important;
   border-bottom-left-radius: 20px !important;
   border-bottom-right-radius: 20px !important;
-  overflow: hidden !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
 }
 
 ion-popover .popover-content {
@@ -2365,7 +2368,9 @@ ion-popover .popover-content {
   border-top-right-radius: 20px !important;
   border-bottom-left-radius: 20px !important;
   border-bottom-right-radius: 20px !important;
-  overflow: hidden !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
   box-shadow: 0 12px 36px -4px rgba(106, 90, 224, 0.22) !important;
   border: 1px solid var(--qz-color-border, rgba(106, 90, 224, 0.12)) !important;
   background: var(--qz-color-card-bg, #ffffff) !important;

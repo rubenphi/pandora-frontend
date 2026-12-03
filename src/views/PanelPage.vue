@@ -79,8 +79,8 @@
                 <ion-icon :icon="colorPaletteOutline"></ion-icon>
               </div>
               <div class="qz-card-text">
-                <h3 class="qz-card-name">Personalización</h3>
-                <p class="qz-card-sub">Identidad institucional</p>
+                <h3 class="qz-card-name">Datos de la institución</h3>
+                <p class="qz-card-sub">Identidad, datos legales y documentos</p>
               </div>
             </div>
 

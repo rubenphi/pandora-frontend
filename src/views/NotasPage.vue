@@ -112,8 +112,8 @@
               </span>
               <span v-if="periodReportStatus.deadline" class="qz-status-meta">Límite: {{ formatStatusDate(periodReportStatus.deadline) }}</span>
             </div>
-            <p v-if="periodReportStatus.hasOfficial" class="qz-status-note">Las notas están bloqueadas por informe oficial. Para corregir, usa autorización <strong>grades_report_unlock</strong>.</p>
-            <p v-else-if="periodReportStatus.deadlinePassed" class="qz-status-note">Venció la fecha límite: no se pueden enviar planillas de promedios.</p>
+            <p v-if="periodReportStatus.hasOfficial" class="qz-status-note">Las notas están bloqueadas por informe oficial. Para corregir debes comunicarte con el coordinador.</p>
+            <p v-else-if="periodReportStatus.deadlinePassed" class="qz-status-note">Venció la fecha límite de entrega de planillas para este periodo.</p>
             <div v-if="periodReportMismatches.length" class="qz-mismatch-box">
               <div class="qz-mismatch-title"><ion-icon :icon="alertCircleOutline"></ion-icon> Hay diferencias entre la nota final del informe y la planilla reportada</div>
               <p class="qz-mismatch-text">La nota final ya incluye refuerzo/nivelación. Revisa con coordinación antes de generar o regenerar el informe oficial. {{ periodReportMismatches.length }} estudiante(s) con diferencia.</p>
@@ -2404,7 +2404,7 @@ export default {
       if (notasBloqueadas.value) {
         await mostrarAvisoPeriodo(
           "Notas bloqueadas",
-          "El informe oficial ya fue generado. Solicita autorización grades_report_unlock para corregir.",
+          "El informe oficial ya fue generado. Para corregir debes comunicarte con el coordinador.",
         );
         return;
       }
@@ -2430,7 +2430,7 @@ export default {
       if (notasBloqueadas.value) {
         await mostrarAvisoPeriodo(
           "Notas bloqueadas",
-          "El informe oficial ya fue generado. Solicita autorización grades_report_unlock para corregir.",
+          "El informe oficial ya fue generado. Para corregir debes comunicarte con el coordinador.",
         );
         return;
       }
@@ -2514,7 +2514,7 @@ export default {
       if (notasBloqueadas.value) {
         await mostrarAvisoPeriodo(
           "Notas bloqueadas",
-          "El informe oficial ya fue generado. Solicita autorización grades_report_unlock para corregir.",
+          "El informe oficial ya fue generado. Para corregir debes comunicarte con el coordinador.",
         );
         return;
       }
@@ -3364,12 +3364,6 @@ export default {
     const notasBloqueadas = computed(
       () => !!periodReportStatus.value?.hasOfficial && !reportesDesbloqueados.value,
     );
-    const envioPlanillaBloqueado = computed(
-      () =>
-        !periodReportStatus.value?.isStaff &&
-        !reportesDesbloqueados.value &&
-        (!!periodReportStatus.value?.deadlinePassed || !!periodReportStatus.value?.hasOfficial),
-    );
     const reportUnlockTargetId = () =>
       `report-lock:${usuario.value?.institute?.id}:${cursoId}:${periodoSelected.value}:${year}`;
 
@@ -3394,40 +3388,6 @@ export default {
         periodReportStatus.value = null;
       }
     };
-    const enviarPlanillaPromedios = async () => {
-      if (!periodoSelected.value) return;
-      if (envioPlanillaBloqueado.value) {
-        await mostrarAvisoPeriodo(
-          "Envío de planilla bloqueado",
-          "La fecha límite venció o ya existe informe oficial. Solicita autorización grades_report_unlock o espera a coordinación.",
-        );
-        return;
-      }
-      try {
-        const payload = {
-          courseId: Number(cursoId),
-          periodId: Number(periodoSelected.value),
-          areaId: Number(areaId),
-          year: Number(year),
-          // e.promedio es la nota final del informe: ya incluye el efecto de
-          // refuerzo/nivelación que el docente ve en /notas.
-          students: usuariosEstudiantes.value.map((e) => ({
-            studentId: e.id,
-            reportedAverage: e.promedio != null ? Number(e.promedio) : null,
-            remedialGrade: e.promedioNivelacion != null && e.promedioNivelacion !== '' ? Number(e.promedioNivelacion) : null,
-          })),
-        };
-        const { data } = await axios.post("/period-reports/sheet/submit", payload, tokenHeader());
-        periodReportStatus.value = data;
-        const ok = await alertController.create({ header: "Planilla enviada", message: "Se guardó la planilla interna de promedios.", buttons: ["OK"] });
-        await ok.present();
-      } catch (e) {
-        const msg = e?.response?.data?.message || "No se pudo enviar la planilla de promedios";
-        const a = await alertController.create({ header: "No se pudo enviar", message: msg, buttons: ["OK"] });
-        await a.present();
-      }
-    };
-
     // ==========================================
     // DESBLOQUEO DE NOTAS / REPORTES (PLAN 22)
     // ==========================================
@@ -3466,7 +3426,7 @@ export default {
                 await fetchPeriodReportStatus();
                 const ok = await alertController.create({
                   header: "Reportes desbloqueados",
-                  message: "Ya puedes editar notas y reenviar la planilla de este curso.",
+                  message: "Ya puedes editar notas de este curso.",
                   buttons: ["OK"],
                 });
                 await ok.present();
@@ -3532,13 +3492,6 @@ export default {
             text: "Descargar Paquete de Reportes (ZIP/PDF)",
             handler: () => {
               descargarPaqueteReportes();
-            },
-          },
-          {
-            text: "Enviar planilla de promedios (interna)",
-            disabled: envioPlanillaBloqueado.value,
-            handler: () => {
-              enviarPlanillaPromedios();
             },
           },
           {
@@ -3941,9 +3894,7 @@ export default {
       periodReportMismatches,
       periodReportMismatchDetails,
       notasBloqueadas,
-      envioPlanillaBloqueado,
       formatStatusDate,
-      enviarPlanillaPromedios,
       lockClosedOutline,
       descargarPlanilla,
       mostrarModalGeneradorPlanilla,
@@ -7271,7 +7222,6 @@ export default {
     border-color: rgba(239, 68, 68, 0.6) !important;
   }
 }
-</style>
 
 .qz-period-status { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--qz-color-border, #e6e6e6); }
 .qz-period-status-row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
@@ -7285,3 +7235,4 @@ export default {
 .qz-mismatch-text { margin:4px 0 0; font-size:12px; color: var(--qz-color-text-muted, #858494); }
 .qz-mismatch-list { margin:8px 0 0; padding-left:18px; font-size:12px; color: var(--qz-color-text-main, #0c092a); }
 .qz-mismatch-list li + li { margin-top:4px; }
+</style>

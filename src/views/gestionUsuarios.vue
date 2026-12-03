@@ -658,41 +658,93 @@
                 'qz-filters-grid--single': selectedCourseId === 'UNLINK',
               }"
             >
-              <QzSelect
-                v-if="selectedCourseId !== 'UNLINK'"
-                v-model="selectedYearForBulk"
-                label="Año Destino"
-                :icon="calendarOutline"
-                :options="bulkYearOptions"
-                placeholder="Seleccione año..."
-              />
+              <div v-if="selectedCourseId !== 'UNLINK'" class="qz-field-group">
+                <label class="qz-field-label qz-field-label--icon">
+                  <ion-icon :icon="calendarOutline" class="qz-label-icon"></ion-icon>
+                  <span>Año Destino</span>
+                </label>
+                <div class="qz-bulk-select-box">
+                  <ion-select
+                    v-model="selectedYearForBulk"
+                    interface="popover"
+                    :interface-options="{ cssClass: 'qz-popover-filter' }"
+                    placeholder="Seleccione año..."
+                    class="qz-bulk-ion-select"
+                  >
+                    <ion-select-option
+                      v-for="opt in bulkYearOptions"
+                      :key="opt.value"
+                      :value="opt.value"
+                    >
+                      {{ opt.label }}
+                    </ion-select-option>
+                  </ion-select>
+                </div>
+              </div>
 
-              <QzSelect
-                v-model="selectedCourseId"
-                label="Curso Destino o Acción"
-                :icon="schoolOutline"
-                :options="bulkDestinationOptions"
-                placeholder="Seleccione curso o desvincular..."
-              />
+              <div class="qz-field-group">
+                <label class="qz-field-label qz-field-label--icon">
+                  <ion-icon :icon="schoolOutline" class="qz-label-icon"></ion-icon>
+                  <span>Curso Destino o Acción</span>
+                </label>
+                <div class="qz-bulk-select-box">
+                  <ion-select
+                    v-model="selectedCourseId"
+                    interface="popover"
+                    :interface-options="{ cssClass: 'qz-popover-filter' }"
+                    placeholder="Seleccione curso o desvincular..."
+                    class="qz-bulk-ion-select"
+                  >
+                    <ion-select-option
+                      v-for="opt in bulkDestinationOptions"
+                      :key="opt.value"
+                      :value="opt.value"
+                    >
+                      {{ opt.label }}
+                    </ion-select-option>
+                  </ion-select>
+                </div>
+              </div>
             </div>
 
-            <!-- Aviso explicativo cuando se elige desvincular -->
-            <div v-if="selectedCourseId === 'UNLINK'" class="qz-unlink-notice">
-              <div class="qz-unlink-icon-squircle">
-                <ion-icon :icon="schoolOutline"></ion-icon>
+            <!-- Aviso explicativo y motivo cuando se elige desvincular -->
+            <template v-if="selectedCourseId === 'UNLINK'">
+              <div class="qz-unlink-notice">
+                <div class="qz-unlink-icon-squircle">
+                  <ion-icon :icon="schoolOutline"></ion-icon>
+                </div>
+                <div class="qz-unlink-text">
+                  <h4 class="qz-unlink-title">
+                    Desvinculación de Estudiantes
+                  </h4>
+                  <p class="qz-unlink-desc">
+                    Los estudiantes seleccionados serán desvinculados de
+                    <strong>{{ sourceCourseForBulk?.name }}</strong> y quedarán
+                    en <strong>Sin Asignar</strong> con el estado de matrícula
+                    seleccionado.
+                  </p>
+                </div>
               </div>
-              <div class="qz-unlink-text">
-                <h4 class="qz-unlink-title">
-                  Desvinculación de Estudiantes (Graduados / Retirados)
-                </h4>
-                <p class="qz-unlink-desc">
-                  Los estudiantes seleccionados serán retirados de
-                  <strong>{{ sourceCourseForBulk?.name }}</strong
-                  >. No se matricularán en un nuevo curso y quedarán registrados
-                  como egresados / sin curso asignado.
-                </p>
+
+              <div class="qz-unlink-reason-block">
+                <label class="qz-unlink-reason-label">
+                  ¿Por qué se van a desvincular del curso?
+                </label>
+                <div class="qz-unlink-reasons-grid">
+                  <button
+                    v-for="motivo in MOTIVOS_DESVINCULACION"
+                    :key="motivo.value"
+                    type="button"
+                    class="qz-reason-card"
+                    :class="{ 'qz-reason-card--active': bulkUnlinkReason === motivo.value }"
+                    @click="bulkUnlinkReason = motivo.value"
+                  >
+                    <span class="qz-reason-title">{{ motivo.label }}</span>
+                    <span class="qz-reason-desc">{{ motivo.desc }}</span>
+                  </button>
+                </div>
               </div>
-            </div>
+            </template>
 
             <!-- Cabecera de Selección Múltiple -->
             <div class="qz-bulk-select-header">
@@ -739,15 +791,19 @@
                 <div class="qz-user-avatar-squircle qz-avatar--sm">
                   {{ getInitials(student) }}
                 </div>
-                <span class="qz-bulk-student-name">
-                  {{ formatPersonName(student) }}
-                </span>
-                <span class="qz-user-code" v-if="student.code">
-                  Cód: {{ student.code }}
-                </span>
-                <span class="qz-user-code" v-if="student.document">
-                  {{ documentTypeLabel(student.documentType) }}: {{ student.document }}
-                </span>
+                <div class="qz-bulk-student-info">
+                  <span class="qz-bulk-student-name">
+                    {{ formatPersonName(student) }}
+                  </span>
+                  <div class="qz-bulk-student-meta">
+                    <span class="qz-user-code" v-if="student.code">
+                      Cód: {{ student.code }}
+                    </span>
+                    <span class="qz-user-code" v-if="student.document">
+                      {{ documentTypeLabel(student.documentType) }}: {{ student.document }}
+                    </span>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -789,6 +845,57 @@
         </div>
       </ion-modal>
 
+      <!-- MODAL DESVINCULAR ESTUDIANTE INDIVIDUAL -->
+      <ion-modal
+        :is-open="isUnlinkModalOpen"
+        @didDismiss="closeUnlinkModal"
+        :backdrop-dismiss="true"
+        :show-backdrop="true"
+        class="qz-modal-modern qz-modal-modern--compact"
+      >
+        <div class="qz-modal-container">
+          <div class="qz-modal-header">
+            <div>
+              <span class="qz-modal-tag qz-tag--warning">DESVINCULACIÓN</span>
+              <h3 class="qz-modal-title">Desvincular del curso</h3>
+            </div>
+            <button class="qz-modal-close-btn" @click="closeUnlinkModal">✕</button>
+          </div>
+          <div class="qz-modal-body" v-if="unlinkTargetUser">
+            <p class="qz-unlink-modal-intro">
+              ¿Por qué se va a desvincular a
+              <strong>{{ formatPersonName(unlinkTargetUser) }}</strong> de su curso actual?
+              El usuario no será eliminado y quedará en <strong>Sin Asignar</strong>.
+            </p>
+            <div class="qz-unlink-reasons-grid">
+              <button
+                v-for="motivo in MOTIVOS_DESVINCULACION"
+                :key="motivo.value"
+                type="button"
+                class="qz-reason-card"
+                :class="{ 'qz-reason-card--active': unlinkReason === motivo.value }"
+                @click="unlinkReason = motivo.value"
+              >
+                <span class="qz-reason-title">{{ motivo.label }}</span>
+                <span class="qz-reason-desc">{{ motivo.desc }}</span>
+              </button>
+            </div>
+            <div class="qz-modal-footer" style="margin-top: 20px">
+              <button class="qz-modal-btn qz-btn--cancel" @click="closeUnlinkModal">
+                Cancelar
+              </button>
+              <button
+                class="qz-modal-btn qz-btn--unlink-confirm"
+                :disabled="unlinkingUser"
+                @click="confirmUnlinkUser"
+              >
+                {{ unlinkingUser ? "Desvinculando…" : "Desvincular" }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </ion-modal>
+
       <!-- MODAL ASISTENTE DE IMPORTACIÓN DE USUARIOS -->
       <UserImportWizardModal
         :is-open="isImportModalOpen"
@@ -806,7 +913,6 @@ import { useRouter } from "vue-router";
 import { ref, computed } from "vue";
 import { tokenHeader, usuarioGet, currentServerYear } from "../globalService";
 import UserImportWizardModal from "../components/UserImportWizardModal.vue";
-import QzSelect from "../components/common/QzSelect.vue";
 import { documentTypeLabel } from "../utils/documentTypes";
 
 import {
@@ -859,7 +965,6 @@ export default {
     IonSelect,
     IonSelectOption,
     UserImportWizardModal,
-    QzSelect,
   },
   setup() {
     const router = useRouter();
@@ -1158,44 +1263,58 @@ export default {
       }
     };
 
-    const deactivateUser = async (user) => {
-      const alert = await alertController.create({
-        header: "Confirmar Desvinculación",
-        message: `¿Estás seguro de desvincular a ${formatPersonName(user)} de su curso y grupo actual? El usuario no será borrado y quedará en 'Sin Asignar'.`,
-        buttons: [
-          { text: "Cancelar", role: "cancel" },
-          {
-            text: "Desvincular",
-            role: "destructive",
-            handler: async () => {
-              try {
-                await axios.patch(
-                  `/users/${user.id}/deactivate-assignments`,
-                  {
-                    assignmentTypes: [
-                      AssignmentType.COURSE,
-                      AssignmentType.GROUP,
-                    ],
-                  },
-                  tokenHeader(),
-                );
+    const MOTIVOS_DESVINCULACION = [
+      { value: "RETIRADO", label: "Retirado", desc: "Retiro voluntario o traslado" },
+      { value: "DESERTOR", label: "Desertor", desc: "Abandono escolar" },
+      { value: "EGRESADO", label: "Egresado", desc: "Culminación / graduado" },
+    ];
+    const bulkUnlinkReason = ref("RETIRADO");
+    const isUnlinkModalOpen = ref(false);
+    const unlinkTargetUser = ref(null);
+    const unlinkReason = ref("RETIRADO");
+    const unlinkingUser = ref(false);
 
-                if (courseSelected.value?.id) {
-                  await getUsuarios(
-                    courseSelected.value.id,
-                    selectedYear.value,
-                  );
-                } else {
-                  await getUsuariosSinCurso();
-                }
-              } catch (error) {
-                console.error("Error al desvincular asignaciones:", error);
-              }
-            },
+    const deactivateUser = (user) => {
+      unlinkTargetUser.value = user;
+      unlinkReason.value = "RETIRADO";
+      isUnlinkModalOpen.value = true;
+    };
+
+    const closeUnlinkModal = () => {
+      isUnlinkModalOpen.value = false;
+      unlinkTargetUser.value = null;
+    };
+
+    const confirmUnlinkUser = async () => {
+      if (!unlinkTargetUser.value) return;
+      unlinkingUser.value = true;
+      try {
+        await axios.patch(
+          `/users/${unlinkTargetUser.value.id}/deactivate-assignments`,
+          {
+            assignmentTypes: [
+              AssignmentType.COURSE,
+              AssignmentType.GROUP,
+            ],
+            enrollmentStatus: unlinkReason.value || "RETIRADO",
           },
-        ],
-      });
-      await alert.present();
+          tokenHeader(),
+        );
+        closeUnlinkModal();
+
+        if (courseSelected.value?.id) {
+          await getUsuarios(
+            courseSelected.value.id,
+            selectedYear.value,
+          );
+        } else {
+          await getUsuariosSinCurso();
+        }
+      } catch (error) {
+        console.error("Error al desvincular asignaciones:", error);
+      } finally {
+        unlinkingUser.value = false;
+      }
     };
 
     // Modal individual
@@ -1354,6 +1473,7 @@ export default {
       }
 
       const isUnlink = selectedCourseId.value === "UNLINK";
+      const enrollmentStatus = isUnlink ? bulkUnlinkReason.value || "RETIRADO" : null;
 
       const loader = await loadingController.create({
         message: isUnlink
@@ -1366,7 +1486,10 @@ export default {
         const deactivationPromises = selectedStudents.value.map((userId) =>
           axios.patch(
             `/users/${userId}/deactivate-assignments`,
-            { assignmentTypes: ["COURSE", "GROUP"] },
+            {
+              assignmentTypes: ["COURSE", "GROUP"],
+              ...(enrollmentStatus ? { enrollmentStatus } : {}),
+            },
             tokenHeader(),
           ),
         );
@@ -1390,10 +1513,13 @@ export default {
         closeBulkAssignModal();
 
         const courseName = sourceCourseForBulk.value?.name || "";
+        const etiquetaMotivo =
+          MOTIVOS_DESVINCULACION.find((m) => m.value === enrollmentStatus)?.label ||
+          "Retirado";
         const successAlert = await alertController.create({
           header: isUnlink ? "Desvinculación Exitosa" : "Traslado Exitoso",
           message: isUnlink
-            ? `Se han desvinculado ${selectedStudents.value.length} estudiante(s) del curso ${courseName}. Ahora quedan registrados como egresados / sin curso activo.`
+            ? `Se han desvinculado ${selectedStudents.value.length} estudiante(s) del curso ${courseName} con estado "${etiquetaMotivo}".`
             : `Se han trasladado ${selectedStudents.value.length} estudiante(s) correctamente al curso seleccionado.`,
           buttons: ["OK"],
         });
@@ -1562,6 +1688,14 @@ export default {
       onYearChange,
       switchTab,
       toggleCourse,
+      MOTIVOS_DESVINCULACION,
+      bulkUnlinkReason,
+      isUnlinkModalOpen,
+      unlinkTargetUser,
+      unlinkReason,
+      unlinkingUser,
+      closeUnlinkModal,
+      confirmUnlinkUser,
       deactivateUser,
       // Modales
       isModalOpen,
@@ -2486,11 +2620,19 @@ export default {
 .qz-modal-modern {
   --background: #ffffff;
   --border-radius: 28px !important;
+  --width: min(94vw, 660px);
+  --height: auto;
+  --max-height: 90vh;
+}
+
+.qz-modal-modern--compact {
+  --width: min(94vw, 500px);
 }
 
 .qz-modal-modern::part(content) {
   border-radius: 28px !important;
   overflow: hidden !important;
+  box-shadow: 0 24px 48px rgba(17, 13, 38, 0.24);
 }
 
 .qz-modal-container {
@@ -2626,6 +2768,62 @@ export default {
   grid-template-columns: 1fr;
 }
 
+.qz-field-label--icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.qz-label-icon {
+  font-size: 16px;
+  color: #6a5ae0;
+  flex-shrink: 0;
+}
+
+.qz-bulk-select-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1.5px solid #e2e8f0;
+  background: #f8fafc;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.qz-bulk-select-box:focus-within {
+  border-color: #6a5ae0;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(106, 90, 224, 0.12);
+}
+
+.qz-bulk-native-select,
+.qz-bulk-ion-select {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: #110d26;
+  font-size: 13.5px;
+  font-weight: 600;
+  outline: none;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+
+.qz-bulk-ion-select {
+  --padding-start: 0;
+  --padding-end: 0;
+  --padding-top: 0;
+  --padding-bottom: 0;
+  --placeholder-color: #64748b;
+  --placeholder-opacity: 1;
+  min-height: 24px;
+}
+
 @media (max-width: 600px) {
   .qz-filters-grid {
     grid-template-columns: 1fr;
@@ -2729,6 +2927,115 @@ export default {
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.qz-unlink-reason-block {
+  margin-bottom: 16px;
+}
+
+.qz-unlink-reason-label,
+.qz-unlink-modal-intro {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: #334155;
+  margin: 0 0 10px;
+  line-height: 1.45;
+}
+
+.qz-unlink-modal-intro {
+  font-weight: 500;
+  margin-bottom: 14px;
+}
+
+.qz-unlink-reasons-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.qz-reason-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 11px 12px;
+  border-radius: 14px;
+  border: 1.5px solid #e2e8f0;
+  background: #f8fafc;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+
+.qz-reason-card:hover {
+  border-color: #f59e0b;
+  background: #fffbeb;
+}
+
+.qz-reason-card--active {
+  border-color: #d97706;
+  background: #fef3c7;
+  box-shadow: 0 4px 12px rgba(217, 119, 6, 0.16);
+}
+
+.qz-reason-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.qz-reason-desc {
+  font-size: 11px;
+  color: #64748b;
+  line-height: 1.3;
+}
+
+.qz-reason-card--active .qz-reason-title {
+  color: #92400e;
+}
+
+.qz-reason-card--active .qz-reason-desc {
+  color: #b45309;
+}
+
+.qz-bulk-student-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.qz-bulk-student-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+@media (max-width: 600px) {
+  .qz-modal-container {
+    padding: 18px 16px;
+  }
+  .qz-unlink-reasons-grid {
+    grid-template-columns: 1fr;
+  }
+  .qz-bulk-select-header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .qz-modal-footer {
+    flex-direction: column-reverse;
+    gap: 10px;
+  }
+  .qz-modal-btn {
+    width: 100%;
+  }
 }
 
 .qz-btn--cancel {

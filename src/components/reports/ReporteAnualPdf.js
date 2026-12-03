@@ -183,12 +183,7 @@ function dibujarPieResumen(doc, opciones, ancho, alturaPagina, color) {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
   doc.setTextColor(80, 80, 90);
-  const contacto = [
-    opciones.branding?.website,
-    opciones.branding?.accessKey ? `Clave: ${opciones.branding.accessKey}` : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const contacto = [opciones.branding?.website].filter(Boolean).join(" · ");
   if (contacto) doc.text(contacto, MARGEN, y + 5);
 
   doc.setDrawColor(150, 150, 160);
@@ -479,10 +474,293 @@ function dibujarBoletinAnual(doc, estudiante, opciones, registrarPagina) {
   dibujarOndas(doc, pageW, pageH, primary, suave, { inferior: true });
 }
 
+const MESES_ES = [
+  "enero", "febrero", "marzo", "abril", "mayo", "junio",
+  "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+];
+
+function formatearFechaCertificado(fechaIso, anioFallback) {
+  const match = String(fechaIso || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) {
+    return { dia: new Date().getDate(), mes: MESES_ES[new Date().getMonth()], anio: anioFallback || new Date().getFullYear() };
+  }
+  const mesIdx = Math.max(0, Math.min(11, parseInt(match[2], 10) - 1));
+  return { dia: parseInt(match[3], 10), mes: MESES_ES[mesIdx], anio: match[1] };
+}
+
+function resolverSiguienteGrado(estudiante, gradeLevels) {
+  if (!Array.isArray(gradeLevels) || !gradeLevels.length) return "";
+  const idx = gradeLevels.findIndex(
+    (g) =>
+      (estudiante.gradeLevelOrder !== null &&
+        estudiante.gradeLevelOrder !== undefined &&
+        g.order === estudiante.gradeLevelOrder) ||
+      (estudiante.gradeLevelName &&
+        String(g.name || "").toLowerCase() === String(estudiante.gradeLevelName).toLowerCase()),
+  );
+  if (idx >= 0 && idx + 1 < gradeLevels.length) {
+    return String(gradeLevels[idx + 1].name || "");
+  }
+  return "";
+}
+
+/**
+ * Certificado oficial ("C E R T I F I C A :" / "REGISTRO FINAL DE VALORACIÓN")
+ * emitido por cada estudiante junto con su informe anual.
+ */
+function dibujarCertificadoAnual(doc, estudiante, opciones, registrarPagina) {
+  const pageW = doc.internal.pageSize.getWidth();
+  const pageH = doc.internal.pageSize.getHeight();
+  const m = 14;
+  const contentW = pageW - m * 2;
+  const b = opciones.branding || {};
+  const instName = textoSeguro(opciones.institucion || b.institutionName).toUpperCase();
+  const municipality = String(b.municipality || "").trim();
+  const sede = textoSeguro(estudiante.sede || opciones.sede || "Principal");
+
+  const dibujarCabeceraCertificado = () => {
+    if (b.logo) {
+      try {
+        const formato = b.logo.startsWith("data:image/png") ? "PNG" : "JPEG";
+        doc.addImage(b.logo, formato, m, 11, 21, 21);
+      } catch {
+        // Logo opcional.
+      }
+    }
+    const cx = pageW / 2;
+    doc.setTextColor(15, 23, 42);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9.5);
+    doc.text("REPÚBLICA DE COLOMBIA", cx, 14, { align: "center" });
+    doc.setFontSize(9);
+    doc.text("MINISTERIO DE EDUCACIÓN NACIONAL", cx, 18.5, { align: "center" });
+    doc.setFontSize(11);
+    doc.text(instName, cx, 24, { align: "center", maxWidth: contentW - 46 });
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8.5);
+    if (municipality) {
+      doc.text(municipality.toUpperCase(), cx, 29, { align: "center" });
+    }
+    doc.setDrawColor(100, 116, 139);
+    doc.setLineWidth(0.35);
+    doc.line(m, 34, pageW - m, 34);
+  };
+
+  dibujarCabeceraCertificado();
+  let y = 38.5;
+  const cx = pageW / 2;
+
+  const partesLegales = [
+    `SEDE: ${sede}`,
+    `Código DANE ${textoSeguro(b.daneCode)}`,
+    `NIT. ${textoSeguro(b.nit)}`,
+    `Código ICFES ${textoSeguro(b.icfesCode)}`,
+  ];
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7.5);
+  doc.setTextColor(51, 65, 85);
+  doc.text(partesLegales.join("  -  "), cx, y, { align: "center", maxWidth: contentW });
+  y += 5.5;
+
+  const rectorTitulo = String(b.rectorTitle || "EL RECTOR").trim();
+  const resolucion = String(b.resolutionText || "—").trim();
+  const lineaResolucion = `${rectorTitulo.toUpperCase()} DE LA ${instName}${municipality ? ` de ${municipality}` : ""}, con Resolución de Aprobación ${resolucion}`;
+  const lineasRes = doc.splitTextToSize(lineaResolucion, contentW - 8);
+  doc.setFontSize(8);
+  doc.setTextColor(15, 23, 42);
+  doc.text(lineasRes, cx, y, { align: "center" });
+  y += lineasRes.length * 3.8 + 5;
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(12);
+  doc.text("C E R T I F I C A :", cx, y, { align: "center" });
+  y += 8;
+
+  const areas = estudiante.areas || [];
+  const failedCount = areas.filter((a) => {
+    if (a.desempeno?.key) return a.desempeno.key === "bajo";
+    return a.finalGrade !== null && a.finalGrade !== undefined && Number(a.finalGrade) < 3;
+  }).length;
+  const nextGrade = resolverSiguienteGrado(estudiante, opciones.gradeLevels);
+  let resultadoTexto = "PROMOVIDO";
+  if (failedCount === 0) {
+    resultadoTexto = nextGrade ? `PROMOVIDO AL GRADO ${nextGrade.toUpperCase()}` : "PROMOVIDO";
+  } else if (failedCount >= 3) {
+    resultadoTexto = "REPROBADO";
+  } else {
+    resultadoTexto = `PENDIENTE (${failedCount} área(s) con desempeño bajo)`;
+  }
+
+  const docTipo = String(estudiante.documentType || "TI").trim();
+  const docNum = textoSeguro(estudiante.document);
+  const gradoTxt = textoSeguro(estudiante.gradeLevelName || estudiante.curso);
+  const jornadaTxt = textoSeguro(b.jornada || "ÚNICA");
+  const cuerpo = `Que, ${textoSeguro(estudiante.nombre).toUpperCase()}, identificado(a) con ${docTipo}. ${docNum}, cursó en esta institución el grado ${gradoTxt}, durante el año lectivo ${textoSeguro(opciones.anio)} en la jornada ${jornadaTxt} de conformidad con el Plan de Estudios del PROYECTO EDUCATIVO INSTITUCIONAL, Perdió (${failedCount}) áreas, ${resultadoTexto}.`;
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.8);
+  doc.setTextColor(15, 23, 42);
+  const lineasCuerpo = doc.splitTextToSize(cuerpo, contentW);
+  doc.text(lineasCuerpo, cx, y, { align: "center" });
+  y += lineasCuerpo.length * 4.2 + 5;
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9.5);
+  doc.text("REGISTRO FINAL DE VALORACIÓN", cx, y, { align: "center" });
+  y += 4;
+
+  const cols = [
+    { label: "ÁREAS / ASIGNATURAS", w: contentW * 0.44, align: "left" },
+    { label: "Fallas", w: contentW * 0.08, align: "center" },
+    { label: "IHS", w: contentW * 0.08, align: "center" },
+    { label: "Nota", w: contentW * 0.1, align: "center" },
+    { label: "%", w: contentW * 0.08, align: "center" },
+    { label: "DEF", w: contentW * 0.1, align: "center" },
+    { label: "Desempeño", w: contentW * 0.12, align: "center" },
+  ];
+
+  const dibujarCabeceraTabla = () => {
+    doc.setFillColor(241, 245, 249);
+    doc.setDrawColor(148, 163, 184);
+    doc.setLineWidth(0.2);
+    let x = m;
+    for (const col of cols) {
+      doc.rect(x, y, col.w, 6.5, "FD");
+      x += col.w;
+    }
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7.5);
+    doc.setTextColor(15, 23, 42);
+    x = m;
+    for (const col of cols) {
+      const tx = col.align === "left" ? x + 2 : x + col.w / 2;
+      doc.text(col.label, tx, y + 4.4, { align: col.align, maxWidth: col.w - 2 });
+      x += col.w;
+    }
+    y += 6.5;
+  };
+
+  dibujarCabeceraTabla();
+  const rowH = 6;
+  const maxTablaY = pageH - 56;
+
+  for (const area of areas) {
+    if (y + rowH > maxTablaY) {
+      doc.addPage([215.9, 279.4], "portrait");
+      registrarPagina();
+      dibujarCabeceraCertificado();
+      y = 40;
+      dibujarCabeceraTabla();
+    }
+    doc.setDrawColor(203, 213, 225);
+    doc.setLineWidth(0.18);
+    let x = m;
+    for (const col of cols) {
+      doc.rect(x, y, col.w, rowH, "D");
+      x += col.w;
+    }
+    const notaFmt = formatearPromedio(area.finalGrade);
+    const desLabel = textoSeguro(area.desempeno?.label || area.desempeno?.shortLabel || "—");
+    const valores = [
+      textoSeguro(area.areaName),
+      String(area.fallas ?? 0),
+      area.weeklyHours !== null && area.weeklyHours !== undefined ? String(area.weeklyHours) : "—",
+      notaFmt,
+      "100%",
+      notaFmt,
+      desLabel,
+    ];
+    x = m;
+    cols.forEach((col, i) => {
+      doc.setFont("helvetica", i === 0 || i === 5 ? "bold" : "normal");
+      doc.setFontSize(7.3);
+      doc.setTextColor(15, 23, 42);
+      const tx = col.align === "left" ? x + 2 : x + col.w / 2;
+      doc.text(valores[i], tx, y + 4, { align: col.align, maxWidth: col.w - 2.5 });
+      x += col.w;
+    });
+    y += rowH;
+  }
+
+  y += 6;
+  const { dia, mes, anio } = formatearFechaCertificado(opciones.fecha, opciones.anio);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.2);
+  doc.setTextColor(15, 23, 42);
+  doc.text(
+    `Expedido en ${municipality || "—"}, a los ${dia} días del mes de ${mes} de ${anio}.`,
+    m,
+    y,
+    { maxWidth: contentW },
+  );
+
+  const lineaFirmaY = Math.max(y + 20, pageH - 42);
+  const anchoFirma = contentW * 0.38;
+  const firmaIzqX = m + anchoFirma / 2;
+  const firmaDerX = pageW - m - anchoFirma / 2;
+  doc.setDrawColor(100, 116, 139);
+  doc.setLineWidth(0.25);
+  doc.line(m, lineaFirmaY, m + anchoFirma, lineaFirmaY);
+  doc.line(pageW - m - anchoFirma, lineaFirmaY, pageW - m, lineaFirmaY);
+  if (b.signatures?.rector?.image) {
+    dibujarFirma(doc, b.signatures.rector, firmaIzqX, lineaFirmaY, opciones, true);
+  }
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7.5);
+  doc.setTextColor(15, 23, 42);
+  doc.text(textoSeguro(b.rectorName || b.signatures?.rector?.text || "Rectoría"), firmaIzqX, lineaFirmaY + 4, { align: "center", maxWidth: anchoFirma });
+  doc.text(textoSeguro(b.secretaryName || "Secretaría Académica"), firmaDerX, lineaFirmaY + 4, { align: "center", maxWidth: anchoFirma });
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7);
+  if (b.rectorDocument) {
+    doc.text(`C.C. ${b.rectorDocument}`, firmaIzqX, lineaFirmaY + 7.6, { align: "center", maxWidth: anchoFirma });
+  }
+  if (b.secretaryDocument) {
+    doc.text(`C.C. ${b.secretaryDocument}`, firmaDerX, lineaFirmaY + 7.6, { align: "center", maxWidth: anchoFirma });
+  }
+  doc.text(textoSeguro(b.rectorTitle || "Rector(a)"), firmaIzqX, lineaFirmaY + (b.rectorDocument ? 11.2 : 7.8), { align: "center", maxWidth: anchoFirma });
+  doc.text(textoSeguro(b.secretaryTitle || "Secretario(a) Académico(a)"), firmaDerX, lineaFirmaY + (b.secretaryDocument ? 11.2 : 7.8), { align: "center", maxWidth: anchoFirma });
+
+  const contacto = [b.address, b.phone, municipality].filter(Boolean).join(" · ");
+  doc.setFontSize(6.8);
+  doc.setTextColor(100, 116, 139);
+  if (contacto) {
+    doc.text(contacto, cx, pageH - 14, { align: "center", maxWidth: contentW });
+  }
+  doc.text(
+    "NOTA: No necesita autenticación en notaría, Decreto 1024 del 15 de abril de 1982. Ni sellos, Decreto 2150 del 5 de diciembre de 1995.",
+    cx,
+    pageH - 10,
+    { align: "center", maxWidth: contentW },
+  );
+}
+
 /**
  * Construye el PDF del reporte anual (plan 03): listado consolidado y,
  * a continuación, un boletín anual por estudiante con el estilo del plan 02.
  */
+function finalizarDocumentoAnual(doc, tiposPagina, branding) {
+  if (branding) {
+    try {
+      dibujarMarcaDeAgua(doc, branding);
+    } catch {
+      // La marca de agua es opcional; su fallo no invalida el reporte.
+    }
+  }
+
+  const totalPaginas = doc.getNumberOfPages();
+  for (let pagina = 1; pagina <= totalPaginas; pagina += 1) {
+    doc.setPage(pagina);
+    const anchoPagina = doc.internal.pageSize.getWidth();
+    const altoPagina = doc.internal.pageSize.getHeight();
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7);
+    doc.setTextColor(...(tiposPagina[pagina - 1] === "boletin" ? [255, 255, 255] : [120, 120, 130]));
+    doc.text(`Página ${pagina} de ${totalPaginas}`, anchoPagina - MARGEN, altoPagina - 4, { align: "right" });
+  }
+
+  return doc;
+}
+
 export function construirPdfReporteAnual(opciones) {
   const doc = new jsPDF({ unit: "mm", format: "letter", orientation: "landscape" });
   const ancho = doc.internal.pageSize.getWidth() - MARGEN * 2;
@@ -554,34 +832,34 @@ export function construirPdfReporteAnual(opciones) {
 
   (opciones.estudiantes || []).forEach((estudiante) => {
     doc.addPage([215.9, 279.4], "portrait");
+    tiposPagina.push("certificado");
+    dibujarCertificadoAnual(doc, estudiante, opciones, () => tiposPagina.push("certificado"));
+    doc.addPage([215.9, 279.4], "portrait");
     tiposPagina.push("boletin");
     dibujarBoletinAnual(doc, estudiante, opciones, () => tiposPagina.push("boletin"));
   });
 
-  if (opciones.branding) {
-    try {
-      dibujarMarcaDeAgua(doc, opciones.branding);
-    } catch {
-      // La marca de agua es opcional; su fallo no invalida el reporte.
-    }
-  }
+  return finalizarDocumentoAnual(doc, tiposPagina, opciones.branding);
+}
 
-  const totalPaginas = doc.getNumberOfPages();
-  for (let pagina = 1; pagina <= totalPaginas; pagina += 1) {
-    doc.setPage(pagina);
-    const anchoPagina = doc.internal.pageSize.getWidth();
-    const altoPagina = doc.internal.pageSize.getHeight();
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(7);
-    doc.setTextColor(...(tiposPagina[pagina - 1] === "boletin" ? [255, 255, 255] : [120, 120, 130]));
-    doc.text(`Página ${pagina} de ${totalPaginas}`, anchoPagina - MARGEN, altoPagina - 4, { align: "right" });
-  }
-
-  return doc;
+export function construirPdfEstudianteAnual(opciones) {
+  const doc = new jsPDF({ unit: "mm", format: "letter", orientation: "portrait" });
+  const tiposPagina = ["certificado"];
+  dibujarCertificadoAnual(doc, opciones.estudiante, opciones, () => tiposPagina.push("certificado"));
+  doc.addPage([215.9, 279.4], "portrait");
+  tiposPagina.push("boletin");
+  dibujarBoletinAnual(doc, opciones.estudiante, opciones, () => tiposPagina.push("boletin"));
+  return finalizarDocumentoAnual(doc, tiposPagina, opciones.branding);
 }
 
 export function descargarPdfReporteAnual(opciones) {
   construirPdfReporteAnual(opciones).save(
     opciones.nombreArchivo || `reporte-anual-${opciones.anio || "year"}.pdf`,
+  );
+}
+
+export function descargarPdfEstudianteAnual(opciones) {
+  construirPdfEstudianteAnual(opciones).save(
+    opciones.nombreArchivo || `informe-anual-${opciones.anio || "year"}.pdf`,
   );
 }
