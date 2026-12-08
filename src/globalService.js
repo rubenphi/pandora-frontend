@@ -545,6 +545,124 @@ export function esSuperAdmin() {
   return normalizeRol(usuarioGet()?.rol) === "admin";
 }
 
+export function esCoordinador() {
+  tokenHeader();
+  return normalizeRol(usuarioGet()?.rol) === "coordinator";
+}
+
+export function esDocente() {
+  tokenHeader();
+  return normalizeRol(usuarioGet()?.rol) === "teacher";
+}
+
+export function esEstudiante() {
+  tokenHeader();
+  const rol = normalizeRol(usuarioGet()?.rol);
+  return rol === "student" || rol === "user";
+}
+
+export function esAcudiente() {
+  tokenHeader();
+  return normalizeRol(usuarioGet()?.rol) === "guardian";
+}
+
+/**
+ * Matriz centralizada de permisos (Plan 21).
+ * Un `coordinator` no hereda docencia si no tiene curso/área asignada.
+ * Un `guardian` (acudiente) solo consulta notas, observador e informes de sus vinculados.
+ */
+export const PERMISOS_POR_MODULO = {
+  panel: {
+    ver: ["admin", "director", "coordinator", "teacher", "guardian"],
+  },
+  usuarios: {
+    ver: ["admin", "director", "coordinator", "teacher"],
+    crear: ["admin", "director", "coordinator"],
+    editar: ["admin", "director", "coordinator"],
+    borrar: ["admin", "director"],
+  },
+  gestion_academica: {
+    ver: ["admin", "director", "coordinator"],
+    editar: ["admin", "director", "coordinator"],
+  },
+  personalizacion: {
+    ver: ["admin", "director", "coordinator"],
+    editar: ["admin", "director"],
+  },
+  evaluacion_config: {
+    ver: ["admin", "director", "coordinator"],
+    editar: ["admin", "director", "coordinator"],
+  },
+  planillas: {
+    ver: ["admin", "director", "coordinator", "teacher"],
+    editar: ["admin", "director", "coordinator", "teacher"],
+    generar: ["admin", "director", "coordinator"],
+  },
+  informes: {
+    ver: ["admin", "director", "coordinator", "teacher"],
+    generar: ["admin", "director", "coordinator"],
+    desbloquear: ["admin", "director", "coordinator"],
+    exportar: ["admin", "director", "coordinator", "teacher"],
+    descargar_vinculados: ["guardian", "student", "user"],
+  },
+  asistencia: {
+    ver: ["admin", "director", "coordinator", "teacher"],
+    crear: ["admin", "director", "coordinator", "teacher"],
+    editar: ["admin", "director", "coordinator", "teacher"],
+  },
+  observador: {
+    ver: ["admin", "director", "coordinator", "teacher", "student", "user", "guardian"],
+    crear: ["admin", "director", "coordinator", "teacher"],
+    editar_propio: ["admin", "director", "coordinator", "teacher"],
+    editar_todos: ["admin", "director", "coordinator"],
+    cerrar: ["admin", "director", "coordinator"],
+    descargo: ["student", "user"],
+  },
+  notas: {
+    ver: ["admin", "director", "coordinator", "teacher"],
+    editar: ["admin", "director", "coordinator", "teacher"],
+  },
+  autorizaciones: {
+    ver: ["admin", "director", "coordinator"],
+    crear: ["admin", "director", "coordinator"],
+  },
+  configuraciones: {
+    ver: ["admin", "director", "coordinator", "teacher"],
+  },
+  cuestionarios: {
+    ver: ["admin", "director", "coordinator", "teacher"],
+    crear: ["admin", "director", "coordinator", "teacher"],
+    editar: ["admin", "director", "coordinator", "teacher"],
+  },
+  encuestas: {
+    ver: ["admin", "director", "coordinator", "teacher"],
+    crear: ["admin", "director", "coordinator", "teacher"],
+  },
+  planeador: {
+    ver: ["admin", "director", "coordinator", "teacher"],
+    editar: ["admin", "director", "coordinator"],
+  },
+  papeleria: {
+    ver: ["admin", "director", "coordinator", "teacher"],
+  },
+  herramientas: {
+    ver: ["admin", "director", "coordinator", "teacher"],
+  },
+  acudiente_portal: {
+    ver: ["guardian"],
+  },
+};
+
+export function puede(modulo, accion = "ver") {
+  tokenHeader();
+  const rol = normalizeRol(usuarioGet()?.rol);
+  if (!rol) return false;
+  const moduloPermisos = PERMISOS_POR_MODULO[modulo];
+  if (!moduloPermisos) return false;
+  const permitidos = moduloPermisos[accion];
+  return Array.isArray(permitidos) && permitidos.includes(rol);
+}
+
 export function defaultFile(name) {
   var retorno = "";
   switch (name) {

@@ -2,11 +2,7 @@ import { createRouter, createWebHistory } from "@ionic/vue-router";
 import TabsPage from "../views/TabsPage.vue";
 import QrScannerOnboarding from "../views/QrScannerOnboarding.vue";
 import axios from "axios";
-import {
-  adminOprofesor,
-  adminOdirectivo,
-  apiState,
-} from "../globalService"; // <-- MODIFIED
+import { adminOprofesor, puede, apiState } from "../globalService"; // <-- MODIFIED
 import { courseAccessGuard } from "../courseAccessService";
 import { Device } from "@capacitor/device";
 import { resetDemoLock } from "../utils/demoLicense";
@@ -179,6 +175,14 @@ const routes = [
         redirect: "/admin/plantillas-encuestas",
       },
       {
+        path: "acudiente",
+        component: () => import("@/views/AcudientePage.vue"),
+        beforeEnter: (to, from, next) => {
+          if (puede("acudiente_portal", "ver")) next();
+          else next({ path: "/inicio" });
+        },
+      },
+      {
         path: "admin/panel",
         component: () => import("@/views/PanelPage.vue"),
         beforeEnter: (to, from, next) => {
@@ -190,7 +194,7 @@ const routes = [
         path: "admin/planeador-formato",
         component: () => import("@/views/PlaneadorFormatoPage.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOdirectivo()) next();
+          if (puede("planeador", "editar")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -198,7 +202,7 @@ const routes = [
         path: "admin/personalizacion",
         component: () => import("@/views/PersonalizacionPage.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOdirectivo()) next();
+          if (puede("personalizacion", "ver")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -206,7 +210,7 @@ const routes = [
         path: "admin/asistencia",
         component: () => import("@/views/AsistenciaPage.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("asistencia", "ver")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -214,7 +218,7 @@ const routes = [
         path: "admin/observador",
         component: () => import("@/views/ObservadorPage.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("observador", "ver")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -234,7 +238,7 @@ const routes = [
         path: "admin/gestion-academica",
         component: () => import("@/views/GestionAcademica.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("gestion_academica", "ver")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -243,7 +247,7 @@ const routes = [
         name: "ConfiguracionEvaluacion",
         component: () => import("@/views/ConfiguracionEvaluacionPage.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("evaluacion_config", "ver")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -269,7 +273,16 @@ const routes = [
         name: "InformesPeriodo",
         component: () => import("@/views/InformesPeriodoPage.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("informes", "ver")) next();
+          else next({ path: "/inicio" });
+        },
+      },
+      {
+        path: "admin/sabana-notas",
+        name: "SabanaNotas",
+        component: () => import("@/views/SabanaNotasPage.vue"),
+        beforeEnter: (to, from, next) => {
+          if (puede("informes", "ver")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -278,7 +291,7 @@ const routes = [
         name: "PlanillasPeriodo",
         component: () => import("@/views/PlanillasPeriodoPage.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("planillas", "ver")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -392,7 +405,8 @@ const routes = [
       },
       {
         path: "cuestionario/importar/preguntas/tipo/:id",
-        redirect: (to) => `/cuestionario/importar/preguntas/variables/${to.params.id}`,
+        redirect: (to) =>
+          `/cuestionario/importar/preguntas/variables/${to.params.id}`,
       },
       {
         path: "cuestionario/importar/preguntas/variables/:id",
@@ -585,6 +599,19 @@ const routes = [
         path: "encuestas/:id",
         component: () => import("@/views/EncuestaView.vue"),
       },
+      // Gobierno Escolar y Elecciones (Plan 28)
+      {
+        path: "admin/elecciones",
+        component: () => import("@/views/EleccionesPage.vue"),
+        beforeEnter: (to, from, next) => {
+          if (adminOprofesor()) next();
+          else next({ path: "/inicio" });
+        },
+      },
+      {
+        path: "elecciones",
+        component: () => import("@/views/VotacionView.vue"),
+      },
     ],
   },
 ];
@@ -609,7 +636,7 @@ axios.interceptors.response.use(
       }
     }
     return Promise.reject(error);
-  }
+  },
 );
 
 // --- vvv MODIFIED GUARD vvv ---
@@ -621,7 +648,8 @@ router.beforeEach(async (to, from, next) => {
   const isBaseUrlSet = !!apiState.baseUrl;
   const rawUser = localStorage.getItem("usuario");
   const rawToken = localStorage.getItem("token");
-  const isLoggedIn = !!rawUser && rawUser !== "undefined" && rawUser !== "null" && !!rawToken;
+  const isLoggedIn =
+    !!rawUser && rawUser !== "undefined" && rawUser !== "null" && !!rawToken;
 
   const publicPages = ["/login", "/register", "/onboarding-qr"];
   const authRequired = !publicPages.includes(to.path);

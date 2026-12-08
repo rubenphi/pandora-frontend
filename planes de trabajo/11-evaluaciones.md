@@ -1,7 +1,7 @@
 # Plan de trabajo — Evaluaciones
 
 - **Origen:** ColegiosOnline `evdocente.php`
-- **Estado:** Por integrar
+- **Estado:** Anulado (el sistema actual de cuestionarios y evaluaciones de Pandora supera el flujo de ColegiosOnline; no se replicará)
 - **Prioridad:** Media
 - **Destino sugerido en Pandora:** ampliación de `CuestionariosPage.vue` / `CrearCuestionario.vue`
 

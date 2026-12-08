@@ -406,6 +406,7 @@ export default {
 
     const roles = ref([
       { titulo: "Estudiante", rol: "student" },
+      { titulo: "Acudiente", rol: "guardian" },
       { titulo: "Profesor", rol: "teacher" },
       { titulo: "Coordinador", rol: "coordinator" },
       { titulo: "Rector", rol: "director" },

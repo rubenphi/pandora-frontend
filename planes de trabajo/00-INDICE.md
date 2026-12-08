@@ -43,16 +43,16 @@ Estas reglas aplican a todos los planes listados y deben pegarse también en el 
 | 08 | [Asistencia a eventos](08-asistencia-a-eventos.md) | `eventos.php` | Media |
 | 09 | [Planillas por docente](09-planillas-por-docente.md) | `ip.php` | Alta |
 | 10 | [Juicios generales](10-juicios-generales.md) | `ijg.php` | Media |
-| 11 | [Evaluaciones](11-evaluaciones.md) | `evdocente.php` | Media |
+| 11 | [Evaluaciones](11-evaluaciones.md) | `evdocente.php` | ~~Media~~ Anulado |
 | 12 | [Pruebas tipo Saber](12-pruebas-saber.md) | `pf.php` | Media |
-| 13 | [Guías, tareas y trabajos](13-guias-tareas-y-trabajos.md) | `gtt.php` | Media |
+| 13 | [Guías, tareas y trabajos](13-guias-tareas-y-trabajos.md) | `gtt.php` | ~~Media~~ Anulado |
 | 14 | [Agregar códigos por área](14-agregar-codigos-por-area.md) | `ilb.php` | Media |
 | 15 | [Listado de alumnos](15-listado-de-alumnos.md) | `ela.php` | Media-Alta |
-| 16 | [Encuestas](16-encuestas.md) | `fe.php` | Media |
+| 16 | [Encuestas](16-encuestas.md) | `fe.php` | Media *(Implementado; elecciones pasan al plan 28)* |
 | 17 | [Correo y mensajes](17-correo-y-mensajes.md) | `cm.php` | Media |
 | 18 | [Directorio fotográfico](18-directorio-fotografico.md) | `lfd.php` | Baja |
 | 19 | [Datos personales y observador docente](19-datos-personales-y-observador-docente.md) | `dpd.php`, `fod.php` | Baja |
-| 20 | [Acceso móvil / QR](20-acceso-movil-qr.md) | `guiaqrdocente.php` | Media |
+| 20 | [Acceso móvil / QR](20-acceso-movil-qr.md) | `guiaqrdocente.php` | ~~Media~~ Anulado |
 | 21 | [Roles y permisos transversales](21-roles-y-permisos.md) | Comportamiento observado en varios módulos | Alta |
 | 22 | [Alcances para códigos de autorización](22-alcances-codigos-autorizacion.md) | Modelo `Invitation` y sus 8 consumos en Pandora | Alta |
 | 23 | [Intensidad Horaria Semanal (IHS) por asignatura y curso](23-intensidad-horaria-semanal-ihs.md) | Requerimiento interno; columna IHS en informes valorativos | Media-Alta |
@@ -60,6 +60,9 @@ Estas reglas aplican a todos los planes listados y deben pegarse también en el 
 | 25 | [Personalización educativa](25-personalizacion-educativa.md) | Requerimiento interno; identidad institucional offline y sin QR para familias | Alta |
 | 26 | [Rediseño moderno del informe de notas](26-rediseno-moderno-informe-notas.md) | Requerimiento interno; estilo contemporáneo tipo factura corporativa para informes valorativos | Alta |
 | 27 | [Informe de convivencia](27-informe-de-convivencia.md) | Requerimiento interno; derivado del plan 03 | Media-Alta |
+| 28 | [Gobierno escolar, roles estudiantiles y elecciones](28-gobierno-escolar-y-elecciones.md) | Requerimiento interno; separado de encuestas (Plan 16) e integrado con Plan 21 | Alta |
+| 29 | [Bitácora de auditoría](29-bitacora-de-auditoria.md) | Requerimiento interno; separado del Plan 21 | Media-Alta |
+| 30 | [Registro y vinculación de usuarios acudiente](30-registro-y-vinculacion-acudientes.md) | Requerimiento interno; derivado del rol Acudiente (Plan 21) | Media-Alta |
 
 ## Convenciones usadas en cada plan
 

@@ -238,6 +238,15 @@
                         <!-- Acciones del Usuario -->
                         <div class="qz-user-actions-row">
                           <button
+                            v-if="canManage(user) && (user.rol === 'student' || user.rol === 'user')"
+                            class="qz-user-icon-btn qz-btn--guardians"
+                            title="Gestionar acudientes"
+                            @click="openGuardiansModal(user)"
+                          >
+                            <ion-icon :icon="peopleOutline"></ion-icon>
+                          </button>
+
+                          <button
                             v-if="canManage(user)"
                             class="qz-user-icon-btn qz-btn--reassign"
                             title="Cambiar de curso / grupo"
@@ -896,6 +905,115 @@
         </div>
       </ion-modal>
 
+      <!-- MODAL GESTIÓN DE ACUDIENTES -->
+      <ion-modal
+        :is-open="isGuardiansModalOpen"
+        @didDismiss="closeGuardiansModal"
+        :backdrop-dismiss="true"
+        :show-backdrop="true"
+        class="qz-modal-modern qz-modal-modern--compact"
+      >
+        <div class="qz-modal-container">
+          <div class="qz-modal-header">
+            <div>
+              <span class="qz-modal-tag">VÍNCULOS FAMILIARES</span>
+              <h3 class="qz-modal-title">Acudientes de {{ formatPersonName(guardianTargetStudent) }}</h3>
+            </div>
+            <button class="qz-modal-close-btn" @click="closeGuardiansModal">✕</button>
+          </div>
+          <div class="qz-modal-body" v-if="guardianTargetStudent">
+            <div v-if="loadingGuardians" class="qz-loading-box">
+              <ion-spinner name="crescent"></ion-spinner>
+              <span>Cargando acudientes…</span>
+            </div>
+            <template v-else>
+              <div class="qz-guardian-section">
+                <label class="qz-field-label">Acudientes vinculados</label>
+                <p v-if="!studentGuardians.length" class="qz-guardian-empty">
+                  Este estudiante aún no tiene acudientes vinculados.
+                </p>
+                <div v-else class="qz-guardian-list">
+                  <div
+                    v-for="link in studentGuardians"
+                    :key="link.id"
+                    class="qz-guardian-row"
+                  >
+                    <div class="qz-guardian-info">
+                      <strong>{{ formatPersonName(link.guardian) }}</strong>
+                      <span>
+                        {{ link.relationship || "Acudiente" }}
+                        <template v-if="link.guardian?.document"> · Doc: {{ link.guardian.document }}</template>
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      class="qz-user-icon-btn qz-btn--delete"
+                      title="Quitar vínculo"
+                      @click="unlinkGuardian(link.guardian?.id)"
+                    >
+                      <ion-icon :icon="trashOutline"></ion-icon>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="qz-guardian-add-box">
+                <label class="qz-field-label">Vincular nuevo acudiente</label>
+                <p v-if="!selectableGuardians.length" class="qz-guardian-empty">
+                  No hay más usuarios con rol Acudiente disponibles en la institución.
+                </p>
+                <template v-else>
+                  <div class="qz-bulk-select-box" style="margin-bottom: 10px">
+                    <ion-select
+                      v-model="selectedGuardianId"
+                      interface="popover"
+                      :interface-options="{ cssClass: 'qz-popover-filter' }"
+                      placeholder="Seleccione un acudiente..."
+                      class="qz-bulk-ion-select"
+                    >
+                      <ion-select-option
+                        v-for="g in selectableGuardians"
+                        :key="g.id"
+                        :value="g.id"
+                      >
+                        {{ formatPersonName(g) }}{{ g.document ? ` (${g.document})` : "" }}
+                      </ion-select-option>
+                    </ion-select>
+                  </div>
+                  <div class="qz-bulk-select-box" style="margin-bottom: 12px">
+                    <ion-select
+                      v-model="selectedRelationship"
+                      interface="popover"
+                      :interface-options="{ cssClass: 'qz-popover-filter' }"
+                      class="qz-bulk-ion-select"
+                    >
+                      <ion-select-option value="Acudiente">Acudiente</ion-select-option>
+                      <ion-select-option value="Madre">Madre</ion-select-option>
+                      <ion-select-option value="Padre">Padre</ion-select-option>
+                      <ion-select-option value="Tutor">Tutor</ion-select-option>
+                    </ion-select>
+                  </div>
+                  <button
+                    type="button"
+                    class="qz-modal-btn qz-btn--confirm"
+                    style="width: 100%"
+                    :disabled="!selectedGuardianId || savingGuardian"
+                    @click="linkGuardian"
+                  >
+                    {{ savingGuardian ? "Vinculando…" : "Vincular acudiente" }}
+                  </button>
+                </template>
+              </div>
+            </template>
+          </div>
+          <div class="qz-modal-footer qz-modal-footer--pinned">
+            <button class="qz-modal-btn qz-btn--cancel" @click="closeGuardiansModal">
+              Cerrar
+            </button>
+          </div>
+        </div>
+      </ion-modal>
+
       <!-- MODAL ASISTENTE DE IMPORTACIÓN DE USUARIOS -->
       <UserImportWizardModal
         :is-open="isImportModalOpen"
@@ -1317,6 +1435,92 @@ export default {
       }
     };
 
+    const isGuardiansModalOpen = ref(false);
+    const guardianTargetStudent = ref(null);
+    const studentGuardians = ref([]);
+    const availableGuardians = ref([]);
+    const selectedGuardianId = ref(null);
+    const selectedRelationship = ref("Acudiente");
+    const loadingGuardians = ref(false);
+    const savingGuardian = ref(false);
+
+    const selectableGuardians = computed(() => {
+      const linkedIds = new Set(
+        studentGuardians.value.map((l) => l.guardian?.id).filter(Boolean),
+      );
+      return availableGuardians.value.filter((g) => !linkedIds.has(g.id));
+    });
+
+    const openGuardiansModal = async (student) => {
+      guardianTargetStudent.value = student;
+      selectedGuardianId.value = null;
+      selectedRelationship.value = "Acudiente";
+      isGuardiansModalOpen.value = true;
+      loadingGuardians.value = true;
+      try {
+        const instId = usuario.value?.institute?.id;
+        const [linksRes, guardiansRes] = await Promise.all([
+          axios.get(`/users/${student.id}/guardians`, tokenHeader()),
+          axios.get(
+            `/users?rol=guardian${instId ? `&instituteId=${instId}` : ""}`,
+            tokenHeader(),
+          ),
+        ]);
+        studentGuardians.value = linksRes.data || [];
+        availableGuardians.value = guardiansRes.data || [];
+      } catch (err) {
+        console.error("Error cargando acudientes:", err);
+        studentGuardians.value = [];
+      } finally {
+        loadingGuardians.value = false;
+      }
+    };
+
+    const closeGuardiansModal = () => {
+      isGuardiansModalOpen.value = false;
+      guardianTargetStudent.value = null;
+    };
+
+    const linkGuardian = async () => {
+      if (!guardianTargetStudent.value || !selectedGuardianId.value) return;
+      savingGuardian.value = true;
+      try {
+        await axios.post(
+          `/users/${guardianTargetStudent.value.id}/guardians`,
+          {
+            guardianId: selectedGuardianId.value,
+            relationship: selectedRelationship.value || "Acudiente",
+          },
+          tokenHeader(),
+        );
+        const res = await axios.get(
+          `/users/${guardianTargetStudent.value.id}/guardians`,
+          tokenHeader(),
+        );
+        studentGuardians.value = res.data || [];
+        selectedGuardianId.value = null;
+      } catch (err) {
+        console.error("Error vinculando acudiente:", err);
+      } finally {
+        savingGuardian.value = false;
+      }
+    };
+
+    const unlinkGuardian = async (guardianId) => {
+      if (!guardianTargetStudent.value || !guardianId) return;
+      try {
+        await axios.delete(
+          `/users/${guardianTargetStudent.value.id}/guardians/${guardianId}`,
+          tokenHeader(),
+        );
+        studentGuardians.value = studentGuardians.value.filter(
+          (l) => l.guardian?.id !== guardianId,
+        );
+      } catch (err) {
+        console.error("Error desvinculando acudiente:", err);
+      }
+    };
+
     // Modal individual
     const openModal = async (user) => {
       selectedUser.value = user;
@@ -1696,6 +1900,18 @@ export default {
       unlinkingUser,
       closeUnlinkModal,
       confirmUnlinkUser,
+      isGuardiansModalOpen,
+      guardianTargetStudent,
+      studentGuardians,
+      selectableGuardians,
+      selectedGuardianId,
+      selectedRelationship,
+      loadingGuardians,
+      savingGuardian,
+      openGuardiansModal,
+      closeGuardiansModal,
+      linkGuardian,
+      unlinkGuardian,
       deactivateUser,
       // Modales
       isModalOpen,
@@ -2635,6 +2851,66 @@ export default {
   box-shadow: 0 24px 48px rgba(17, 13, 38, 0.24);
 }
 
+.qz-btn--guardians {
+  background: rgba(16, 185, 129, 0.12);
+  color: #059669;
+}
+
+.qz-btn--guardians:hover {
+  background: #059669;
+  color: #ffffff;
+}
+
+.qz-guardian-section {
+  margin-bottom: 18px;
+}
+
+.qz-guardian-empty {
+  font-size: 13px;
+  color: #64748b;
+  margin: 6px 0 0;
+}
+
+.qz-guardian-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.qz-guardian-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.qz-guardian-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.qz-guardian-info strong {
+  font-size: 13.5px;
+  color: #0f172a;
+}
+
+.qz-guardian-info span {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.qz-guardian-add-box {
+  padding-top: 14px;
+  border-top: 1px solid #f1f5f9;
+}
+
 .qz-modal-container {
   padding: 24px;
   display: flex;
@@ -3019,7 +3295,67 @@ export default {
 }
 
 @media (max-width: 600px) {
-  .qz-modal-container {
+  .qz-btn--guardians {
+  background: rgba(16, 185, 129, 0.12);
+  color: #059669;
+}
+
+.qz-btn--guardians:hover {
+  background: #059669;
+  color: #ffffff;
+}
+
+.qz-guardian-section {
+  margin-bottom: 18px;
+}
+
+.qz-guardian-empty {
+  font-size: 13px;
+  color: #64748b;
+  margin: 6px 0 0;
+}
+
+.qz-guardian-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.qz-guardian-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.qz-guardian-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.qz-guardian-info strong {
+  font-size: 13.5px;
+  color: #0f172a;
+}
+
+.qz-guardian-info span {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.qz-guardian-add-box {
+  padding-top: 14px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.qz-modal-container {
     padding: 18px 16px;
   }
   .qz-unlink-reasons-grid {
@@ -3173,7 +3509,67 @@ export default {
   .qz-course-card,
   .qz-teacher-card,
   .qz-unassigned-card,
-  .qz-modal-container {
+  .qz-btn--guardians {
+  background: rgba(16, 185, 129, 0.12);
+  color: #059669;
+}
+
+.qz-btn--guardians:hover {
+  background: #059669;
+  color: #ffffff;
+}
+
+.qz-guardian-section {
+  margin-bottom: 18px;
+}
+
+.qz-guardian-empty {
+  font-size: 13px;
+  color: #64748b;
+  margin: 6px 0 0;
+}
+
+.qz-guardian-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.qz-guardian-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.qz-guardian-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.qz-guardian-info strong {
+  font-size: 13.5px;
+  color: #0f172a;
+}
+
+.qz-guardian-info span {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.qz-guardian-add-box {
+  padding-top: 14px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.qz-modal-container {
     background: #1d1838;
     border-color: rgba(255, 255, 255, 0.08);
   }
@@ -3518,7 +3914,67 @@ export default {
 :global(.dark) .qz-unassigned-card,
 :global(body.dark) .qz-modal-container,
 :global(html.dark) .qz-modal-container,
-:global(.dark) .qz-modal-container {
+:global(.dark) .qz-btn--guardians {
+  background: rgba(16, 185, 129, 0.12);
+  color: #059669;
+}
+
+.qz-btn--guardians:hover {
+  background: #059669;
+  color: #ffffff;
+}
+
+.qz-guardian-section {
+  margin-bottom: 18px;
+}
+
+.qz-guardian-empty {
+  font-size: 13px;
+  color: #64748b;
+  margin: 6px 0 0;
+}
+
+.qz-guardian-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.qz-guardian-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.qz-guardian-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.qz-guardian-info strong {
+  font-size: 13.5px;
+  color: #0f172a;
+}
+
+.qz-guardian-info span {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.qz-guardian-add-box {
+  padding-top: 14px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.qz-modal-container {
   background: #1d1838;
   border-color: rgba(255, 255, 255, 0.08);
 }

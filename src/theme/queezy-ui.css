@@ -784,5 +784,28 @@ html.dark .metrics-grid .metric-label,
   overflow: visible !important;
 }
 
+/* ==========================================================================
+   POPOVERS QUEEZY (ion-select interface="popover"): SIN BARRA DE SCROLL VISIBLE
+   ========================================================================== */
+ion-popover.qz-popover-filter::part(content) {
+  border-radius: 16px !important;
+  overflow-y: auto !important;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+ion-popover.qz-popover-filter::part(content)::-webkit-scrollbar,
+ion-popover.qz-popover-filter *::-webkit-scrollbar {
+  width: 0 !important;
+  height: 0 !important;
+  display: none !important;
+}
+
+ion-popover.qz-popover-filter * {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+
 
 

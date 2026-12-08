@@ -8,6 +8,11 @@
           <ion-label>Cursos</ion-label>
         </ion-tab-button>
 
+        <ion-tab-button v-else-if="acudiente" tab="tab1" href="/acudiente">
+          <ion-icon :icon="peopleOutline" />
+          <ion-label>Acudiente</ion-label>
+        </ion-tab-button>
+
         <ion-tab-button v-else tab="tab1" href="/grupo">
           <ion-icon :icon="personOutline" />
           <ion-label>Perfil</ion-label>
@@ -25,7 +30,7 @@
         </ion-tab-button>
 
         <ion-tab-button
-          v-else
+          v-else-if="!acudiente"
           tab="tab3"
           :href="'/areas/' + cursoEstudiante?.id"
         >
@@ -56,7 +61,7 @@ import {
   personOutline,
   schoolOutline,
 } from "ionicons/icons";
-import { adminOprofesor, selectedYear } from "../globalService";
+import { adminOprofesor, esAcudiente, selectedYear } from "../globalService";
 export default {
   components: {
     IonLabel,
@@ -70,10 +75,12 @@ export default {
   setup() {
     const cursoEstudiante = ref();
     const adminOProfesor = ref();
+    const acudiente = ref();
     onIonViewWillEnter(async () => {
       const year = selectedYear();
 
       adminOProfesor.value = adminOprofesor();
+      acudiente.value = esAcudiente();
       const cursos = JSON.parse(localStorage.getItem("cursosUsuario")) || [];
       
       cursoEstudiante.value = cursos.find((course) => course.year == year && (course.active == 1 || course.active === true || course.active));
@@ -86,6 +93,7 @@ export default {
     return {
       cursoEstudiante,
       adminOProfesor,
+      acudiente,
       helpCircleOutline,
       homeOutline,
       peopleOutline,

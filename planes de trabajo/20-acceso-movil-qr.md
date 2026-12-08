@@ -1,7 +1,7 @@
 # Plan de trabajo — Acceso móvil / QR
 
 - **Origen:** ColegiosOnline `guiaqrdocente.php` (**Acceso Móvil** — *“Consulta la plataforma desde tu celular.”*)
-- **Estado:** Ya cubierto parcialmente en Pandora
+- **Estado:** Anulado (el soporte QR actual en Pandora es suficiente y no se replicará `guiaqrdocente.php`)
 - **Prioridad:** Media
 - **Destino sugerido en Pandora:** `QrScannerOnboarding.vue`, `QrPreguntas.vue`, `PrintableStudentQr.vue`
 - **Alcance:** QR interno de aula/docente. No se usa en boletines ni documentos para acudientes (plan 25).

@@ -291,6 +291,15 @@
                   <ion-icon :icon="timeOutline"></ion-icon>
                   Observaciones recientes
                 </button>
+                <button
+                  v-if="queryStudentId"
+                  type="button"
+                  class="qz-btn qz-btn--sm qz-btn--ghost"
+                  @click="clearStudentFilter"
+                >
+                  <ion-icon :icon="closeOutline"></ion-icon>
+                  Quitar filtro de estudiante
+                </button>
               </div>
             </section>
 
@@ -790,7 +799,7 @@
 
 <script>
 import { computed, reactive, ref } from "vue";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import {
   IonPage,
   IonContent,
@@ -850,6 +859,7 @@ export default {
     QzDatePicker,
   },
   setup() {
+    const route = useRoute();
     const router = useRouter();
     const usuario = ref(usuarioGet() || {});
     const rol = String(usuario.value?.rol || "")
@@ -872,6 +882,7 @@ export default {
     const selectedStudentId = ref(null);
 
     const queryCourseId = ref(null);
+    const queryStudentId = ref(null);
     const queryEstado = ref("");
     const queryTipo = ref("");
     const queryTexto = ref("");
@@ -1055,6 +1066,7 @@ export default {
         const params = {};
         if (isStaff.value) {
           if (queryCourseId.value) params.cursoId = queryCourseId.value;
+          if (queryStudentId.value) params.estudianteId = queryStudentId.value;
           if (queryEstado.value) params.estado = queryEstado.value;
           if (queryTipo.value) params.tipo = queryTipo.value;
           if (queryTexto.value.trim()) params.texto = queryTexto.value.trim();
@@ -1071,6 +1083,11 @@ export default {
       } finally {
         loading.value = false;
       }
+    };
+
+    const clearStudentFilter = async () => {
+      queryStudentId.value = null;
+      await fetchObservations();
     };
 
     const resetForm = () => {
@@ -1443,6 +1460,23 @@ export default {
       usuario.value = usuarioGet() || {};
       year.value = JSON.parse(localStorage.getItem("year")) || currentServerYear();
       await fetchCourses();
+      const qCursoId = route.query.cursoId ?? route.query.courseId;
+      const qEstudianteId = route.query.estudianteId ?? route.query.studentId;
+      if (isStaff.value && (qCursoId || qEstudianteId || route.query.estado || route.query.tipo || route.query.texto)) {
+        if (qCursoId) {
+          queryCourseId.value = Number(qCursoId);
+          selectedCourseId.value = Number(qCursoId);
+          await fetchStudents();
+        }
+        if (qEstudianteId) {
+          queryStudentId.value = Number(qEstudianteId);
+          selectedStudentId.value = Number(qEstudianteId);
+        }
+        if (route.query.estado) queryEstado.value = String(route.query.estado);
+        if (route.query.tipo) queryTipo.value = String(route.query.tipo);
+        if (route.query.texto) queryTexto.value = String(route.query.texto);
+        activeTab.value = route.query.tab === "registrar" ? "registrar" : "consultar";
+      }
       if (isStaff.value) {
         if (activeTab.value === "consultar" || observations.value.length === 0) {
           await fetchObservations();
@@ -1483,6 +1517,7 @@ export default {
       selectedCourseId,
       selectedStudentId,
       queryCourseId,
+      queryStudentId,
       queryEstado,
       queryTipo,
       queryTexto,
@@ -1514,6 +1549,7 @@ export default {
       onQueryEstadoChange,
       onQueryTipoChange,
       fetchObservations,
+      clearStudentFilter,
       resetForm,
       irARegistrar,
       saveObservation,

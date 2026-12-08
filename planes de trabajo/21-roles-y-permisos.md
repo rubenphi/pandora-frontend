@@ -1,7 +1,7 @@
 # Plan de trabajo — Roles y permisos transversales
 
 - **Origen:** Comportamiento observado en varios módulos de ColegiosOnline (por ejemplo, `pf.php`: *“Coordinación no tiene habilitado guardar preguntas en este momento: solo puedes consultarlas”*; `co.php`: *“Solo puedes editar tus propias observaciones”*; opción **Programación Nocturna** solo para superadmin).
-- **Estado:** Por reforzar
+- **Estado:** En curso
 - **Prioridad:** Alta
 - **Destino sugerido en Pandora:** `src/globalService.js`, `src/router/index.js`, `src/views/ConfiguracionPermisos.vue`, `PanelPage.vue`
 
@@ -71,11 +71,12 @@ docente, coordinador, directivo, administrador, estudiante y acudiente.
 - La lógica de permisos es centralizada y reutilizada por todos los planes.
 - Las pruebas por rol pasan para los módulos ya implementados.
 
-## 7. Decisiones pendientes para el chat específico
+## 7. Decisiones confirmadas
 
-- ¿El rol `coordinator` hereda todos los permisos de `teacher` o tiene los propios?
-- ¿Los acudientes inician sesión o reciben enlaces públicos?
-- ¿Quién puede ver la bitácora de auditoría?
+- **Coordinador vs. Docente:** el rol `coordinator` **no** dicta clases ni opera notas/lecciones de cursos si no los tiene asignados explícitamente; sus permisos son de gestión/consulta directiva.
+- **Acudientes (`guardian`):** tienen cuenta e inicio de sesión propio. Pueden ver las notas actuales de los estudiantes vinculados a su cargo (en una vista similar a perfil/grupo), consultar el observador en modo solo lectura y descargar sus informes.
+- **Bitácora de auditoría:** se separa en un plan propio ([Plan 29](29-bitacora-de-auditoria.md)).
+- **Cargos estudiantiles:** preparados para integrarse con `governanceRoles[]` del [Plan 28](28-gobierno-escolar-y-elecciones.md).
 
 ## 8. Fuera de alcance
 

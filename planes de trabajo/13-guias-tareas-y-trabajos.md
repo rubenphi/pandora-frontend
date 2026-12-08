@@ -1,7 +1,7 @@
 # Plan de trabajo — Guías, tareas y trabajos
 
 - **Origen:** ColegiosOnline `gtt.php` (módulo **Tareas** en el panel: *“Envía tareas, guías, documentos y videos a tus alumnos.”*)
-- **Estado:** Por integrar
+- **Estado:** Anulado (el flujo actual de actividades, lecciones y materiales de Pandora supera el de ColegiosOnline; no se replicará)
 - **Prioridad:** Media
 - **Destino sugerido en Pandora:** `src/views/TareasPage.vue`, ruta `/admin/tareas`
 

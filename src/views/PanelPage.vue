@@ -39,9 +39,9 @@
               </div>
             </div>
 
-            <!-- Tarjeta 2: Gestión Académica (Solo Admin) -->
+            <!-- Tarjeta 2: Gestión Académica -->
             <div
-              v-if="admin"
+              v-if="puede('gestion_academica', 'ver')"
               class="qz-panel-card"
               @click="navigateTo('/admin/gestion-academica')"
             >
@@ -54,9 +54,9 @@
               </div>
             </div>
 
-            <!-- Tarjeta: Formatos del Planeador (Admin o Coordinador) -->
+            <!-- Tarjeta: Formatos del Planeador -->
             <div
-              v-if="puedeConfigurarPlaneador"
+              v-if="puede('planeador', 'editar')"
               class="qz-panel-card"
               @click="navigateTo('/admin/planeador-formato')"
             >
@@ -69,14 +69,35 @@
               </div>
             </div>
 
-            <!-- Tarjeta: Personalización institucional (Admin/Directivo) -->
+            <!-- Tarjeta: Datos de la institución -->
             <div
-              v-if="puedeConfigurarPlaneador"
+              v-if="puede('personalizacion', 'ver')"
               class="qz-panel-card"
               @click="navigateTo('/admin/personalizacion')"
             >
               <div class="qz-card-icon-squircle qz-icon--purple">
-                <ion-icon :icon="colorPaletteOutline"></ion-icon>
+                <svg
+                  viewBox="0 0 512 512"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="32"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                  style="width: 1em; height: 1em; display: block"
+                >
+                  <path d="M168 224L256 96l88 128" />
+                  <path d="M48 224l48-80h100" />
+                  <path d="M464 224l-48-80H316" />
+                  <line x1="40" y1="224" x2="168" y2="224" />
+                  <line x1="344" y1="224" x2="472" y2="224" />
+                  <path d="M64 224v208a16 16 0 0 0 16 16h352a16 16 0 0 0 16-16V224" />
+                  <circle cx="256" cy="200" r="24" />
+                  <path d="M216 448V320a16 16 0 0 1 16-16h48a16 16 0 0 1 16 16v128" />
+                  <line x1="256" y1="304" x2="256" y2="448" />
+                  <rect x="108" y="288" width="44" height="60" rx="8" />
+                  <rect x="360" y="288" width="44" height="60" rx="8" />
+                </svg>
               </div>
               <div class="qz-card-text">
                 <h3 class="qz-card-name">Datos de la institución</h3>
@@ -84,9 +105,9 @@
               </div>
             </div>
 
-            <!-- Tarjeta 3: Gestionar Usuarios (Solo Admin) -->
+            <!-- Tarjeta 3: Gestionar Usuarios -->
             <div
-              v-if="admin"
+              v-if="puede('usuarios', 'editar')"
               class="qz-panel-card"
               @click="navigateTo('/admin/gestionar/usuarios')"
             >
@@ -99,9 +120,9 @@
               </div>
             </div>
 
-            <!-- Tarjeta 4: Sistema de Evaluación (Admin o Docente) -->
+            <!-- Tarjeta 4: Sistema de Evaluación -->
             <div
-              v-if="admin || esProfesor"
+              v-if="puede('evaluacion_config', 'ver')"
               class="qz-panel-card"
               @click="navigateTo('/admin/evaluacion')"
             >
@@ -114,9 +135,9 @@
               </div>
             </div>
 
-            <!-- Tarjeta 5: Configuraciones (Admin o Docente - Incluye Autorizaciones) -->
+            <!-- Tarjeta 5: Configuraciones -->
             <div
-              v-if="admin || esProfesor"
+              v-if="puede('configuraciones', 'ver')"
               class="qz-panel-card"
               @click="navigateTo('/admin/configuraciones')"
             >
@@ -130,7 +151,11 @@
             </div>
 
             <!-- Tarjeta 6: Herramientas -->
-            <div class="qz-panel-card" @click="navigateTo('/herramientas')">
+            <div
+              v-if="puede('herramientas', 'ver')"
+              class="qz-panel-card"
+              @click="navigateTo('/herramientas')"
+            >
               <div class="qz-card-icon-squircle qz-icon--gold-soft">
                 <ion-icon :icon="constructOutline"></ion-icon>
               </div>
@@ -141,7 +166,11 @@
             </div>
 
             <!-- Tarjeta 7: Encuestas y Test OMR -->
-            <div class="qz-panel-card" @click="navigateTo('/encuestas-test')">
+            <div
+              v-if="puede('encuestas', 'ver')"
+              class="qz-panel-card"
+              @click="navigateTo('/encuestas-test')"
+            >
               <div class="qz-card-icon-squircle qz-icon--lilac">
                 <ion-icon :icon="scanOutline"></ion-icon>
               </div>
@@ -151,9 +180,9 @@
               </div>
             </div>
 
-            <!-- Tarjeta 8: Papelería y Formatos (Admin o Docente) -->
+            <!-- Tarjeta 8: Papelería y Formatos -->
             <div
-              v-if="admin || esProfesor"
+              v-if="puede('papeleria', 'ver')"
               class="qz-panel-card"
               @click="navigateTo('/admin/papeleria')"
             >
@@ -166,9 +195,9 @@
               </div>
             </div>
 
-            <!-- Tarjeta 9: Asistencia General (Admin o Docente) -->
+            <!-- Tarjeta 9: Asistencia General -->
             <div
-              v-if="admin || esProfesor"
+              v-if="puede('asistencia', 'ver')"
               class="qz-panel-card"
               @click="navigateTo('/admin/asistencia')"
             >
@@ -183,7 +212,7 @@
 
             <!-- Tarjeta 10: Informes por periodo -->
             <div
-              v-if="admin || esProfesor || puedeConfigurarPlaneador"
+              v-if="puede('informes', 'ver')"
               class="qz-panel-card"
               @click="navigateTo('/admin/informes')"
             >
@@ -196,14 +225,29 @@
               </div>
             </div>
 
+            <!-- Tarjeta 10a: Sábana de notas -->
+            <div
+              v-if="puede('informes', 'ver')"
+              class="qz-panel-card"
+              @click="navigateTo('/admin/sabana-notas')"
+            >
+              <div class="qz-card-icon-squircle qz-icon--purple">
+                <ion-icon :icon="gridOutline"></ion-icon>
+              </div>
+              <div class="qz-card-text">
+                <h3 class="qz-card-name">Sábana de notas</h3>
+                <p class="qz-card-sub">Tabla consolidada y fallas</p>
+              </div>
+            </div>
+
             <!-- Tarjeta 10b: Planillas por periodo -->
             <div
-              v-if="admin || esProfesor || puedeConfigurarPlaneador"
+              v-if="puede('planillas', 'ver')"
               class="qz-panel-card"
               @click="navigateTo('/admin/planillas')"
             >
               <div class="qz-card-icon-squircle qz-icon--cyan">
-                <ion-icon :icon="documentTextOutline"></ion-icon>
+                <ion-icon :icon="createOutline"></ion-icon>
               </div>
               <div class="qz-card-text">
                 <h3 class="qz-card-name">Planillas</h3>
@@ -213,7 +257,7 @@
 
             <!-- Tarjeta 11: Observador del alumno -->
             <div
-              v-if="admin || esProfesor || puedeConfigurarPlaneador"
+              v-if="puede('observador', 'crear')"
               class="qz-panel-card"
               @click="navigateTo('/admin/observador')"
             >
@@ -240,6 +284,36 @@
                 <p class="qz-card-sub">Descargos y compromisos</p>
               </div>
             </div>
+
+            <!-- Tarjeta 12: Gobierno Escolar y Elecciones (Admin/Docente) -->
+            <div
+              v-if="admin || esProfesor"
+              class="qz-panel-card"
+              @click="navigateTo('/admin/elecciones')"
+            >
+              <div class="qz-card-icon-squircle qz-icon--purple">
+                <ion-icon :icon="ribbonOutline"></ion-icon>
+              </div>
+              <div class="qz-card-text">
+                <h3 class="qz-card-name">Elecciones</h3>
+                <p class="qz-card-sub">Gobierno escolar y OMR</p>
+              </div>
+            </div>
+
+            <!-- Tarjeta 13: Cabina de Votación (Estudiante) -->
+            <div
+              v-if="esEstudiante"
+              class="qz-panel-card"
+              @click="navigateTo('/elecciones')"
+            >
+              <div class="qz-card-icon-squircle qz-icon--cyan">
+                <ion-icon :icon="ribbonOutline"></ion-icon>
+              </div>
+              <div class="qz-card-text">
+                <h3 class="qz-card-name">Votaciones</h3>
+                <p class="qz-card-sub">Gobierno escolar</p>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -250,7 +324,7 @@
 <script>
 import { ref, computed } from "vue";
 import { useRouter } from "vue-router";
-import { esAdmin, tokenHeader, usuarioGet } from "../globalService";
+import { esAdmin, puede, tokenHeader, usuarioGet } from "../globalService";
 
 import {
   helpCircleOutline,
@@ -264,8 +338,9 @@ import {
   checkmarkDoneOutline,
   ribbonOutline,
   clipboardOutline,
+  createOutline,
   documentTextOutline,
-  colorPaletteOutline,
+  gridOutline,
   idCardOutline,
 } from "ionicons/icons";
 
@@ -311,6 +386,7 @@ export default {
       if (rol === "director") return "Rector";
       if (rol === "coordinator") return "Coordinador";
       if (rol === "teacher") return "Docente";
+      if (rol === "guardian") return "Acudiente";
       if (rol === "admin" || rol === "") return "Admin";
       return "Admin";
     });
@@ -332,6 +408,7 @@ export default {
       esEstudiante,
       puedeConfigurarPlaneador,
       badgeLabel,
+      puede,
       navigateTo,
       // Iconos
       helpCircleOutline,
@@ -345,9 +422,10 @@ export default {
       checkmarkDoneOutline,
       ribbonOutline,
       clipboardOutline,
+      createOutline,
       documentTextOutline,
-      colorPaletteOutline,
-      idCardOutline,
+      gridOutline,
+          idCardOutline,
     };
   },
 };
@@ -428,7 +506,7 @@ export default {
   color: #ffffff;
 }
 
-/* 2. CUERPO CON CUADRÍCULA QUEEZY (2 Columnas) */
+/* 2. CUERPO CON CUADRÍCULA QUEEZY (2 Columnas móvil, 3-4 en escritorio) */
 .qz-panel-body {
   padding: 4px 16px 24px 16px;
   max-width: 520px;
@@ -441,6 +519,23 @@ export default {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 14px;
+}
+
+@media (min-width: 720px) {
+  .qz-hero-inner,
+  .qz-panel-body {
+    max-width: 1120px;
+  }
+  .qz-grid-container {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .qz-grid-container {
+    grid-template-columns: repeat(4, 1fr);
+  }
 }
 
 /* TARJETAS ORGÁNICAS BUBBLY */

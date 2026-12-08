@@ -1,7 +1,7 @@
 # Plan de trabajo — Encuestas
 
 - **Origen:** ColegiosOnline `fe.php` (*“Elecciones y encuestas”*)
-- **Estado:** Ya existe en Pandora / revisar brechas
+- **Estado:** Implementado (el módulo de encuestas ya está cubierto en Pandora; el módulo de elecciones y gobierno escolar se separa en el [Plan 28](28-gobierno-escolar-y-elecciones.md))
 - **Prioridad:** Media
 - **Destino sugerido en Pandora:** `src/views/EncuestasPage.vue`, `CrearEncuesta.vue`, `EncuestaView.vue`
 
