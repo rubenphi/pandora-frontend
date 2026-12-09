@@ -138,7 +138,7 @@ export default {
     // Nombre de marca personalizable (facilita rebrandings rápidos)
     brandName: {
       type: String,
-      default: "PANDORA",
+      default: "TEKE",
     },
     // Subtítulo o lema
     tagline: {

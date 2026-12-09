@@ -211,6 +211,14 @@ const routes = [
         },
       },
       {
+        path: "admin/sincronizacion",
+        component: () => import("@/views/SyncSettingsPage.vue"),
+      },
+      {
+        path: "admin/plataforma",
+        component: () => import("@/views/PlatformAdminPage.vue"),
+      },
+      {
         path: "admin/asistencia",
         component: () => import("@/views/AsistenciaPage.vue"),
         beforeEnter: (to, from, next) => {

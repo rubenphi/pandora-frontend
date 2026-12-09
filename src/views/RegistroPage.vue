@@ -36,7 +36,7 @@
               <span>{{ esAdmin ? 'Administración' : 'Nueva cuenta' }}</span>
             </div>
             <h2 class="qz-welcome-title">
-              {{ esAdmin ? 'Registrar nuevo usuario' : 'Crea tu cuenta en Pandora' }}
+              {{ esAdmin ? 'Registrar nuevo usuario' : 'Crea tu cuenta en Teke' }}
             </h2>
             <p class="qz-welcome-subtitle">
               {{

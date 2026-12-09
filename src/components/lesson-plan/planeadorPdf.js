@@ -272,8 +272,8 @@ export async function downloadPlaneadorPdf({
 
   doc.setProperties({
     title: `Planeador de clase - ${ctx.lessonTopic}`,
-    subject: "Planeador de clase generado desde Pandora",
-    author: "Pandora",
+    subject: "Planeador de clase generado desde Teke",
+    author: "Teke",
   });
 
   doc.setFont("helvetica", "normal");

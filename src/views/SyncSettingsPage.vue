@@ -1,0 +1,1224 @@
+<template>
+  <ion-page class="ion-page qz-panel-page">
+    <ion-content class="qz-panel-content">
+      <div class="qz-panel-wrapper">
+        <!-- CABECERA -->
+        <div class="qz-panel-hero">
+          <div class="qz-hero-inner">
+            <div class="qz-panel-header-titles">
+              <button
+                type="button"
+                class="qz-back-pill"
+                @click="handleBack"
+                aria-label="Volver"
+              >
+                <ion-icon :icon="arrowBackOutline"></ion-icon>
+                <span>{{ step > 1 && !shareMode ? 'Paso anterior' : 'Volver' }}</span>
+              </button>
+              <span class="qz-panel-tag">ASISTENTE DE SINCRONIZACIÓN</span>
+              <h1 class="qz-panel-title">Compartir y Actualizar</h1>
+            </div>
+
+            <div class="qz-admin-badge">
+              <span>{{ shareMode ? 'Modo QR' : `Paso ${step} de 4` }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="qz-panel-body">
+          <div class="qz-wizard-container">
+            <!-- INDICADOR DE PASOS -->
+            <div v-if="!shareMode" class="qz-stepper">
+              <div
+                v-for="n in 4"
+                :key="n"
+                class="qz-step-dot"
+                :class="{ 'is-active': step === n, 'is-done': step > n }"
+              >
+                <span>{{ n }}</span>
+              </div>
+            </div>
+
+            <!-- MODO COMPARTIR POR QR (RECEPTOR CERCANO) -->
+            <section v-if="shareMode" class="qz-wizard-card">
+              <div class="qz-wizard-header">
+                <div class="qz-card-icon-squircle qz-icon--cyan">
+                  <ion-icon :icon="qrCodeOutline"></ion-icon>
+                </div>
+                <div>
+                  <h2 class="qz-wizard-title">Recibir de otro dispositivo</h2>
+                  <p class="qz-wizard-sub">
+                    Pídele a tu compañero que elija "Otro dispositivo cercano" y escanee este código QR.
+                  </p>
+                </div>
+              </div>
+
+              <div v-if="qrDataUrl" class="qz-qr-box">
+                <img :src="qrDataUrl" alt="Código QR de emparejamiento" class="qz-qr-img" />
+                <p class="qz-qr-hint">
+                  Ambos dispositivos deben estar conectados al mismo Wi-Fi o zona portátil.
+                </p>
+                <div class="qz-pair-code">
+                  Dirección: <strong>{{ networkInfo?.primaryUrl || 'Detectando...' }}</strong>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                class="qz-btn-ghost qz-full-btn"
+                @click="stopShareMode"
+              >
+                Dejar de compartir y volver al asistente
+              </button>
+            </section>
+
+            <!-- PASO 1: ¿QUÉ QUIERES HACER? -->
+            <section v-else-if="step === 1" class="qz-wizard-card">
+              <h2 class="qz-wizard-title">¿Qué quieres hacer hoy?</h2>
+              <p class="qz-wizard-sub">
+                Elige una opción para mantener tus notas y actividades al día.
+              </p>
+
+              <div class="qz-choice-list">
+                <button
+                  type="button"
+                  class="qz-choice-card"
+                  :class="{ 'is-selected': wizard.direction === 'both' }"
+                  @click="pickDirection('both')"
+                >
+                  <div class="qz-card-icon-squircle qz-icon--purple">
+                    <ion-icon :icon="swapVerticalOutline"></ion-icon>
+                  </div>
+                  <div class="qz-choice-text">
+                    <strong>Subir y descargar (Completo)</strong>
+                    <span>Envía tu trabajo y recibe las novedades al mismo tiempo.</span>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  class="qz-choice-card"
+                  :class="{ 'is-selected': wizard.direction === 'upload' }"
+                  @click="pickDirection('upload')"
+                >
+                  <div class="qz-card-icon-squircle qz-icon--cyan">
+                    <ion-icon :icon="cloudUploadOutline"></ion-icon>
+                  </div>
+                  <div class="qz-choice-text">
+                    <strong>Solo subir mis datos</strong>
+                    <span>Envía las notas, asistencias y actividades que hiciste aquí.</span>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  class="qz-choice-card"
+                  :class="{ 'is-selected': wizard.direction === 'download' }"
+                  @click="pickDirection('download')"
+                >
+                  <div class="qz-card-icon-squircle qz-icon--amber">
+                    <ion-icon :icon="cloudDownloadOutline"></ion-icon>
+                  </div>
+                  <div class="qz-choice-text">
+                    <strong>Solo descargar datos</strong>
+                    <span>Recibe los cambios y notas nuevas sin enviar nada desde aquí.</span>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  class="qz-choice-card"
+                  @click="startShareMode"
+                >
+                  <div class="qz-card-icon-squircle qz-icon--purple">
+                    <ion-icon :icon="qrCodeOutline"></ion-icon>
+                  </div>
+                  <div class="qz-choice-text">
+                    <strong>Mostrar mi QR para recibir de un compañero</strong>
+                    <span>Convierte este dispositivo en punto de encuentro cercano.</span>
+                  </div>
+                </button>
+              </div>
+
+              <!-- MANTENIMIENTO DISCRETO -->
+              <div class="qz-maintenance-bar">
+                <span class="qz-wizard-sub">
+                  Última actualización: {{ formattedLastSync }}
+                </span>
+                <button
+                  type="button"
+                  class="qz-link-btn"
+                  :disabled="isCleaningOrphans"
+                  @click="handleCleanupOrphans"
+                >
+                  {{ isCleaningOrphans ? 'Limpiando espacio...' : 'Liberar espacio de archivos sin uso' }}
+                </button>
+                <p v-if="orphanReport" class="qz-wizard-sub">{{ orphanReport }}</p>
+              </div>
+            </section>
+
+            <!-- PASO 2: ¿CON DÓNDE TE CONECTAS? -->
+            <section v-else-if="step === 2" class="qz-wizard-card">
+              <h2 class="qz-wizard-title">¿Con dónde te vas a conectar?</h2>
+              <p class="qz-wizard-sub">
+                Puedes usar el servidor de tu colegio en internet o emparejarte con otro dispositivo cercano.
+              </p>
+
+              <div class="qz-two-cols">
+                <button
+                  type="button"
+                  class="qz-target-pill"
+                  :class="{ 'is-active': wizard.targetType === 'cloud' }"
+                  @click="pickTargetType('cloud')"
+                >
+                  <ion-icon :icon="cloudOutline"></ion-icon>
+                  <span>Servidor en la nube</span>
+                </button>
+                <button
+                  type="button"
+                  class="qz-target-pill"
+                  :class="{ 'is-active': wizard.targetType === 'lan' }"
+                  @click="pickTargetType('lan')"
+                >
+                  <ion-icon :icon="wifiOutline"></ion-icon>
+                  <span>Otro dispositivo cercano</span>
+                </button>
+              </div>
+
+              <!-- NUBE -->
+              <div v-if="wizard.targetType === 'cloud'" class="qz-target-panel">
+                <label class="qz-field-label" for="cloudAddr">Dirección del servidor de tu colegio</label>
+                <div class="qz-input-row">
+                  <input
+                    id="cloudAddr"
+                    v-model="wizard.cloudUrl"
+                    type="url"
+                    class="qz-input"
+                    placeholder="https://colegio.ejemplo.com"
+                    @change="persistUrls"
+                  />
+                  <button
+                    type="button"
+                    class="qz-btn-ghost"
+                    @click="testConnection(wizard.cloudUrl)"
+                  >
+                    Probar
+                  </button>
+                </div>
+              </div>
+
+              <!-- DISPOSITIVO CERCANO (QR + DESCUBRIMIENTO) -->
+              <div v-else class="qz-target-panel">
+                <div class="qz-qr-actions">
+                  <button
+                    type="button"
+                    class="qz-btn-primary"
+                    @click="handleScanQr"
+                  >
+                    <ion-icon :icon="qrCodeOutline"></ion-icon>
+                    <span>Escanear código QR del otro dispositivo</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    class="qz-btn-secondary qz-full-btn"
+                    :disabled="syncState.isDiscovering"
+                    @click="handleDiscover"
+                  >
+                    <ion-icon :icon="searchOutline"></ion-icon>
+                    <span>
+                      {{ syncState.isDiscovering ? 'Buscando dispositivos cercanos...' : 'Buscar dispositivos en este Wi-Fi' }}
+                    </span>
+                  </button>
+                </div>
+
+                <div v-if="syncState.discoveredServers.length > 0" class="qz-discovered-list">
+                  <div
+                    v-for="srv in syncState.discoveredServers"
+                    :key="srv.url"
+                    class="qz-discovered-item"
+                    :class="{ 'is-selected': wizard.lanUrl === srv.url }"
+                    @click="selectLanDevice(srv.url)"
+                  >
+                    <div>
+                      <strong>{{ srv.name }}</strong>
+                      <div class="qz-discovered-url">{{ srv.url }}</div>
+                    </div>
+                    <span class="qz-chip-ok">Elegir</span>
+                  </div>
+                </div>
+
+                <div class="qz-manual-box">
+                  <label class="qz-field-label" for="lanAddr">O escribe la dirección manualmente</label>
+                  <div class="qz-input-row">
+                    <input
+                      id="lanAddr"
+                      v-model="wizard.lanUrl"
+                      type="url"
+                      class="qz-input"
+                      placeholder="http://192.168.1.10:3000"
+                      @change="persistUrls"
+                    />
+                    <button
+                      type="button"
+                      class="qz-btn-ghost"
+                      @click="testConnection(wizard.lanUrl)"
+                    >
+                      Probar
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="qz-wizard-footer">
+                <button
+                  type="button"
+                  class="qz-btn-primary"
+                  :disabled="!activeUrl"
+                  @click="step = 3"
+                >
+                  <span>Continuar</span>
+                  <ion-icon :icon="arrowForwardOutline"></ion-icon>
+                </button>
+              </div>
+            </section>
+
+            <!-- PASO 3: ¿QUÉ DESEAS INCLUIR? -->
+            <section v-else-if="step === 3" class="qz-wizard-card">
+              <h2 class="qz-wizard-title">¿Qué deseas incluir?</h2>
+              <p class="qz-wizard-sub">
+                Si tienes internet lento, puedes sincronizar primero solo las notas y dejar las fotos para después.
+              </p>
+
+              <div class="qz-choice-list">
+                <button
+                  type="button"
+                  class="qz-choice-card"
+                  :class="{ 'is-selected': wizard.includeFiles === true }"
+                  @click="pickContent(true)"
+                >
+                  <div class="qz-card-icon-squircle qz-icon--purple">
+                    <ion-icon :icon="documentsOutline"></ion-icon>
+                  </div>
+                  <div class="qz-choice-text">
+                    <strong>Todo (notas, registros, fotos y documentos)</strong>
+                    <span>Copia completa incluyendo evidencias y material de apoyo.</span>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  class="qz-choice-card"
+                  :class="{ 'is-selected': wizard.includeFiles === false }"
+                  @click="pickContent(false)"
+                >
+                  <div class="qz-card-icon-squircle qz-icon--cyan">
+                    <ion-icon :icon="listOutline"></ion-icon>
+                  </div>
+                  <div class="qz-choice-text">
+                    <strong>Solo notas y registros</strong>
+                    <span>Muy rápido y liviano. No transfiere fotos ni archivos PDF.</span>
+                  </div>
+                </button>
+              </div>
+            </section>
+
+            <!-- PASO 4: RESUMEN Y EJECUCIÓN -->
+            <section v-else-if="step === 4" class="qz-wizard-card">
+              <h2 class="qz-wizard-title">Todo listo para comenzar</h2>
+              <p class="qz-wizard-sub">Revisa tu selección antes de iniciar:</p>
+
+              <div class="qz-summary-box">
+                <div class="qz-summary-row">
+                  <span>Acción:</span>
+                  <strong>{{ directionLabel }}</strong>
+                </div>
+                <div class="qz-summary-row">
+                  <span>Conexión:</span>
+                  <strong>{{ wizard.targetType === 'cloud' ? 'Servidor en la nube' : 'Dispositivo cercano' }}</strong>
+                </div>
+                <div class="qz-summary-row">
+                  <span>Contenido:</span>
+                  <strong>{{ wizard.includeFiles ? 'Todo (datos y archivos)' : 'Solo notas y registros' }}</strong>
+                </div>
+              </div>
+
+              <div v-if="syncState.isSyncing || syncState.progress > 0" class="qz-progress-wrap">
+                <div class="qz-progress-header">
+                  <span>{{ syncState.stepMessage }}</span>
+                  <span>{{ syncState.progress }}%</span>
+                </div>
+                <div class="qz-progress-track">
+                  <div
+                    class="qz-progress-bar"
+                    :style="{ width: syncState.progress + '%' }"
+                  ></div>
+                </div>
+              </div>
+
+              <p v-if="syncState.errorMessage" class="qz-error-text">
+                {{ syncState.errorMessage }}
+              </p>
+
+              <button
+                type="button"
+                class="qz-btn-primary"
+                :disabled="syncState.isSyncing"
+                @click="handleRunWizard"
+              >
+                <ion-icon :icon="syncOutline"></ion-icon>
+                <span>{{ syncState.isSyncing ? 'Sincronizando...' : 'Comenzar ahora' }}</span>
+              </button>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <ion-toast
+        :is-open="toast.open"
+        :message="toast.message"
+        :color="toast.color"
+        :duration="3200"
+        position="top"
+        @did-dismiss="toast.open = false"
+      ></ion-toast>
+    </ion-content>
+  </ion-page>
+</template>
+
+<script>
+import { reactive, ref, computed } from "vue";
+import { useRouter } from "vue-router";
+import { IonPage, IonContent, IonIcon, IonToast, onIonViewWillEnter } from "@ionic/vue";
+import {
+  CapacitorBarcodeScanner,
+  CapacitorBarcodeScannerTypeHint,
+} from "@capacitor/barcode-scanner";
+import QRCode from "qrcode";
+import {
+  arrowBackOutline,
+  arrowForwardOutline,
+  cloudDownloadOutline,
+  cloudOutline,
+  cloudUploadOutline,
+  documentsOutline,
+  listOutline,
+  qrCodeOutline,
+  searchOutline,
+  swapVerticalOutline,
+  syncOutline,
+  wifiOutline,
+} from "ionicons/icons";
+import {
+  syncState,
+  saveSyncConfig,
+  refreshSyncStatus,
+  fetchNetworkInfo,
+  setBackendNodeMode,
+  discoverLanServers,
+  testRemoteSyncServer,
+  runFullSync,
+  cleanupOrphanFiles,
+} from "../services/syncService";
+
+export default {
+  name: "SyncSettingsPage",
+  components: {
+    IonPage,
+    IonContent,
+    IonIcon,
+    IonToast,
+  },
+  setup() {
+    const router = useRouter();
+    const step = ref(1);
+    const shareMode = ref(false);
+    const qrDataUrl = ref("");
+    const isCleaningOrphans = ref(false);
+    const orphanReport = ref("");
+    const toast = reactive({ open: false, message: "", color: "primary" });
+
+    const wizard = reactive({
+      direction: "both", // 'both' | 'upload' | 'download'
+      targetType: syncState.mode === "lan" ? "lan" : "cloud", // 'cloud' | 'lan'
+      cloudUrl: syncState.cloudServerUrl || "",
+      lanUrl: syncState.lanServerUrl || "",
+      includeFiles: true,
+    });
+
+    const networkInfo = computed(() => syncState.networkInfo);
+
+    const activeUrl = computed(() =>
+      wizard.targetType === "cloud"
+        ? (wizard.cloudUrl || "").trim()
+        : (wizard.lanUrl || "").trim(),
+    );
+
+    const directionLabel = computed(() => {
+      if (wizard.direction === "upload") return "Solo subir mis datos";
+      if (wizard.direction === "download") return "Solo descargar datos";
+      return "Subir y descargar (Completo)";
+    });
+
+    const formattedLastSync = computed(() => {
+      if (!syncState.lastSyncAt) return "Nunca";
+      try {
+        return new Date(syncState.lastSyncAt).toLocaleString();
+      } catch (_) {
+        return syncState.lastSyncAt;
+      }
+    });
+
+    function showToast(message, color = "primary") {
+      toast.message = message;
+      toast.color = color;
+      toast.open = true;
+    }
+
+    function handleBack() {
+      if (shareMode.value) {
+        stopShareMode();
+        return;
+      }
+      if (step.value > 1) {
+        step.value -= 1;
+        return;
+      }
+      router.back();
+    }
+
+    function persistUrls() {
+      saveSyncConfig({
+        mode: wizard.targetType,
+        lanRole: "client",
+        lanServerUrl: wizard.lanUrl,
+        cloudServerUrl: wizard.cloudUrl,
+      });
+    }
+
+    function pickDirection(dir) {
+      wizard.direction = dir;
+      step.value = 2;
+    }
+
+    function pickTargetType(type) {
+      wizard.targetType = type;
+      persistUrls();
+    }
+
+    function pickContent(includeFiles) {
+      wizard.includeFiles = includeFiles;
+      step.value = 4;
+    }
+
+    async function startShareMode() {
+      shareMode.value = true;
+      await setBackendNodeMode("lan_server").catch(() => null);
+      const info = await fetchNetworkInfo();
+      const url = info?.primaryUrl;
+      if (url) {
+        qrDataUrl.value = await QRCode.toDataURL(url, { width: 220, margin: 1 }).catch(() => "");
+      }
+    }
+
+    async function stopShareMode() {
+      shareMode.value = false;
+      await setBackendNodeMode("standalone").catch(() => null);
+    }
+
+    function selectLanDevice(url) {
+      wizard.lanUrl = url;
+      persistUrls();
+      showToast("Dispositivo emparejado correctamente", "success");
+    }
+
+    async function handleDiscover() {
+      const found = await discoverLanServers();
+      if (found.length === 0) {
+        showToast("No se encontraron otros dispositivos en esta red Wi-Fi", "warning");
+      } else {
+        showToast(`Se encontraron ${found.length} dispositivo(s)`, "success");
+      }
+    }
+
+    async function handleScanQr() {
+      try {
+        const result = await CapacitorBarcodeScanner.scanBarcode({
+          hint: CapacitorBarcodeScannerTypeHint.QR_CODE,
+          scanInstructions: "Apunta la cámara al código QR del otro dispositivo",
+          scanButton: false,
+        });
+        const val = String(result?.ScanResult || "").trim();
+        if (!val) {
+          return;
+        }
+        if (val.startsWith("http://") || val.startsWith("https://")) {
+          selectLanDevice(val);
+        } else {
+          showToast("El código QR escaneado no corresponde a un dispositivo válido", "warning");
+        }
+      } catch (err) {
+        const msg =
+          err instanceof Error && err.message
+            ? err.message
+            : "No se pudo abrir la cámara. Usa 'Buscar dispositivos en este Wi-Fi' o escribe la dirección.";
+        showToast(msg, "warning");
+      }
+    }
+
+    async function testConnection(url) {
+      try {
+        persistUrls();
+        await testRemoteSyncServer(url);
+        showToast("Conexión exitosa con el destino", "success");
+      } catch (_) {
+        showToast("No se pudo conectar. Verifica la dirección o la red.", "danger");
+      }
+    }
+
+    async function handleRunWizard() {
+      try {
+        persistUrls();
+        await runFullSync({
+          direction: wizard.direction,
+          includeFiles: wizard.includeFiles,
+        });
+        showToast("¡Sincronización completada con éxito!", "success");
+      } catch (err) {
+        showToast(err?.message || "No se pudo completar la sincronización", "danger");
+      }
+    }
+
+    async function handleCleanupOrphans() {
+      isCleaningOrphans.value = true;
+      try {
+        const res = await cleanupOrphanFiles(false);
+        orphanReport.value = `Listo: se liberaron ${res.freedMB} MB de archivos sin uso.`;
+        showToast(orphanReport.value, "success");
+      } catch (_) {
+        showToast("No se pudo liberar espacio en este momento", "danger");
+      } finally {
+        isCleaningOrphans.value = false;
+      }
+    }
+
+    onIonViewWillEnter(async () => {
+      syncState.progress = 0;
+      syncState.errorMessage = "";
+      await Promise.all([refreshSyncStatus(), fetchNetworkInfo()]);
+    });
+
+    return {
+      step,
+      shareMode,
+      wizard,
+      syncState,
+      networkInfo,
+      qrDataUrl,
+      activeUrl,
+      directionLabel,
+      formattedLastSync,
+      isCleaningOrphans,
+      orphanReport,
+      toast,
+      handleBack,
+      persistUrls,
+      pickDirection,
+      pickTargetType,
+      pickContent,
+      startShareMode,
+      stopShareMode,
+      selectLanDevice,
+      handleDiscover,
+      handleScanQr,
+      testConnection,
+      handleRunWizard,
+      handleCleanupOrphans,
+      arrowBackOutline,
+      arrowForwardOutline,
+      cloudDownloadOutline,
+      cloudOutline,
+      cloudUploadOutline,
+      documentsOutline,
+      listOutline,
+      qrCodeOutline,
+      searchOutline,
+      swapVerticalOutline,
+      syncOutline,
+      wifiOutline,
+    };
+  },
+};
+</script>
+
+<style scoped>
+.qz-panel-page {
+  background-color: var(--qz-color-purple-bg, #efeefc);
+}
+
+.qz-panel-content {
+  --background: var(--qz-color-purple-bg, #efeefc);
+  font-family: var(--qz-font-family, "Rubik", sans-serif);
+}
+
+.qz-panel-wrapper {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding-bottom: 70px;
+}
+
+/* CABECERA HERO PÚRPURA QUEEZY */
+.qz-panel-hero {
+  background: linear-gradient(180deg, #6a5ae0 0%, #7668e3 85%, #efeefc 100%);
+  padding-top: max(16px, env(safe-area-inset-top));
+  padding-bottom: 18px;
+  flex-shrink: 0;
+}
+
+.qz-hero-inner {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 0 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.qz-panel-header-titles {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.qz-panel-tag {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  color: rgba(255, 255, 255, 0.85);
+  text-transform: uppercase;
+}
+
+.qz-panel-title {
+  margin: 2px 0 0 0;
+  font-family: var(--qz-font-family, "Rubik", sans-serif);
+  font-size: 22px;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -0.3px;
+}
+
+.qz-admin-badge {
+  background: rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 9999px;
+  padding: 5px 12px;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.qz-panel-body {
+  padding: 6px 16px 24px 16px;
+  max-width: 560px;
+  margin: 0 auto;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.qz-back-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 10px;
+  cursor: pointer;
+}
+
+.qz-wizard-container {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.qz-stepper {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 2px;
+}
+
+.qz-step-dot {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  border: 1.5px solid rgba(106, 90, 224, 0.22);
+  color: var(--qz-color-text-muted, #858494);
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(106, 90, 224, 0.06);
+}
+
+.qz-step-dot.is-active {
+  border-color: #6a5ae0;
+  background: #6a5ae0;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(106, 90, 224, 0.3);
+}
+
+.qz-step-dot.is-done {
+  border-color: #53df83;
+  background: #eafbf1;
+  color: #15803d;
+}
+
+.qz-wizard-card {
+  background: #ffffff;
+  border: 1px solid rgba(230, 230, 230, 0.7);
+  border-radius: 24px;
+  padding: 20px 18px;
+  box-shadow: 0 6px 20px rgba(12, 9, 42, 0.05);
+}
+
+.qz-wizard-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.qz-wizard-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--qz-color-text-main, #0c092a);
+}
+
+.qz-wizard-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--qz-color-text-muted, #858494);
+  line-height: 1.35;
+}
+
+/* SQUIRCLES QUEEZY */
+.qz-card-icon-squircle {
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  flex-shrink: 0;
+}
+
+.qz-icon--purple {
+  background-color: #efeefc;
+  color: #6a5ae0;
+}
+
+.qz-icon--cyan {
+  background-color: #e8f9fe;
+  color: #0284c7;
+}
+
+.qz-icon--amber {
+  background-color: #fff6e7;
+  color: #d97706;
+}
+
+.qz-choice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.qz-choice-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 18px;
+  border: 1.5px solid rgba(106, 90, 224, 0.14);
+  background: #faf9ff;
+  text-align: left;
+  cursor: pointer;
+  color: var(--qz-color-text-main, #0c092a);
+  transition: all 0.18s ease;
+}
+
+.qz-choice-card:hover {
+  border-color: rgba(106, 90, 224, 0.4);
+  transform: translateY(-1px);
+}
+
+.qz-choice-card.is-selected {
+  border-color: #6a5ae0;
+  background: #efeefc;
+  box-shadow: 0 4px 12px rgba(106, 90, 224, 0.12);
+}
+
+.qz-choice-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.qz-choice-text strong {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.qz-choice-text span {
+  font-size: 12px;
+  color: var(--qz-color-text-muted, #858494);
+  line-height: 1.3;
+}
+
+.qz-two-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 14px 0;
+}
+
+@media (max-width: 480px) {
+  .qz-two-cols {
+    grid-template-columns: 1fr;
+  }
+}
+
+.qz-target-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(106, 90, 224, 0.2);
+  background: #faf9ff;
+  color: var(--qz-color-text-main, #0c092a);
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.qz-target-pill.is-active {
+  border-color: #6a5ae0;
+  background: #6a5ae0;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(106, 90, 224, 0.25);
+}
+
+.qz-target-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.qz-qr-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.qz-qr-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 16px;
+  border-radius: 18px;
+  background: #faf9ff;
+  border: 1px solid rgba(106, 90, 224, 0.14);
+  margin-bottom: 14px;
+}
+
+.qz-qr-img {
+  width: 200px;
+  height: 200px;
+  border-radius: 14px;
+  background: #ffffff;
+  padding: 8px;
+  box-shadow: 0 4px 14px rgba(12, 9, 42, 0.08);
+}
+
+.qz-qr-hint {
+  margin: 10px 0 6px;
+  font-size: 12.5px;
+  color: var(--qz-color-text-muted, #858494);
+}
+
+.qz-pair-code {
+  font-size: 12.5px;
+  color: var(--qz-color-text-main, #0c092a);
+}
+
+.qz-discovered-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.qz-discovered-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(106, 90, 224, 0.16);
+  background: #faf9ff;
+  cursor: pointer;
+}
+
+.qz-discovered-item.is-selected {
+  border-color: #6a5ae0;
+  background: #efeefc;
+}
+
+.qz-discovered-url {
+  font-size: 12px;
+  color: var(--qz-color-text-muted, #858494);
+}
+
+.qz-chip-ok {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: #eafbf1;
+  color: #15803d;
+}
+
+.qz-manual-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.qz-field-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--qz-color-text-muted, #858494);
+}
+
+.qz-input-row {
+  display: flex;
+  gap: 8px;
+}
+
+.qz-input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(106, 90, 224, 0.22);
+  background: #faf9ff;
+  color: var(--qz-color-text-main, #0c092a);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.qz-wizard-footer {
+  margin-top: 16px;
+}
+
+.qz-summary-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 16px;
+  background: #faf9ff;
+  border: 1px solid rgba(106, 90, 224, 0.14);
+  margin: 12px 0 16px;
+}
+
+.qz-summary-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13.5px;
+}
+
+.qz-progress-wrap {
+  margin-bottom: 14px;
+}
+
+.qz-progress-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12.5px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  color: #6a5ae0;
+}
+
+.qz-progress-track {
+  height: 10px;
+  border-radius: 999px;
+  background: #efeefc;
+  overflow: hidden;
+}
+
+.qz-progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, #6a5ae0, #9087e5);
+  transition: width 0.25s ease;
+}
+
+.qz-error-text {
+  color: #dc2626;
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0 0 10px;
+}
+
+.qz-maintenance-bar {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px dashed rgba(106, 90, 224, 0.22);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.qz-link-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: #6a5ae0;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.qz-btn-primary,
+.qz-btn-secondary,
+.qz-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  font-family: var(--qz-font-family, "Rubik", sans-serif);
+}
+
+.qz-btn-primary {
+  width: 100%;
+  border: none;
+  background: linear-gradient(135deg, #6a5ae0 0%, #8375f2 100%);
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(106, 90, 224, 0.28);
+}
+
+.qz-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.qz-btn-secondary {
+  border: 1.5px solid rgba(106, 90, 224, 0.35);
+  background: #efeefc;
+  color: #6a5ae0;
+}
+
+.qz-btn-ghost {
+  border: 1.5px solid rgba(106, 90, 224, 0.2);
+  background: #ffffff;
+  color: var(--qz-color-text-main, #0c092a);
+}
+
+.qz-full-btn {
+  width: 100%;
+}
+
+/* MODO OSCURO */
+:global(body.dark) .qz-panel-page,
+:global(html.dark) .qz-panel-page,
+:global(body.dark) .qz-panel-content,
+:global(html.dark) .qz-panel-content {
+  background-color: #17132c;
+  --background: #17132c;
+}
+
+:global(body.dark) .qz-panel-hero,
+:global(html.dark) .qz-panel-hero {
+  background: linear-gradient(180deg, #3c328a 0%, #241d42 85%, #17132c 100%);
+}
+
+:global(body.dark) .qz-wizard-card,
+:global(html.dark) .qz-wizard-card,
+:global(body.dark) .qz-step-dot,
+:global(html.dark) .qz-step-dot,
+:global(body.dark) .qz-btn-ghost,
+:global(html.dark) .qz-btn-ghost {
+  background: #241d42;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #f7f7fd;
+}
+
+:global(body.dark) .qz-choice-card,
+:global(html.dark) .qz-choice-card,
+:global(body.dark) .qz-target-pill,
+:global(html.dark) .qz-target-pill,
+:global(body.dark) .qz-input,
+:global(html.dark) .qz-input,
+:global(body.dark) .qz-summary-box,
+:global(html.dark) .qz-summary-box,
+:global(body.dark) .qz-qr-box,
+:global(html.dark) .qz-qr-box,
+:global(body.dark) .qz-discovered-item,
+:global(html.dark) .qz-discovered-item {
+  background: #1d1738;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #f7f7fd;
+}
+
+:global(body.dark) .qz-choice-card.is-selected,
+:global(html.dark) .qz-choice-card.is-selected,
+:global(body.dark) .qz-discovered-item.is-selected,
+:global(html.dark) .qz-discovered-item.is-selected {
+  background: rgba(106, 90, 224, 0.25);
+  border-color: #8c7ef8;
+}
+
+:global(body.dark) .qz-wizard-title,
+:global(html.dark) .qz-wizard-title,
+:global(body.dark) .qz-pair-code,
+:global(html.dark) .qz-pair-code {
+  color: #ffffff;
+}
+
+:global(body.dark) .qz-wizard-sub,
+:global(html.dark) .qz-wizard-sub,
+:global(body.dark) .qz-choice-text span,
+:global(html.dark) .qz-choice-text span,
+:global(body.dark) .qz-field-label,
+:global(html.dark) .qz-field-label {
+  color: #b2b0c7;
+}
+</style>

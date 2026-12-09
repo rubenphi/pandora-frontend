@@ -69,7 +69,7 @@
       <div class="panel-card-title">Fondo de Diseño Externo</div>
       <p class="panel-card-desc">
         Diseña el encabezado, logos y textos en Canva o Illustrator. Al subir el
-        PDF o imagen, Pandora alinea la hoja, borra duplicados y sobrepone la
+        PDF o imagen, Teke alinea la hoja, borra duplicados y sobrepone la
         grilla de escaneo OMR calibrada.
       </p>
 

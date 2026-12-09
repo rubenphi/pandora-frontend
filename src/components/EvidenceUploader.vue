@@ -513,6 +513,10 @@ import {
   adminOprofesor,
 } from "../globalService";
 import {
+  compressEvidenceImage,
+  validateVideoBeforeUpload,
+} from "../utils/imageCompressor";
+import {
   IonSpinner,
   IonLabel,
   IonIcon,
@@ -1271,6 +1275,19 @@ export default {
     const uploadFilesDirectly = async (filesArray, studentIds) => {
       if (!filesArray || filesArray.length === 0) return;
 
+      for (let i = 0; i < filesArray.length; i++) {
+        const check = validateVideoBeforeUpload(filesArray[i]);
+        if (!check.valid) {
+          const errAlert = await alertController.create({
+            header: "Video demasiado pesado",
+            message: check.message,
+            buttons: ["OK"],
+          });
+          await errAlert.present();
+          return;
+        }
+      }
+
       isLoading.value = true;
       tokenHeader();
 
@@ -1288,7 +1305,8 @@ export default {
       formData.append("instituteId", resolvedInstituteId);
 
       for (let i = 0; i < filesArray.length; i++) {
-        formData.append("files", filesArray[i]);
+        const processedFile = await compressEvidenceImage(filesArray[i]);
+        formData.append("files", processedFile);
       }
 
       try {

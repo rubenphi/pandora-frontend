@@ -82,10 +82,13 @@ export default {
       adminOProfesor.value = adminOprofesor();
       acudiente.value = esAcudiente();
       const cursos = JSON.parse(localStorage.getItem("cursosUsuario")) || [];
-      
-      cursoEstudiante.value = cursos.find((course) => course.year == year && (course.active == 1 || course.active === true || course.active));
 
-      // Default to the last course by year if no match for current selected year
+      cursoEstudiante.value = cursos.find(
+        (course) =>
+          course.year == year &&
+          (course.active == 1 || course.active === true || course.active),
+      );
+
       if (!cursoEstudiante.value?.id && cursos.length > 0) {
         cursoEstudiante.value = cursos.sort((a, b) => b.year - a.year)[0];
       }

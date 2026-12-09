@@ -88,10 +88,20 @@ export function tokenHeader() {
   if (token) {
     axios.defaults.headers.common["Authorization"] = token;
   }
+  const user = usuarioGet();
+  const activeInstId = localStorage.getItem("superadmin_institute_id");
+  if (user && normalizeRol(user.rol) === "superadmin" && activeInstId) {
+    axios.defaults.headers.common["X-Institute-Id"] = activeInstId;
+  } else {
+    delete axios.defaults.headers.common["X-Institute-Id"];
+  }
   return {
     Authorization: token,
     headers: {
       Authorization: token,
+      ...(user && normalizeRol(user.rol) === "superadmin" && activeInstId
+        ? { "X-Institute-Id": activeInstId }
+        : {}),
     },
   };
 }
@@ -501,6 +511,7 @@ export function adminOprofesor() {
   tokenHeader();
   const rol = normalizeRol(usuarioGet()?.rol);
   if (
+    rol === "superadmin" ||
     rol === "admin" ||
     rol === "director" ||
     rol === "teacher" ||
@@ -530,7 +541,7 @@ export function adminOdirectivo() {
 export function esAdmin() {
   tokenHeader();
   const rol = normalizeRol(usuarioGet()?.rol);
-  return rol === "admin" || rol === "director";
+  return rol === "superadmin" || rol === "admin" || rol === "director";
 }
 
 export function esRector() {
@@ -542,7 +553,13 @@ export function esRector() {
 // `esAdmin()` incluye también al rector, por eso se necesita esta función aparte.
 export function esSuperAdmin() {
   tokenHeader();
-  return normalizeRol(usuarioGet()?.rol) === "admin";
+  const rol = normalizeRol(usuarioGet()?.rol);
+  return rol === "superadmin" || rol === "admin";
+}
+
+export function esPlataformaSuperAdmin() {
+  tokenHeader();
+  return normalizeRol(usuarioGet()?.rol) === "superadmin";
 }
 
 export function esCoordinador() {
@@ -667,6 +684,7 @@ export function puede(modulo, accion = "ver") {
   tokenHeader();
   const rol = normalizeRol(usuarioGet()?.rol);
   if (!rol) return false;
+  if (rol === "superadmin" && modulo !== "acudiente_portal") return true;
   const moduloPermisos = PERMISOS_POR_MODULO[modulo];
   if (!moduloPermisos) return false;
   const permitidos = moduloPermisos[accion];

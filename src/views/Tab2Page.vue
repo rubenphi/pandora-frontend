@@ -255,7 +255,7 @@ export default {
     const confirmarSalida = async () => {
       const alert = await alertController.create({
         header: "Cerrar sesión",
-        message: "¿Deseas cerrar tu sesión en Pandora?",
+        message: "¿Deseas cerrar tu sesión en Teke?",
         buttons: [
           {
             text: "Cancelar",

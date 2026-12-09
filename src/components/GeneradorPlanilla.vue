@@ -58,7 +58,7 @@
               <div>
                 <h4 class="qz-quick-title">Descarga directa en orden alfabético</h4>
                 <p class="qz-quick-sub">
-                  Genera la planilla alfabética estándar de Pandora inmediatamente sin necesidad de subir un archivo de plataforma.
+                  Genera la planilla alfabética estándar de Teke inmediatamente sin necesidad de subir un archivo de plataforma.
                 </p>
               </div>
             </div>
@@ -525,7 +525,7 @@
               <div class="qz-checkbox-text">
                 <strong>Solo incluir los estudiantes que están en la planilla de la plataforma (Recomendado)</strong>
                 <p>
-                  No agregará estudiantes adicionales de Pandora que falten en el archivo subido, conservando exactamente la lista y el orden estricto de tu colegio.
+                  No agregará estudiantes adicionales de Teke que falten en el archivo subido, conservando exactamente la lista y el orden estricto de tu colegio.
                 </p>
               </div>
             </div>
@@ -539,7 +539,7 @@
           <div class="qz-step-desc-box">
             <h3 class="qz-pane-title">Homologación y Emparejamiento</h3>
             <p class="qz-pane-subtitle">
-              Verifica las coincidencias encontradas entre la planilla externa y los estudiantes matriculados en Pandora.
+              Verifica las coincidencias encontradas entre la planilla externa y los estudiantes matriculados en Teke.
             </p>
           </div>
 
@@ -611,7 +611,7 @@
                   <th style="width: 50px;">#</th>
                   <th>Estudiante en Planilla Externa</th>
                   <th style="width: 140px;">Estado</th>
-                  <th>Estudiante Asignado en Pandora</th>
+                  <th>Estudiante Asignado en Teke</th>
                 </tr>
               </thead>
               <tbody>

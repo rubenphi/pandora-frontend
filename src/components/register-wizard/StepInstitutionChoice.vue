@@ -5,7 +5,7 @@
         <ion-icon :icon="businessOutline"></ion-icon>
         <span>Paso 2 · Institución</span>
       </div>
-      <h2 class="qz-step-title">¿Tu institución ya existe en Pandora?</h2>
+      <h2 class="qz-step-title">¿Tu institución ya existe en Teke?</h2>
       <p class="qz-step-subtitle">
         Puedes unirte a una institución creada previamente o configurar una nueva
         en pocos pasos.

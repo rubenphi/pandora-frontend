@@ -595,7 +595,7 @@ export async function generateCustomSurveyReportPDF({
       pdf.setFontSize(8.5);
       pdf.setTextColor(255, 255, 255);
       pdf.text(
-        "PANDORA OMR • INFORME DE ANÁLISIS ESTADÍSTICO DE ENCUESTA",
+        "TEKE OMR • INFORME DE ANÁLISIS ESTADÍSTICO DE ENCUESTA",
         marginX,
         8,
       );
@@ -625,7 +625,7 @@ export async function generateCustomSurveyReportPDF({
       pdf.setFontSize(8);
       pdf.setTextColor(148, 163, 184);
       pdf.text(
-        "Generado por Pandora Evaluación y OMR",
+        "Generado por Teke Evaluación y OMR",
         marginX,
         pageHeight - 7,
       );

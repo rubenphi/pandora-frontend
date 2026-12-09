@@ -372,6 +372,36 @@
                 </p>
               </div>
             </div>
+
+            <!-- Tarjeta 14: Modos de operación y sincronización -->
+            <div
+              v-if="admin || esProfesor"
+              class="qz-panel-card"
+              @click="navigateTo('/admin/sincronizacion')"
+            >
+              <div class="qz-card-icon-squircle qz-icon--purple">
+                <ion-icon :icon="syncOutline"></ion-icon>
+              </div>
+              <div class="qz-card-text">
+                <h3 class="qz-card-name">Sincronización</h3>
+                <p class="qz-card-sub">{{ syncStatusSummary.label }}</p>
+              </div>
+            </div>
+
+            <!-- Tarjeta 15: Plataforma Multi-Institución (Solo SuperAdmin) -->
+            <div
+              v-if="isPlatformSuperAdmin"
+              class="qz-panel-card"
+              @click="navigateTo('/admin/plataforma')"
+            >
+              <div class="qz-card-icon-squircle qz-icon--amber">
+                <ion-icon :icon="businessOutline"></ion-icon>
+              </div>
+              <div class="qz-card-text">
+                <h3 class="qz-card-name">Plataforma</h3>
+                <p class="qz-card-sub">Instituciones y consumo</p>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -385,6 +415,7 @@ import { useRouter } from "vue-router";
 import axios from "axios";
 import {
   esAdmin,
+  esPlataformaSuperAdmin,
   normalizeRol,
   puede,
   selectedYear,
@@ -410,7 +441,10 @@ import {
   trophyOutline,
   barChartOutline,
   idCardOutline,
+  syncOutline,
+  businessOutline,
 } from "ionicons/icons";
+import { syncStatusSummary, refreshSyncStatus } from "../services/syncService";
 
 import { onIonViewWillEnter, IonPage, IonContent, IonIcon } from "@ionic/vue";
 
@@ -425,6 +459,7 @@ export default {
     const router = useRouter();
     const usuario = ref(usuarioGet() || {});
     const admin = ref(esAdmin());
+    const isPlatformSuperAdmin = ref(esPlataformaSuperAdmin());
     const cursoEstudiante = ref(null);
     const openStudentElectionsCount = ref(0);
 
@@ -459,6 +494,7 @@ export default {
     onIonViewWillEnter(async () => {
       usuario.value = usuarioGet() || {};
       admin.value = esAdmin();
+      isPlatformSuperAdmin.value = esPlataformaSuperAdmin();
       tokenHeader();
       if (esEstudiante.value) {
         const year = selectedYear();
@@ -483,6 +519,9 @@ export default {
           openStudentElectionsCount.value = 0;
         }
       }
+      if (admin.value || esProfesor.value) {
+        refreshSyncStatus();
+      }
     });
 
     const navigateTo = (path) => {
@@ -492,6 +531,7 @@ export default {
     return {
       usuario,
       admin,
+      isPlatformSuperAdmin,
       esProfesor,
       esEstudiante,
       cursoEstudiante,
@@ -518,6 +558,9 @@ export default {
   trophyOutline,
   barChartOutline,
           idCardOutline,
+          syncOutline,
+          businessOutline,
+          syncStatusSummary,
     };
   },
 };

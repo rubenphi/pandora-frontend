@@ -938,7 +938,7 @@ export async function generateSingleScanPDF({
     pdf.setFontSize(8);
     pdf.setTextColor(148, 163, 184);
     pdf.text(
-      "Sistema Pandora OMR • Registro Oficial de Escaneo",
+      "Sistema Teke OMR • Registro Oficial de Escaneo",
       107.5,
       270,
       { align: "center" },
@@ -1123,7 +1123,7 @@ export async function generateScansCompilationPDF(
       pdf.setFontSize(8);
       pdf.setTextColor(148, 163, 184);
       pdf.text(
-        `Sistema Pandora OMR • Hoja ${i + 1} de ${items.length}`,
+        `Sistema Teke OMR • Hoja ${i + 1} de ${items.length}`,
         107.5,
         270,
         { align: "center" },

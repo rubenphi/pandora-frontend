@@ -109,6 +109,7 @@ import {
   onIonViewWillEnter,
 } from "@ionic/vue";
 import { ref, computed, onMounted, watch } from "vue";
+import axios from "axios";
 import { tokenHeader, usuarioGet, esAdmin } from "../globalService";
 import router from "../router";
 import {
@@ -175,8 +176,27 @@ export default {
       return currentHour >= 6 && currentHour < 19 ? sunnyOutline : moonOutline;
     });
 
-    const fetchServerIp = () => {
-      // Se utiliza la direccion local sin llamada de red inicial innecesaria
+    const fetchServerIp = async () => {
+      try {
+        const { data } = await axios.get("/api/network/info", { timeout: 2500 });
+        if (data?.ip && data.ip !== "127.0.0.1") {
+          serverIp.value = data.ip;
+          return;
+        }
+      } catch (err) {
+        console.debug("No se pudo obtener /api/network/info:", err?.message);
+      }
+
+      try {
+        const { data } = await axios.get("/auth/server-ip", { timeout: 2500 });
+        if (data?.ip && data.ip !== "127.0.0.1") {
+          serverIp.value = data.ip;
+          return;
+        }
+      } catch (err) {
+        console.debug("No se pudo obtener /auth/server-ip:", err?.message);
+      }
+
       if (!Capacitor.isNativePlatform()) {
         serverIp.value = window.location.hostname || "127.0.0.1";
       } else {
@@ -261,7 +281,7 @@ export default {
     const confirmarSalida = async () => {
       const alert = await alertController.create({
         header: "Cerrar sesión",
-        message: "¿Deseas cerrar tu sesión en Pandora?",
+        message: "¿Deseas cerrar tu sesión en Teke?",
         buttons: [
           {
             text: "Cancelar",
