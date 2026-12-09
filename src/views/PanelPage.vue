@@ -6,8 +6,12 @@
         <div class="qz-panel-hero">
           <div class="qz-hero-inner">
             <div class="qz-panel-header-titles">
-              <span class="qz-panel-tag">ADMINISTRACIÓN</span>
-              <h1 class="qz-panel-title">Panel de Control</h1>
+              <span class="qz-panel-tag">
+                {{ esEstudiante ? "ESTUDIANTE" : "ADMINISTRACIÓN" }}
+              </span>
+              <h1 class="qz-panel-title">
+                {{ esEstudiante ? "Mi Panel" : "Panel de Control" }}
+              </h1>
             </div>
 
             <div class="qz-admin-badge" v-if="admin">
@@ -19,6 +23,12 @@
             >
               <span>Docente</span>
             </div>
+            <div
+              class="qz-admin-badge qz-badge--student"
+              v-else-if="esEstudiante"
+            >
+              <span>Estudiante</span>
+            </div>
           </div>
         </div>
 
@@ -27,15 +37,26 @@
           <div class="qz-grid-container">
             <!-- Tarjeta 1: Lecciones y Cuestionarios -->
             <div
+              v-if="admin || esProfesor || esEstudiante"
               class="qz-panel-card"
-              @click="navigateTo('/admin/cuestionarios')"
+              @click="
+                navigateTo(
+                  esEstudiante
+                    ? cursoEstudiante?.id
+                      ? '/areas/' + cursoEstudiante.id
+                      : '/inicio'
+                    : '/admin/cuestionarios'
+                )
+              "
             >
               <div class="qz-card-icon-squircle qz-icon--purple">
                 <ion-icon :icon="helpCircleOutline"></ion-icon>
               </div>
               <div class="qz-card-text">
                 <h3 class="qz-card-name">Lecciones</h3>
-                <p class="qz-card-sub">Cuestionarios y temas</p>
+                <p class="qz-card-sub">
+                  {{ esEstudiante ? "Mis áreas y cuestionarios" : "Cuestionarios y temas" }}
+                </p>
               </div>
             </div>
 
@@ -240,6 +261,36 @@
               </div>
             </div>
 
+            <!-- Tarjeta 10c: Lista de puestos -->
+            <div
+              v-if="puede('informes', 'ver')"
+              class="qz-panel-card"
+              @click="navigateTo('/admin/sabana-notas?vista=puestos')"
+            >
+              <div class="qz-card-icon-squircle qz-icon--amber">
+                <ion-icon :icon="trophyOutline"></ion-icon>
+              </div>
+              <div class="qz-card-text">
+                <h3 class="qz-card-name">Lista de puestos</h3>
+                <p class="qz-card-sub">Ranking por promedio</p>
+              </div>
+            </div>
+
+            <!-- Tarjeta 10d: Estadísticas gráficas -->
+            <div
+              v-if="puede('informes', 'ver')"
+              class="qz-panel-card"
+              @click="navigateTo('/admin/estadisticas')"
+            >
+              <div class="qz-card-icon-squircle qz-icon--blue">
+                <ion-icon :icon="barChartOutline"></ion-icon>
+              </div>
+              <div class="qz-card-text">
+                <h3 class="qz-card-name">Estadísticas</h3>
+                <p class="qz-card-sub">Gráficas académicas</p>
+              </div>
+            </div>
+
             <!-- Tarjeta 10b: Planillas por periodo -->
             <div
               v-if="puede('planillas', 'ver')"
@@ -287,7 +338,7 @@
 
             <!-- Tarjeta 12: Gobierno Escolar y Elecciones (Admin/Docente) -->
             <div
-              v-if="admin || esProfesor"
+              v-if="puede('elecciones', 'ver')"
               class="qz-panel-card"
               @click="navigateTo('/admin/elecciones')"
             >
@@ -310,8 +361,15 @@
                 <ion-icon :icon="ribbonOutline"></ion-icon>
               </div>
               <div class="qz-card-text">
-                <h3 class="qz-card-name">Votaciones</h3>
-                <p class="qz-card-sub">Gobierno escolar</p>
+                <h3 class="qz-card-name">
+                  Votaciones
+                  <span v-if="openStudentElectionsCount > 0" class="qz-live-dot">
+                    {{ openStudentElectionsCount }}
+                  </span>
+                </h3>
+                <p class="qz-card-sub">
+                  {{ openStudentElectionsCount > 0 ? "Elecciones abiertas" : "Gobierno escolar" }}
+                </p>
               </div>
             </div>
           </div>
@@ -324,7 +382,15 @@
 <script>
 import { ref, computed } from "vue";
 import { useRouter } from "vue-router";
-import { esAdmin, puede, tokenHeader, usuarioGet } from "../globalService";
+import axios from "axios";
+import {
+  esAdmin,
+  normalizeRol,
+  puede,
+  selectedYear,
+  tokenHeader,
+  usuarioGet,
+} from "../globalService";
 
 import {
   helpCircleOutline,
@@ -341,6 +407,8 @@ import {
   createOutline,
   documentTextOutline,
   gridOutline,
+  trophyOutline,
+  barChartOutline,
   idCardOutline,
 } from "ionicons/icons";
 
@@ -357,19 +425,16 @@ export default {
     const router = useRouter();
     const usuario = ref(usuarioGet() || {});
     const admin = ref(esAdmin());
+    const cursoEstudiante = ref(null);
+    const openStudentElectionsCount = ref(0);
 
     const esProfesor = computed(() => {
-      const rol = String(usuario.value?.rol || "")
-        .trim()
-        .toLowerCase();
-      return rol === "teacher";
+      return normalizeRol(usuario.value?.rol) === "teacher";
     });
 
     const esEstudiante = computed(() => {
-      const rol = String(usuario.value?.rol || "")
-        .trim()
-        .toLowerCase();
-      return rol === "student";
+      const rol = normalizeRol(usuario.value?.rol);
+      return rol === "student" || rol === "user";
     });
 
     const puedeConfigurarPlaneador = computed(() => {
@@ -395,6 +460,29 @@ export default {
       usuario.value = usuarioGet() || {};
       admin.value = esAdmin();
       tokenHeader();
+      if (esEstudiante.value) {
+        const year = selectedYear();
+        const cursos = JSON.parse(localStorage.getItem("cursosUsuario") || "[]");
+        cursoEstudiante.value =
+          cursos.find(
+            (course) =>
+              course.year == year &&
+              (course.active == 1 || course.active === true || course.active)
+          ) ||
+          cursos.slice().sort((a, b) => b.year - a.year)[0] ||
+          null;
+      }
+      if (esEstudiante.value && usuario.value?.institute?.id) {
+        try {
+          const res = await axios.get("/elections/eligible", {
+            ...tokenHeader(),
+            params: { instituteId: usuario.value.institute.id },
+          });
+          openStudentElectionsCount.value = Array.isArray(res.data) ? res.data.length : 0;
+        } catch (e) {
+          openStudentElectionsCount.value = 0;
+        }
+      }
     });
 
     const navigateTo = (path) => {
@@ -406,6 +494,8 @@ export default {
       admin,
       esProfesor,
       esEstudiante,
+      cursoEstudiante,
+      openStudentElectionsCount,
       puedeConfigurarPlaneador,
       badgeLabel,
       puede,
@@ -425,6 +515,8 @@ export default {
       createOutline,
       documentTextOutline,
       gridOutline,
+  trophyOutline,
+  barChartOutline,
           idCardOutline,
     };
   },
@@ -803,5 +895,26 @@ export default {
 :global(.dark) .qz-icon--lilac {
   background-color: rgba(144, 135, 229, 0.2);
   color: #a39bf0;
+}
+
+.qz-badge--student {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.qz-live-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  margin-left: 6px;
+  border-radius: 9999px;
+  background: #16a34a;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  vertical-align: middle;
 }
 </style>

@@ -1,11 +1,11 @@
 # Plan de trabajo — Gobierno escolar, roles estudiantiles y elecciones
 
 - **Origen:** Requerimiento interno (separado del módulo de encuestas del Plan 16 y alineado con Decreto 1860 de 1994 y Plan 21)
-- **Estado:** Por implementar
+- **Estado:** Completado (2026-12-08)
 - **Prioridad:** Alta
-- **Destino sugerido en Pandora:**
-  - Backend: `pandora-nest/src/modules/elections/` (o `governance/`) + extensión de vinculación de roles estudiantiles (`UserToCourse` / `StudentGovernanceRole`).
-  - Frontend: `src/views/EleccionesPage.vue`, `src/views/VotacionView.vue`, rutas `/admin/elecciones` y `/elecciones`, enlace en `PanelPage.vue` y gestión en `gestionUsuarios.vue`.
+- **Destino implementado en Pandora:**
+  - Backend (`pandora-nest/src/modules/elections/`): `elections.module.ts`, `elections.controller.ts`, `elections.service.ts`, `elections.service.spec.ts`, DTOs (`elections.dto.ts`), entidades (`governance-role-catalog.entity.ts`, `election.entity.ts`, `election-candidate.entity.ts`, `election-voter-registry.entity.ts`, `election-ballot.entity.ts`, `student-governance-role.entity.ts`) y migraciones (`1796600000000-AddElectionsTables.ts`, `1796700000000-AddCandidatePartyColumns.ts`).
+  - Frontend (`pandora-frontend`): `src/views/EleccionesPage.vue`, `src/views/VotacionView.vue`, `src/views/PanelPage.vue`, `src/views/TabsPage.vue`, `src/router/index.js` (`/admin/elecciones`, `/elecciones`, `/panel`), `src/components/functions/omr/electionBallotPdfGenerator.js` y `src/components/functions/omr/omrBatchProcessor.js`.
 
 ## 1. Descripción
 
@@ -91,3 +91,18 @@ Cada estudiante elegido mediante votación o designado por un docente/director d
 - Un director de curso puede crear elecciones internas libres o asociadas a un cargo oficial de curso/monitoría.
 - Todo estudiante elegido o designado queda vinculado con su rol en el año lectivo correspondiente y visible para el sistema de permisos (Plan 21).
 - Cumple diseño `qz-`, temas light/dark, vista móvil (~360 px) y funcionamiento offline-first.
+
+## 7. Registro de implementación completada
+
+- [x] **Backend (`pandora-nest/src/modules/elections/`)**:
+  - Catálogo oficial de cargos (`GovernanceRoleCatalog`) sembrado automáticamente al iniciar y entidades `Election`, `ElectionCandidate`, `ElectionVoterRegistry`, `ElectionBallot` y `StudentGovernanceRole`.
+  - Validación de elegibilidad de votantes por matrícula activa (`INSTITUTE`, `SEDE`, `GRADE_LEVEL`, `COURSE`, `CUSTOM_COURSE`, `COUNCIL`), además de corrección en `courses.service.ts` para restablecer `enrollmentStatus = MATRICULADO` al activar/asignar estudiantes a un curso.
+  - Endpoints completos: creación (`POST /elections`), edición (`PATCH /elections/:id`), apertura (`PATCH /elections/:id/open`), cierre con asignación de rol (`PATCH /elections/:id/close`), reapertura con revocación del rol anterior (`PATCH /elections/:id/reopen`), programación de cierre (`PATCH /elections/:id/schedule`), gestión de candidaturas (crear/editar/eliminar), voto virtual secreto (`POST /elections/:id/vote`), importación OMR (`POST /elections/:id/omr-batch`), escrutinio (`GET /elections/:id/results`) y gestión/revocación de roles (`governance-roles`).
+  - Pruebas unitarias en `elections.service.spec.ts` (**5/5** pasando).
+- [x] **Motor de tarjetones PDF y OMR (`electionBallotPdfGenerator.js` y `omrBatchProcessor.js`)**:
+  - Generador de PDF imprimible A4 con 4 tarjetones compactos por hoja, marco negro continuo, 4 marcadores fiduciales asimétricos en las esquinas (cuadro sólido TL + cuadros huecos TR/BR/BL para invariancia 360°), fotos sin recorte (`contain`), color/símbolo del partido, insignia numérica, banda de nombre sin superposición con burbuja OMR y descarga individual por elección.
+  - Procesador OMR en Canvas 2D puro (sin bloqueo por WASM/OpenCV) para detección libre de múltiples papeletas por archivo/PDF multipágina (recomendado máximo 4 papeletas por escaneo): binarización adaptativa local con Integral Image y cierre de micro-cortes de 1 px, extracción OBB por Convex Hull + Minimum-Area Bounding Rectangle, homografía 3×3 bilineal, detección de orientación por ventana deslizante (`16×16`) sobre ROI de esquinas relativa al brillo local del papel, y lectura de burbujas con refinamiento local (`±6px`) y halo blanco para eliminar falsos positivos.
+- [x] **Frontend (`EleccionesPage.vue`, `VotacionView.vue`, `PanelPage.vue`, `TabsPage.vue`)**:
+  - **Panel administrativo (`/admin/elecciones` y `/admin/elecciones/:id`)**: vista de lista con KPIs, buscador y filtros por año/estado, más vista dedicada por elección con ID persistente en la URL, estadísticas/escrutinio en vivo, descarga de papeletas PDF, edición, fecha de cierre, reapertura y gestión de candidaturas; soporte completo para modo claro/oscuro (incluida zona de carga de archivos `.qz-file-dropzone`) y alertas del sistema (`alertController`).
+  - **Escáner OMR de cámara en vivo (`EleccionesPage.vue`)**: visor sin recorte (`object-fit: contain`) alineado con el encuadre real capturado, recomendación visible de máximo 4 papeletas por escaneo y flujo de confirmación manual (`pendingCameraBallots` con botones *Confirmar y agregar* / *Descartar*) para evitar duplicados al mover las papeletas.
+  - **Panel y cabina del estudiante (`/panel` y `/elecciones`)**: pestaña `Panel` habilitada para estudiantes (`student` / `user`) con acceso a Lecciones, Mis observaciones y Votaciones (con contador de elecciones abiertas), lista de elecciones disponibles y vista completa individual por elección con selección marcada con una **X** grande del color del partido.

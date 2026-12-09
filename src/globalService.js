@@ -651,6 +651,16 @@ export const PERMISOS_POR_MODULO = {
   acudiente_portal: {
     ver: ["guardian"],
   },
+  clases: {
+    ver: ["admin", "director", "coordinator", "teacher"],
+    crear: ["admin", "director", "coordinator", "teacher"],
+    editar: ["admin", "director", "coordinator", "teacher"],
+  },
+  elecciones: {
+    ver: ["admin", "director", "coordinator", "teacher"],
+    crear: ["admin", "director", "coordinator"],
+    votar: ["student", "user"],
+  },
 };
 
 export function puede(modulo, accion = "ver") {

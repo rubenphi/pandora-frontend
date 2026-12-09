@@ -48,6 +48,15 @@
               <ion-icon :icon="timeOutline"></ion-icon>
               <span>Historial</span>
             </button>
+            <button
+              type="button"
+              class="qz-tab-btn"
+              :class="{ 'is-active': activeTab === 'monthly' }"
+              @click="openMonthlyTab"
+            >
+              <ion-icon :icon="calendarOutline"></ion-icon>
+              <span>Planilla Mensual</span>
+            </button>
           </div>
 
           <!-- ============================================================
@@ -315,6 +324,157 @@
               </div>
             </div>
           </template>
+
+          <!-- ============================================================
+               TAB 3: PLANILLA MENSUAL DE INASISTENCIAS (Plan 07)
+               ============================================================ -->
+          <template v-if="activeTab === 'monthly'">
+            <section class="qz-card qz-filters-card">
+              <div class="qz-filters-grid">
+                <div class="qz-field-group">
+                  <label class="qz-field-label">Año</label>
+                  <ion-select
+                    v-model="monthlyYear"
+                    interface="popover"
+                    class="qz-compact-select"
+                    @ionChange="fetchMonthlySheet"
+                  >
+                    <ion-select-option v-for="y in years" :key="y" :value="y">
+                      {{ y }}
+                    </ion-select-option>
+                  </ion-select>
+                </div>
+
+                <div class="qz-field-group">
+                  <label class="qz-field-label">Mes</label>
+                  <ion-select
+                    v-model="monthlyMonth"
+                    interface="popover"
+                    class="qz-compact-select"
+                    @ionChange="fetchMonthlySheet"
+                  >
+                    <ion-select-option v-for="m in monthOptions" :key="m.value" :value="m.value">
+                      {{ m.label }}
+                    </ion-select-option>
+                  </ion-select>
+                </div>
+
+                <div class="qz-field-group">
+                  <label class="qz-field-label">Curso</label>
+                  <ion-select
+                    v-model="monthlyCourseId"
+                    interface="popover"
+                    class="qz-compact-select"
+                    @ionChange="fetchMonthlySheet"
+                  >
+                    <ion-select-option v-for="c in courses" :key="c.id" :value="c.id">
+                      {{ c.name }}
+                    </ion-select-option>
+                  </ion-select>
+                </div>
+
+                <div class="qz-field-group">
+                  <label class="qz-field-label">Área</label>
+                  <ion-select
+                    v-model="monthlyAreaId"
+                    interface="popover"
+                    class="qz-compact-select"
+                    @ionChange="fetchMonthlySheet"
+                  >
+                    <ion-select-option :value="null">Todas las áreas / General</ion-select-option>
+                    <ion-select-option v-for="a in monthlyAreas" :key="a.id" :value="a.id">
+                      {{ a.name }}
+                    </ion-select-option>
+                  </ion-select>
+                </div>
+              </div>
+
+              <div class="qz-monthly-toolbar">
+                <div class="qz-monthly-legend">
+                  <span class="qz-leg-item"><i class="qz-cell-dot is-absent">F</i> Falla</span>
+                  <span class="qz-leg-item"><i class="qz-cell-dot is-late">T</i> Tarde</span>
+                  <span class="qz-leg-item"><i class="qz-cell-dot is-excused">J</i> Justificada</span>
+                  <span class="qz-leg-item"><i class="qz-cell-dot is-present">P</i> Presente</span>
+                </div>
+
+                <div class="qz-monthly-exports">
+                  <button
+                    type="button"
+                    class="qz-mini-btn"
+                    :disabled="loadingMonthly || !monthlySheet?.students?.length"
+                    @click="exportMonthlyPdf"
+                  >
+                    PDF
+                  </button>
+                  <button
+                    type="button"
+                    class="qz-mini-btn is-primary"
+                    :disabled="loadingMonthly || !monthlySheet?.students?.length"
+                    @click="exportMonthlyExcel"
+                  >
+                    Excel
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            <div class="qz-card qz-monthly-card">
+              <div v-if="loadingMonthly" class="qz-state-card">
+                <ion-spinner name="crescent" color="primary"></ion-spinner>
+                <p class="qz-state-text">Cargando planilla mensual...</p>
+              </div>
+
+              <div v-else-if="!monthlySheet || !monthlySheet.students?.length" class="qz-state-card">
+                <p class="qz-state-text">No hay estudiantes o registros para este curso y mes.</p>
+              </div>
+
+              <div v-else class="qz-monthly-scroll">
+                <table class="qz-monthly-table">
+                  <thead>
+                    <tr>
+                      <th class="qz-m-col-name">Estudiante</th>
+                      <th
+                        v-for="d in monthlySheet.days"
+                        :key="d.day"
+                        class="qz-m-col-day"
+                        :class="{ 'is-weekend': d.isWeekend }"
+                      >
+                        {{ d.day }}
+                      </th>
+                      <th class="qz-m-col-tot" title="Total fallas">F</th>
+                      <th class="qz-m-col-tot" title="Total llegadas tarde">T</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="st in monthlySheet.students" :key="st.studentId">
+                      <td class="qz-m-col-name">
+                        <span class="qz-m-st-name">{{ st.fullName }}</span>
+                        <span v-if="st.totals.absent >= 3" class="qz-m-alert" title="3 o más fallas en el mes">!</span>
+                      </td>
+                      <td
+                        v-for="d in monthlySheet.days"
+                        :key="d.day"
+                        class="qz-m-col-day"
+                        :class="{ 'is-weekend': d.isWeekend }"
+                      >
+                        <span
+                          v-if="st.cells[d.day]"
+                          class="qz-cell-dot"
+                          :class="`is-${st.cells[d.day].status}`"
+                        >
+                          {{ statusLetter(st.cells[d.day].status) }}
+                        </span>
+                      </td>
+                      <td class="qz-m-col-tot">
+                        <strong>{{ st.totals.absent }}</strong>
+                      </td>
+                      <td class="qz-m-col-tot">{{ st.totals.late }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </template>
         </main>
       </div>
 
@@ -404,6 +564,8 @@ import {
   closeOutline,
 } from "ionicons/icons";
 import axios from "axios";
+import XLSX from "xlsx-js-style";
+import jsPDF from "jspdf";
 import {
   tokenHeader,
   usuarioGet,
@@ -551,6 +713,150 @@ export default {
       fetchHistory();
     };
 
+    const monthOptions = [
+      { value: 1, label: "Enero" },
+      { value: 2, label: "Febrero" },
+      { value: 3, label: "Marzo" },
+      { value: 4, label: "Abril" },
+      { value: 5, label: "Mayo" },
+      { value: 6, label: "Junio" },
+      { value: 7, label: "Julio" },
+      { value: 8, label: "Agosto" },
+      { value: 9, label: "Septiembre" },
+      { value: 10, label: "Octubre" },
+      { value: 11, label: "Noviembre" },
+      { value: 12, label: "Diciembre" },
+    ];
+    const monthlyYear = ref(currentServerYear());
+    const monthlyMonth = ref(new Date().getMonth() + 1);
+    const monthlyCourseId = ref(null);
+    const monthlyAreaId = ref(null);
+    const monthlySheet = ref(null);
+    const monthlyAreas = ref([]);
+    const loadingMonthly = ref(false);
+
+    const statusLetter = (st) => {
+      if (st === "absent") return "F";
+      if (st === "late") return "T";
+      if (st === "excused") return "J";
+      if (st === "present") return "P";
+      return "";
+    };
+
+    const fetchMonthlySheet = async () => {
+      if (!monthlyCourseId.value && selectedCourseId.value) {
+        monthlyCourseId.value = selectedCourseId.value;
+      }
+      if (!monthlyCourseId.value) return;
+      loadingMonthly.value = true;
+      try {
+        const params = {
+          courseId: monthlyCourseId.value,
+          year: monthlyYear.value,
+          month: monthlyMonth.value,
+        };
+        if (monthlyAreaId.value) params.areaId = monthlyAreaId.value;
+        const { data } = await axios.get("/attendance/monthly-sheet", {
+          params,
+          ...tokenHeader(),
+        });
+        monthlySheet.value = data;
+        if (Array.isArray(data?.areas)) {
+          monthlyAreas.value = data.areas;
+        }
+      } catch (e) {
+        console.error("Error cargando planilla mensual:", e);
+        monthlySheet.value = null;
+      } finally {
+        loadingMonthly.value = false;
+      }
+    };
+
+    const openMonthlyTab = async () => {
+      if (activeTab.value === "take" && isTakeDirty.value) {
+        const ok = await confirmDiscardChanges();
+        if (!ok) return;
+        isTakeDirty.value = false;
+      }
+      activeTab.value = "monthly";
+      if (!monthlyCourseId.value && selectedCourseId.value) {
+        monthlyCourseId.value = selectedCourseId.value;
+      }
+      fetchMonthlySheet();
+    };
+
+    const exportMonthlyExcel = () => {
+      if (!monthlySheet.value?.students?.length) return;
+      const rows = monthlySheet.value.students.map((st) => {
+        const row = { Estudiante: st.fullName };
+        for (const d of monthlySheet.value.days) {
+          row[String(d.day)] = st.cells[d.day] ? statusLetter(st.cells[d.day].status) : "";
+        }
+        row["Fallas"] = st.totals.absent;
+        row["Tardes"] = st.totals.late;
+        return row;
+      });
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Inasistencia Mensual");
+      XLSX.writeFile(
+        wb,
+        `inasistencia-${monthlySheet.value.courseName || monthlyCourseId.value}-${monthlyYear.value}-${monthlyMonth.value}.xlsx`,
+      );
+    };
+
+    const exportMonthlyPdf = () => {
+      if (!monthlySheet.value?.students?.length) return;
+      const doc = new jsPDF({ unit: "mm", format: "letter", orientation: "landscape" });
+      const m = 10;
+      let y = 14;
+      const monthLabel =
+        monthOptions.find((x) => x.value === Number(monthlyMonth.value))?.label || monthlyMonth.value;
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(12);
+      doc.text(
+        `Planilla Mensual de Inasistencia · ${monthlySheet.value.courseName || ""} · ${monthLabel} ${monthlyYear.value}`,
+        m,
+        y,
+      );
+      y += 7;
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(7);
+      doc.text("Estudiante", m, y);
+      const dayStartX = m + 56;
+      const dayW = 6.2;
+      for (const d of monthlySheet.value.days) {
+        doc.text(String(d.day), dayStartX + (d.day - 1) * dayW + 1.5, y);
+      }
+      const totX = dayStartX + monthlySheet.value.days.length * dayW + 2;
+      doc.text("F", totX, y);
+      doc.text("T", totX + 8, y);
+      y += 2;
+      doc.line(m, y, totX + 14, y);
+      y += 4;
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(6.8);
+      for (const st of monthlySheet.value.students) {
+        if (y > 198) {
+          doc.addPage();
+          y = 14;
+        }
+        doc.text(String(st.fullName || ""), m, y, { maxWidth: 54 });
+        for (const d of monthlySheet.value.days) {
+          const cell = st.cells[d.day];
+          if (cell) {
+            doc.text(statusLetter(cell.status), dayStartX + (d.day - 1) * dayW + 1.5, y);
+          }
+        }
+        doc.text(String(st.totals.absent), totX, y);
+        doc.text(String(st.totals.late), totX + 8, y);
+        y += 5;
+      }
+      doc.save(
+        `inasistencia-${monthlySheet.value.courseName || monthlyCourseId.value}-${monthlyYear.value}-${monthlyMonth.value}.pdf`,
+      );
+    };
+
     onIonViewWillEnter(async () => {
       const curYear = currentServerYear();
       years.value = Array.from({ length: 10 }, (_, i) => curYear - i);
@@ -612,6 +918,19 @@ export default {
       openSessionDetail,
       closeDetailModal,
       onDetailSaved,
+      monthOptions,
+      monthlyYear,
+      monthlyMonth,
+      monthlyCourseId,
+      monthlyAreaId,
+      monthlySheet,
+      monthlyAreas,
+      loadingMonthly,
+      statusLetter,
+      fetchMonthlySheet,
+      openMonthlyTab,
+      exportMonthlyExcel,
+      exportMonthlyPdf,
       arrowBackOutline,
       calendarOutline,
       schoolOutline,
@@ -1253,5 +1572,138 @@ export default {
 :global(html.dark) .qz-history-arrow,
 :global(.dark) .qz-history-arrow {
   color: #9e9bb8;
+}
+.qz-monthly-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+.qz-monthly-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+}
+.qz-leg-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.qz-monthly-exports {
+  display: flex;
+  gap: 8px;
+}
+.qz-mini-btn {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(106, 90, 224, 0.28);
+  background: transparent;
+  color: #6a5ae0;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.qz-mini-btn.is-primary {
+  background: #6a5ae0;
+  color: #ffffff;
+  border-color: #6a5ae0;
+}
+.qz-mini-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.qz-monthly-card {
+  margin-top: 12px;
+}
+.qz-monthly-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.qz-monthly-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+}
+.qz-monthly-table th,
+.qz-monthly-table td {
+  border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+  padding: 6px 3px;
+  text-align: center;
+}
+.qz-m-col-name {
+  text-align: left !important;
+  min-width: 170px;
+  position: sticky;
+  left: 0;
+  background: inherit;
+  z-index: 1;
+}
+.qz-m-st-name {
+  font-weight: 600;
+}
+.qz-m-alert {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-left: 4px;
+  border-radius: 999px;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-size: 10px;
+  font-weight: 800;
+}
+.qz-m-col-day {
+  min-width: 24px;
+}
+.qz-m-col-day.is-weekend {
+  background: rgba(148, 163, 184, 0.12);
+}
+.qz-m-col-tot {
+  min-width: 28px;
+}
+.qz-cell-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  font-style: normal;
+}
+.qz-cell-dot.is-absent {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+.qz-cell-dot.is-late {
+  background: #fef3c7;
+  color: #b45309;
+}
+.qz-cell-dot.is-excused {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+.qz-cell-dot.is-present {
+  background: #dcfce7;
+  color: #15803d;
+}
+:global(body.dark) .qz-mini-btn,
+:global(html.dark) .qz-mini-btn,
+:global(.dark) .qz-mini-btn {
+  color: #b5a9ff;
+  border-color: rgba(181, 169, 255, 0.35);
+}
+:global(body.dark) .qz-mini-btn.is-primary,
+:global(html.dark) .qz-mini-btn.is-primary,
+:global(.dark) .qz-mini-btn.is-primary {
+  background: #6a5ae0;
+  color: #ffffff;
 }
 </style>

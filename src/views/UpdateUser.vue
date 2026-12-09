@@ -1,108 +1,212 @@
 <template>
-  <ion-page>
-    <ion-header>
-      <ion-toolbar>
+  <ion-page class="ion-page qz-register-page">
+    <ion-header class="qz-register-header">
+      <ion-toolbar class="qz-register-toolbar">
         <ion-buttons slot="start">
-          <ion-button :href="'/admin/panel'">
+          <ion-button
+            @click="$router.push('/admin/gestionar/usuarios')"
+            aria-label="Volver a usuarios"
+          >
             <ion-icon :icon="arrowBackOutline"></ion-icon>
           </ion-button>
         </ion-buttons>
+        <ion-title>Actualizar Usuario</ion-title>
         <ion-buttons slot="end">
-          <ion-button @click="actualizarUsuario">
+          <ion-button @click="actualizarUsuario" aria-label="Guardar cambios">
             <ion-icon :icon="checkmarkOutline"></ion-icon>
           </ion-button>
         </ion-buttons>
-        <ion-title>Actualizar Usuario</ion-title>
       </ion-toolbar>
     </ion-header>
-    <ion-content>
-      <ion-list>
-        <ion-item>
-          <ion-label position="stacked">Nombre</ion-label>
-          <ion-input
-            v-model="formData.name"
-            placeholder="Nombre del usuario"
-            clear-input
-          ></ion-input>
-        </ion-item>
-        <ion-item>
-          <ion-label position="stacked">Apellido</ion-label>
-          <ion-input
-            v-model="formData.lastName"
-            placeholder="Apellido del usuario"
-            clear-input
-          ></ion-input>
-        </ion-item>
-        <ion-item>
-          <ion-label position="stacked">Correo electrónico</ion-label>
-          <ion-input
-            v-model="formData.email"
-            type="email"
-            placeholder="Correo electrónico"
-            clear-input
-          ></ion-input>
-        </ion-item>
-        <ion-item>
-          <ion-label position="stacked">Código</ion-label>
-          <ion-input
-            v-model="formData.code"
-            placeholder="Código único"
-            clear-input
-          ></ion-input>
-        </ion-item>
-        <ion-item>
-          <ion-label position="stacked">Documento de identidad</ion-label>
-          <ion-input
-            v-model="formData.document"
-            placeholder="Número de documento"
-            clear-input
-          ></ion-input>
-        </ion-item>
-        <ion-item>
-          <ion-label position="stacked">Tipo de documento</ion-label>
-          <ion-select
-            id="iTDoc"
-            v-model="formData.documentType"
-            interface="popover"
-            placeholder="Selecciona ..."
-          >
-            <ion-select-option value="">Selecciona ...</ion-select-option>
-            <ion-select-option v-for="tipo in documentTypes" :key="tipo.value" :value="tipo.value">
-              {{ tipo.label }}
-            </ion-select-option>
-          </ion-select>
-        </ion-item>
-        <ion-item>
-          <ion-label position="stacked">Teléfono</ion-label>
-          <ion-input
-            v-model="formData.telephone"
-            type="tel"
-            inputmode="numeric"
-            placeholder="Número de teléfono"
-            clear-input
-            @input="filterNumericInput($event, formData, 'telephone')"
-          ></ion-input>
-        </ion-item>
-        <ion-item>
-          <ion-label position="stacked"
-            >Invitación de la institución (number)</ion-label
-          >
-          <ion-input
-            v-model="formData.instituteInvitation"
-            placeholder="Escribe el código de invitación"
-            clear-input
-          ></ion-input>
-        </ion-item>
-        <ion-item>
-          <ion-label position="stacked">Contraseña</ion-label>
-          <ion-input
-            v-model="formData.password"
-            type="password"
-            placeholder="Escribe tu contraseña"
-            clear-input
-          ></ion-input>
-        </ion-item>
-      </ion-list>
+
+    <ion-content class="qz-register-content">
+      <div class="qz-auth-wrapper">
+        <div class="qz-auth-card">
+          <div class="qz-auth-header">
+            <div class="qz-badge-pill">
+              <ion-icon :icon="createOutline"></ion-icon>
+              <span>Administración</span>
+            </div>
+            <h2 class="qz-welcome-title">Editar datos del usuario</h2>
+            <p class="qz-welcome-subtitle">
+              Actualiza la información personal, documento y credenciales de acceso.
+            </p>
+          </div>
+
+          <form class="qz-form" @submit.prevent="actualizarUsuario">
+            <div class="qz-form-grid">
+              <div class="qz-field-group">
+                <label class="qz-field-label">Nombre <span class="qz-required">*</span></label>
+                <div class="qz-input-box" :class="{ 'qz-input-box--focused': focusedField === 'name' }">
+                  <ion-icon :icon="personOutline" class="qz-input-icon"></ion-icon>
+                  <input
+                    v-model="formData.name"
+                    type="text"
+                    placeholder="Nombre del usuario"
+                    class="qz-native-input"
+                    @focus="focusedField = 'name'"
+                    @blur="focusedField = null"
+                  />
+                </div>
+              </div>
+
+              <div class="qz-field-group">
+                <label class="qz-field-label">Apellido <span class="qz-required">*</span></label>
+                <div class="qz-input-box" :class="{ 'qz-input-box--focused': focusedField === 'lastName' }">
+                  <ion-icon :icon="personOutline" class="qz-input-icon"></ion-icon>
+                  <input
+                    v-model="formData.lastName"
+                    type="text"
+                    placeholder="Apellido del usuario"
+                    class="qz-native-input"
+                    @focus="focusedField = 'lastName'"
+                    @blur="focusedField = null"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div class="qz-field-group">
+              <label class="qz-field-label">Correo electrónico</label>
+              <div class="qz-input-box" :class="{ 'qz-input-box--focused': focusedField === 'email' }">
+                <ion-icon :icon="mailOutline" class="qz-input-icon"></ion-icon>
+                <input
+                  v-model="formData.email"
+                  type="email"
+                  placeholder="Correo electrónico"
+                  class="qz-native-input"
+                  @focus="focusedField = 'email'"
+                  @blur="focusedField = null"
+                />
+              </div>
+            </div>
+
+            <div class="qz-form-grid">
+              <div class="qz-field-group">
+                <label class="qz-field-label">Código</label>
+                <div class="qz-input-box" :class="{ 'qz-input-box--focused': focusedField === 'code' }">
+                  <ion-icon :icon="cardOutline" class="qz-input-icon"></ion-icon>
+                  <input
+                    v-model="formData.code"
+                    type="text"
+                    placeholder="Código único"
+                    class="qz-native-input"
+                    @focus="focusedField = 'code'"
+                    @blur="focusedField = null"
+                  />
+                </div>
+              </div>
+
+              <div class="qz-field-group">
+                <label class="qz-field-label">Teléfono</label>
+                <div class="qz-input-box" :class="{ 'qz-input-box--focused': focusedField === 'telephone' }">
+                  <ion-icon :icon="callOutline" class="qz-input-icon"></ion-icon>
+                  <input
+                    v-model="formData.telephone"
+                    type="tel"
+                    inputmode="numeric"
+                    placeholder="Número de teléfono"
+                    class="qz-native-input"
+                    @input="filterNumericInput($event, formData, 'telephone')"
+                    @focus="focusedField = 'telephone'"
+                    @blur="focusedField = null"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div class="qz-form-grid">
+              <div class="qz-field-group">
+                <label class="qz-field-label">Tipo de documento</label>
+                <div class="qz-select-box">
+                  <ion-icon :icon="idCardOutline" class="qz-input-icon"></ion-icon>
+                  <ion-select
+                    id="iTDoc"
+                    v-model="formData.documentType"
+                    interface="popover"
+                    placeholder="Selecciona ..."
+                    class="qz-ion-select"
+                  >
+                    <ion-select-option value="">Selecciona ...</ion-select-option>
+                    <ion-select-option v-for="tipo in documentTypes" :key="tipo.value" :value="tipo.value">
+                      {{ tipo.label }}
+                    </ion-select-option>
+                  </ion-select>
+                </div>
+              </div>
+
+              <div class="qz-field-group">
+                <label class="qz-field-label">Documento de identidad</label>
+                <div class="qz-input-box" :class="{ 'qz-input-box--focused': focusedField === 'document' }">
+                  <ion-icon :icon="cardOutline" class="qz-input-icon"></ion-icon>
+                  <input
+                    v-model="formData.document"
+                    type="text"
+                    placeholder="Número de documento"
+                    class="qz-native-input"
+                    @focus="focusedField = 'document'"
+                    @blur="focusedField = null"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div class="qz-form-grid">
+              <div class="qz-field-group">
+                <label class="qz-field-label">Invitación de la institución</label>
+                <div class="qz-input-box" :class="{ 'qz-input-box--focused': focusedField === 'invite' }">
+                  <ion-icon :icon="keyOutline" class="qz-input-icon"></ion-icon>
+                  <input
+                    v-model="formData.instituteInvitation"
+                    type="text"
+                    placeholder="Código de invitación"
+                    class="qz-native-input"
+                    @focus="focusedField = 'invite'"
+                    @blur="focusedField = null"
+                  />
+                </div>
+              </div>
+
+              <div class="qz-field-group">
+                <label class="qz-field-label">Nueva contraseña (opcional)</label>
+                <div class="qz-input-box" :class="{ 'qz-input-box--focused': focusedField === 'password' }">
+                  <ion-icon :icon="lockClosedOutline" class="qz-input-icon"></ion-icon>
+                  <input
+                    v-model="formData.password"
+                    :type="showPassword ? 'text' : 'password'"
+                    placeholder="Dejar vacío para no cambiar"
+                    class="qz-native-input"
+                    @focus="focusedField = 'password'"
+                    @blur="focusedField = null"
+                  />
+                  <button
+                    type="button"
+                    class="qz-eye-btn"
+                    @click="showPassword = !showPassword"
+                    aria-label="Mostrar u ocultar contraseña"
+                  >
+                    <ion-icon :icon="showPassword ? eyeOffOutline : eyeOutline"></ion-icon>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="qz-actions-group">
+              <button type="submit" class="qz-btn qz-btn--primary">
+                <ion-icon :icon="checkmarkOutline"></ion-icon>
+                <span>Guardar cambios</span>
+              </button>
+              <button
+                type="button"
+                class="qz-btn qz-btn--ghost"
+                @click="$router.push('/admin/gestionar/usuarios')"
+              >
+                Cancelar
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
 
       <ion-toast
         :is-open="isSuccessToastOpen"
@@ -126,10 +230,6 @@
 
 <script>
 import {
-  IonList,
-  IonItem,
-  IonLabel,
-  IonInput,
   IonSelect,
   IonSelectOption,
   IonPage,
@@ -145,7 +245,20 @@ import {
 } from "@ionic/vue";
 import { useRoute } from "vue-router";
 import axios from "axios";
-import { arrowBackOutline, checkmarkOutline } from "ionicons/icons";
+import {
+  arrowBackOutline,
+  checkmarkOutline,
+  createOutline,
+  personOutline,
+  mailOutline,
+  cardOutline,
+  callOutline,
+  idCardOutline,
+  keyOutline,
+  lockClosedOutline,
+  eyeOutline,
+  eyeOffOutline,
+} from "ionicons/icons";
 import { ref } from "vue";
 import { tokenHeader } from "../globalService";
 import {
@@ -164,10 +277,6 @@ export default {
     IonTitle,
     IonContent,
     IonPage,
-    IonList,
-    IonItem,
-    IonLabel,
-    IonInput,
     IonSelect,
     IonSelectOption,
     IonToast,
@@ -178,6 +287,8 @@ export default {
     const isErrorToastOpen = ref(false);
     const errorMessage = ref("");
     const userLoged = ref({});
+    const focusedField = ref(null);
+    const showPassword = ref(false);
 
     const setSuccessToastOpen = (state) => {
       isSuccessToastOpen.value = state;
@@ -194,6 +305,18 @@ export default {
     return {
       arrowBackOutline,
       checkmarkOutline,
+      createOutline,
+      personOutline,
+      mailOutline,
+      cardOutline,
+      callOutline,
+      idCardOutline,
+      keyOutline,
+      lockClosedOutline,
+      eyeOutline,
+      eyeOffOutline,
+      focusedField,
+      showPassword,
       isSuccessToastOpen,
       isErrorToastOpen,
       setSuccessToastOpen,
@@ -213,7 +336,7 @@ export default {
         code: "",
         document: "",
         documentType: DEFAULT_DOCUMENT_TYPE,
-        telephone: "", // Added telephone field
+        telephone: "",
         instituteInvitation: "",
         password: "",
       },
@@ -223,14 +346,14 @@ export default {
     filterNumericInput(event, item, field) {
       let value = event.target.value;
       if (value === null || value === undefined) {
-        value = '';
+        value = "";
       }
-      const filteredValue = value.replace(/\D/g, ''); // Remove non-digits
+      const filteredValue = value.replace(/\D/g, "");
       if (value !== filteredValue) {
-        event.target.value = filteredValue; // Update the input element directly
-        item[field] = filteredValue; // Update the v-model bound property
+        event.target.value = filteredValue;
+        item[field] = filteredValue;
       } else {
-        item[field] = value; // Ensure v-model is always in sync
+        item[field] = value;
       }
     },
 
@@ -249,8 +372,9 @@ export default {
           code: userData.code,
           document: userData.document || userData.code || "",
           documentType: normalizeDocumentType(userData.documentType),
-          telephone: userData.telephone, // Added telephone field
-          password: "", // Password siempre vacío inicialmente
+          telephone: userData.telephone,
+          instituteInvitation: "",
+          password: "",
         };
       } catch (error) {
         this.errorMessage = "Error al cargar los datos del usuario";
@@ -259,19 +383,19 @@ export default {
     },
 
     async actualizarUsuario() {
-      // Frontend validation for telephone
       if (this.formData.telephone && !/^\d+$/.test(this.formData.telephone)) {
         this.errorMessage = "El número de teléfono solo debe contener dígitos.";
         this.isErrorToastOpen = true;
-        return; // Stop execution if validation fails
+        return;
       }
 
       try {
         const submitData = { ...this.formData };
-
-        // Eliminar password si está vacío
         if (!submitData.password) {
           delete submitData.password;
+        }
+        if (!submitData.instituteInvitation) {
+          delete submitData.instituteInvitation;
         }
 
         await axios.patch(
@@ -282,8 +406,8 @@ export default {
 
         this.isSuccessToastOpen = true;
         setTimeout(() => {
-          this.$router.push("/admin/panel");
-        }, 1500);
+          this.$router.push("/admin/gestionar/usuarios");
+        }, 1200);
       } catch (error) {
         this.errorMessage =
           error.response?.data?.message || "Error al actualizar el usuario";
@@ -296,3 +420,323 @@ export default {
   },
 };
 </script>
+
+<style scoped>
+.qz-register-page {
+  --background: var(--qz-color-purple-bg, #EFEEFC);
+  background-color: var(--qz-color-purple-bg, #EFEEFC);
+}
+
+.qz-register-toolbar {
+  --background: #FFFFFF;
+  --color: #0C092A;
+  --border-color: rgba(106, 90, 224, 0.12);
+}
+
+.qz-register-content {
+  --background: var(--qz-color-purple-bg, #EFEEFC);
+  font-family: var(--qz-font-family, 'Rubik', sans-serif);
+}
+
+.qz-register-content::part(scroll) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100%;
+}
+
+.qz-auth-wrapper {
+  margin: auto;
+  width: 100%;
+  max-width: 580px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px 40px;
+  box-sizing: border-box;
+}
+
+.qz-auth-card {
+  width: 100%;
+  background: #FFFFFF;
+  border-radius: var(--qz-radius-2xl, 28px);
+  padding: 30px 26px;
+  box-shadow: 0 16px 40px -8px rgba(106, 90, 224, 0.12), 0 2px 8px rgba(12, 9, 42, 0.04);
+  border: 1px solid rgba(106, 90, 224, 0.08);
+  box-sizing: border-box;
+}
+
+.qz-auth-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.qz-badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  background: rgba(106, 90, 224, 0.1);
+  color: #6A5AE0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  margin-bottom: 12px;
+}
+
+.qz-welcome-title {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 700;
+  color: #0C092A;
+  letter-spacing: -0.2px;
+}
+
+.qz-welcome-subtitle {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  color: #858494;
+  line-height: 1.45;
+  max-width: 440px;
+}
+
+.qz-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.qz-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 540px) {
+  .qz-form-grid {
+    grid-template-columns: 1fr;
+  }
+  .qz-auth-card {
+    padding: 24px 18px;
+  }
+}
+
+.qz-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.qz-field-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #0C092A;
+  margin-left: 4px;
+}
+
+.qz-required {
+  color: #FF5656;
+}
+
+.qz-input-box,
+.qz-select-box {
+  display: flex;
+  align-items: center;
+  background: #FFFFFF;
+  border: 1.5px solid #E6E6E6;
+  border-radius: 16px;
+  padding: 0 14px;
+  height: 48px;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 6px rgba(12, 9, 42, 0.02);
+}
+
+.qz-input-box--focused {
+  border-color: #6A5AE0;
+  box-shadow: 0 0 0 4px rgba(106, 90, 224, 0.14);
+}
+
+.qz-input-icon {
+  font-size: 19px;
+  color: #858494;
+  margin-right: 10px;
+  flex-shrink: 0;
+}
+
+.qz-input-box--focused .qz-input-icon {
+  color: #6A5AE0;
+}
+
+.qz-native-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 14px;
+  color: #0C092A;
+  font-family: inherit;
+}
+
+.qz-native-input::placeholder {
+  color: #A0A0B2;
+}
+
+.qz-eye-btn {
+  background: transparent;
+  border: none;
+  color: #858494;
+  font-size: 19px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  cursor: pointer;
+}
+
+.qz-eye-btn:hover {
+  color: #6A5AE0;
+}
+
+.qz-ion-select {
+  width: 100%;
+  --padding-start: 0;
+  --padding-end: 0;
+  font-size: 14px;
+  color: #0C092A;
+}
+
+.qz-actions-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.qz-btn {
+  height: 50px;
+  border-radius: 18px;
+  font-size: 14.5px;
+  font-weight: 700;
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: none;
+}
+
+.qz-btn--primary {
+  background: #6A5AE0;
+  color: #FFFFFF;
+  box-shadow: 0 8px 20px rgba(106, 90, 224, 0.28);
+}
+
+.qz-btn--primary:hover {
+  background: #5B4BC8;
+  transform: translateY(-1px);
+}
+
+.qz-btn--ghost {
+  background: #F4F3FC;
+  color: #6A5AE0;
+  border: 1px solid rgba(106, 90, 224, 0.2);
+}
+
+.qz-btn--ghost:hover {
+  background: #EAE7FB;
+}
+
+:global(body.dark) .qz-register-page,
+:global(html.dark) .qz-register-page,
+:global(.dark) .qz-register-page,
+:global(:root[data-theme="dark"]) .qz-register-page,
+:global(body.dark) .qz-register-content,
+:global(html.dark) .qz-register-content,
+:global(.dark) .qz-register-content,
+:global(:root[data-theme="dark"]) .qz-register-content {
+  --background: #110D26;
+  background-color: #110D26;
+}
+
+:global(body.dark) .qz-register-toolbar,
+:global(html.dark) .qz-register-toolbar,
+:global(.dark) .qz-register-toolbar,
+:global(:root[data-theme="dark"]) .qz-register-toolbar {
+  --background: #1D1838 !important;
+  --color: #F7F7FD !important;
+  color: #F7F7FD !important;
+  --border-color: rgba(255, 255, 255, 0.08);
+}
+
+:global(body.dark) .qz-auth-card,
+:global(html.dark) .qz-auth-card,
+:global(.dark) .qz-auth-card,
+:global(:root[data-theme="dark"]) .qz-auth-card {
+  background: #1D1838;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 16px 40px -8px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+:global(body.dark) .qz-badge-pill,
+:global(html.dark) .qz-badge-pill,
+:global(.dark) .qz-badge-pill,
+:global(:root[data-theme="dark"]) .qz-badge-pill {
+  background: rgba(124, 110, 242, 0.18);
+  color: #A39BF0;
+}
+
+:global(body.dark) .qz-welcome-title,
+:global(html.dark) .qz-welcome-title,
+:global(.dark) .qz-welcome-title,
+:global(:root[data-theme="dark"]) .qz-welcome-title,
+:global(body.dark) .qz-field-label,
+:global(html.dark) .qz-field-label,
+:global(.dark) .qz-field-label,
+:global(:root[data-theme="dark"]) .qz-field-label,
+:global(body.dark) .qz-native-input,
+:global(html.dark) .qz-native-input,
+:global(.dark) .qz-native-input,
+:global(:root[data-theme="dark"]) .qz-native-input,
+:global(body.dark) .qz-ion-select,
+:global(html.dark) .qz-ion-select,
+:global(.dark) .qz-ion-select,
+:global(:root[data-theme="dark"]) .qz-ion-select {
+  color: #F7F7FD;
+}
+
+:global(body.dark) .qz-welcome-subtitle,
+:global(html.dark) .qz-welcome-subtitle,
+:global(.dark) .qz-welcome-subtitle,
+:global(:root[data-theme="dark"]) .qz-welcome-subtitle {
+  color: #9E9BB8;
+}
+
+:global(body.dark) .qz-input-box,
+:global(html.dark) .qz-input-box,
+:global(.dark) .qz-input-box,
+:global(:root[data-theme="dark"]) .qz-input-box,
+:global(body.dark) .qz-select-box,
+:global(html.dark) .qz-select-box,
+:global(.dark) .qz-select-box,
+:global(:root[data-theme="dark"]) .qz-select-box {
+  background: #17132E;
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+:global(body.dark) .qz-btn--ghost,
+:global(html.dark) .qz-btn--ghost,
+:global(.dark) .qz-btn--ghost,
+:global(:root[data-theme="dark"]) .qz-btn--ghost {
+  background: rgba(124, 110, 242, 0.14);
+  color: #C4B5FD;
+  border-color: rgba(124, 110, 242, 0.25);
+}
+</style>

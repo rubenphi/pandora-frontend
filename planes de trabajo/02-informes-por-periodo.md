@@ -1,7 +1,7 @@
 # Plan de trabajo — Informes académicos por periodo
 
 - **Origen:** ColegiosOnline `informes.php`
-- **Estado:** En cierre — solución funcional implementada; pendientes ajustes menores de interfaz y QA visual final. No se marca `Implementado` hasta cerrar ese QA.
+- **Estado:** Implementado (Plan 02 y Plan 26 cerrados; incluye soporte de nivelación en boletín y descriptores en primera columna)
 - **Prioridad:** Alta
 - **Destino sugerido en Pandora:** `src/views/InformesPeriodoPage.vue`, ruta `/admin/informes`
 - **Dependencia clave:** Plan 22 (`22-alcances-codigos-autorizacion.md`) — alcance `grades_report_unlock`, ya implementado en local (sin commitear) en frontend y backend.

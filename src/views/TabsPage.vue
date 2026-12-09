@@ -32,11 +32,10 @@
         <ion-tab-button
           v-else-if="!acudiente"
           tab="tab3"
-          :href="'/areas/' + cursoEstudiante?.id"
+          href="/panel"
         >
-          <ion-icon :icon="helpCircleOutline" />
-
-          <ion-label>Lecciones</ion-label>
+          <ion-icon :icon="gridOutline" />
+          <ion-label>Panel</ion-label>
         </ion-tab-button>
       </ion-tab-bar>
     </ion-tabs>
@@ -55,6 +54,7 @@ import {
   IonRouterOutlet,
 } from "@ionic/vue";
 import {
+  gridOutline,
   helpCircleOutline,
   homeOutline,
   peopleOutline,
@@ -94,6 +94,7 @@ export default {
       cursoEstudiante,
       adminOProfesor,
       acudiente,
+      gridOutline,
       helpCircleOutline,
       homeOutline,
       peopleOutline,

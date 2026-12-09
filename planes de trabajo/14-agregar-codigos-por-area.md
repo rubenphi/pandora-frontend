@@ -1,7 +1,7 @@
 # Plan de trabajo — Agregar códigos/descriptores por área
 
 - **Origen:** ColegiosOnline `ilb.php`
-- **Estado:** Por implementar
+- **Estado:** Implementado (`code-banks` y `personal-codes` en `period-reports` y `src/views/PlanillasPeriodoPage.vue`)
 - **Prioridad:** Media
 - **Destino sugerido en Pandora:** `src/views/CodigosPorAreaPage.vue`, ruta `/admin/codigos-area`
 

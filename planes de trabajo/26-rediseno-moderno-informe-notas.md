@@ -1,7 +1,7 @@
 # Plan de trabajo — Rediseño moderno del informe de notas (boletín valorativo)
 
 - **Origen:** Modernización visual del actual `INFORME VALORATIVO` (`JHON-BRAINER-242.pdf` / `PeriodReportsService.buildPdf()`), adaptando el lenguaje gráfico a estilos contemporáneos de facturación corporativa (ondas orgánicas, bloques en dos columnas, cabeceras pill/badge, tarjetas de métricas y eliminación del enrejado rígido).
-- **Estado:** Por implementar
+- **Estado:** Implementado (aplicado en `period-reports.service.ts` y verificado con el Plan 02)
 - **Prioridad:** Alta
 - **Destino sugerido en Pandora:**
   - Backend: `pandora-nest/src/modules/period-reports/period-reports.service.ts` (`buildPdf()` y helpers de dibujo vectorial).

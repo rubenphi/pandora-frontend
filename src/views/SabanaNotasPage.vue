@@ -82,6 +82,17 @@
                   <ion-icon :icon="calendarOutline" />
                   <span class="qz-tab-label">Por Fallas</span>
                 </button>
+                <button
+                  type="button"
+                  role="tab"
+                  :aria-selected="viewMode === 'puestos'"
+                  class="qz-tab-btn"
+                  :class="{ 'is-active': viewMode === 'puestos' }"
+                  @click="viewMode = 'puestos'"
+                >
+                  <ion-icon :icon="trophyOutline" />
+                  <span class="qz-tab-label">Puestos</span>
+                </button>
               </div>
             </div>
 
@@ -236,6 +247,33 @@
                 </div>
               </div>
 
+              <!-- FILTROS RÁPIDOS DE PUESTOS (Top 10 / Top 20 / Todos / Área) -->
+              <div class="qz-perf-filters" v-if="viewMode === 'puestos'">
+                <button
+                  v-for="opt in puestosLimitOptions"
+                  :key="opt.value ?? 'all'"
+                  type="button"
+                  class="qz-filter-pill"
+                  :class="{ 'is-active': puestosLimit === opt.value }"
+                  @click="puestosLimit = opt.value"
+                >
+                  {{ opt.label }}
+                </button>
+
+                <ion-item lines="none" class="qz-select-field qz-puestos-area-select">
+                  <ion-select
+                    v-model="puestosAreaId"
+                    interface="popover"
+                    placeholder="Promedio general"
+                  >
+                    <ion-select-option :value="null">Ranking: Promedio general</ion-select-option>
+                    <ion-select-option v-for="col in visibleColumns" :key="col.areaId" :value="col.areaId">
+                      Área: {{ col.areaName }}
+                    </ion-select-option>
+                  </ion-select>
+                </ion-item>
+              </div>
+
               <!-- FILTROS RÁPIDOS DE DESEMPEÑO (S / A / B / P) -->
               <div class="qz-perf-filters" v-if="viewMode === 'areas'">
                 <button
@@ -294,6 +332,136 @@
               <div v-else-if="errorMsg" class="qz-note qz-note--error">{{ errorMsg }}</div>
               <div v-else-if="!filteredStudents.length" class="qz-empty-hint">
                 No hay estudiantes para los filtros seleccionados.
+              </div>
+
+              <div v-else-if="viewMode === 'puestos'">
+                <!-- VISTA DESKTOP: TABLA DE PUESTOS -->
+                <div class="qz-table-scroll qz-sabana-scroll qz-desktop-only">
+                  <table class="qz-sabana-table">
+                    <thead>
+                      <tr>
+                        <th class="col-num sticky-col-1">Puesto</th>
+                        <th class="col-student sticky-col-2">Estudiante</th>
+                        <th v-if="!selectedCourseId" class="col-course">Curso</th>
+                        <th class="col-summary">{{ puestosAreaId ? "Nota Área" : "Promedio" }}</th>
+                        <th class="col-summary">Áreas Perd.</th>
+                        <th class="col-summary">Notas Falt.</th>
+                        <th class="col-summary">Desempeño</th>
+                        <th class="col-obs qz-no-print">Obs.</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr v-for="r in rankedStudents" :key="`rank-${r.cursoId}-${r.studentId}`">
+                        <td class="col-num sticky-col-1">
+                          <span
+                            class="qz-rank-badge"
+                            :class="{
+                              'is-gold': r.puesto === 1,
+                              'is-silver': r.puesto === 2,
+                              'is-bronze': r.puesto === 3,
+                            }"
+                          >
+                            {{ r.puesto }}°
+                          </span>
+                        </td>
+                        <td class="col-student sticky-col-2">
+                          <div class="qz-student-name">{{ formatPersonName(r) || r.nombre }}</div>
+                        </td>
+                        <td v-if="!selectedCourseId" class="col-course">{{ r.curso }}</td>
+                        <td
+                          class="col-summary col-prom"
+                          :style="r.rankDesempeno?.color ? { backgroundColor: r.rankDesempeno.color, color: contrastText(r.rankDesempeno.color) } : {}"
+                        >
+                          {{ formatGrade(r.rankScore) }}
+                        </td>
+                        <td class="col-summary" :class="{ 'is-lost-count': r.areasPerdidas > 0 }">
+                          {{ r.areasPerdidas }}
+                        </td>
+                        <td class="col-summary">{{ r.notasFaltantes }}</td>
+                        <td class="col-summary">
+                          <span
+                            v-if="r.rankDesempeno"
+                            class="qz-perf-chip"
+                            :style="{ backgroundColor: r.rankDesempeno.color, color: contrastText(r.rankDesempeno.color) }"
+                          >
+                            {{ r.rankDesempeno.label || r.rankDesempeno.shortLabel }}
+                          </span>
+                          <span v-else>—</span>
+                        </td>
+                        <td class="col-obs qz-no-print">
+                          <button
+                            type="button"
+                            class="qz-obs-btn"
+                            title="Abrir Observador del estudiante"
+                            @click="irAObservador(r)"
+                          >
+                            <ion-icon :icon="eyeOutline" />
+                          </button>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <!-- VISTA MÓVIL: TARJETAS DE PUESTOS -->
+                <div class="qz-mobile-cards qz-mobile-only qz-no-print">
+                  <article
+                    v-for="r in rankedStudents"
+                    :key="`mrank-${r.cursoId}-${r.studentId}`"
+                    class="qz-mobile-student-card"
+                  >
+                    <div class="qz-mobile-student-head">
+                      <div>
+                        <div class="qz-mobile-student-title">
+                          <span
+                            class="qz-rank-badge"
+                            :class="{
+                              'is-gold': r.puesto === 1,
+                              'is-silver': r.puesto === 2,
+                              'is-bronze': r.puesto === 3,
+                            }"
+                          >
+                            {{ r.puesto }}°
+                          </span>
+                          <span>{{ formatPersonName(r) || r.nombre }}</span>
+                        </div>
+                        <div class="qz-mobile-student-meta">
+                          <span>{{ r.curso }}</span>
+                          <span v-if="r.rankDesempeno"> · {{ r.rankDesempeno.label }}</span>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        class="qz-obs-btn"
+                        title="Abrir Observador"
+                        @click="irAObservador(r)"
+                      >
+                        <ion-icon :icon="eyeOutline" />
+                      </button>
+                    </div>
+                    <div class="qz-mobile-metrics">
+                      <div
+                        class="qz-metric-box"
+                        :style="r.rankDesempeno?.color ? { backgroundColor: r.rankDesempeno.color, color: contrastText(r.rankDesempeno.color), borderColor: r.rankDesempeno.color } : {}"
+                      >
+                        <span :style="r.rankDesempeno?.color ? { color: contrastText(r.rankDesempeno.color), opacity: 0.9 } : {}">
+                          {{ puestosAreaId ? "Nota Área" : "Promedio" }}
+                        </span>
+                        <strong :style="r.rankDesempeno?.color ? { color: contrastText(r.rankDesempeno.color) } : {}">
+                          {{ formatGrade(r.rankScore) }}
+                        </strong>
+                      </div>
+                      <div class="qz-metric-box">
+                        <span>Áreas Perd.</span>
+                        <strong :class="{ 'is-lost-count': r.areasPerdidas > 0 }">{{ r.areasPerdidas }}</strong>
+                      </div>
+                      <div class="qz-metric-box">
+                        <span>Notas Falt.</span>
+                        <strong>{{ r.notasFaltantes }}</strong>
+                      </div>
+                    </div>
+                  </article>
+                </div>
               </div>
 
               <div v-else>
@@ -608,9 +776,10 @@
 </template>
 
 <script>
-import { ref, computed, onMounted } from "vue";
-import { useRouter } from "vue-router";
+import { ref, computed, onMounted, watch } from "vue";
+import { useRouter, useRoute } from "vue-router";
 import axios from "axios";
+import XLSX from "xlsx-js-style";
 import {
   IonPage,
   IonContent,
@@ -631,6 +800,7 @@ import {
   chevronBackOutline,
   chevronForwardOutline,
   eyeOutline,
+  trophyOutline,
 } from "ionicons/icons";
 import {
   puede,
@@ -656,6 +826,7 @@ export default {
   },
   setup() {
     const router = useRouter();
+    const route = useRoute();
     const usuario = ref(usuarioGet() || {});
     const year = ref(selectedYear());
     const availableYears = computed(() => {
@@ -672,8 +843,15 @@ export default {
     const selectedCourseId = ref(null);
     const selectedPeriodKey = ref("F");
     const showHistory = ref(false);
-    const hideRetired = ref(false);
-    const viewMode = ref("areas"); // 'areas' | 'fallas'
+    const hideRetired = ref(true);
+    const viewMode = ref("areas"); // 'areas' | 'fallas' | 'puestos'
+    const puestosLimit = ref(null);
+    const puestosLimitOptions = [
+      { label: "Top 10", value: 10 },
+      { label: "Top 20", value: 20 },
+      { label: "Todos", value: null },
+    ];
+    const puestosAreaId = ref(null);
     const perfFilter = ref("ALL"); // 'ALL' | 'SUPERIOR' | 'ALTO' | 'BASICO' | 'BAJO'
     const searchField = ref("student"); // 'student' | 'course' | 'status'
     const searchText = ref("");
@@ -789,6 +967,49 @@ export default {
 
     const visibleColumns = computed(() => sabana.value?.columns || []);
 
+    const rankedStudents = computed(() => {
+      const areaId = puestosAreaId.value;
+      const list = filteredStudents.value
+        .filter((s) => !s.excluido)
+        .map((s) => {
+          let raw = null;
+          let desempeno = null;
+          if (areaId) {
+            const cell = s.areas?.[areaId];
+            raw = cell?.grade ?? null;
+            desempeno = cell?.desempeno ?? null;
+          } else {
+            raw = s.promedio;
+            desempeno = s.promedioDesempeno ?? null;
+          }
+          const score =
+            raw !== null && raw !== undefined && Number.isFinite(Number(raw))
+              ? Math.round(Number(raw) * 100) / 100
+              : null;
+          return score === null ? null : { ...s, rankScore: score, rankDesempeno: desempeno };
+        })
+        .filter(Boolean)
+        .sort((a, b) => {
+          if (b.rankScore !== a.rankScore) return b.rankScore - a.rankScore;
+          return String(formatPersonName(a) || a.nombre || "").localeCompare(
+            String(formatPersonName(b) || b.nombre || ""),
+            "es",
+          );
+        });
+
+      let puestoActual = 0;
+      let prevScore = null;
+      list.forEach((item) => {
+        if (prevScore === null || item.rankScore < prevScore) {
+          puestoActual += 1;
+          prevScore = item.rankScore;
+        }
+        item.puesto = puestoActual;
+      });
+
+      return puestosLimit.value ? list.slice(0, puestosLimit.value) : list;
+    });
+
     const goBack = () => router.push("/admin/panel");
 
     const onSedeChange = () => {
@@ -835,7 +1056,8 @@ export default {
         ]);
         cursos.value = Array.isArray(coursesRes.data) ? coursesRes.data : [];
         periodos.value = Array.isArray(periodsRes.data) ? periodsRes.data : [];
-        if (periodos.value.length && selectedPeriodKey.value === "F") {
+        const hasPeriodInQuery = Boolean(route.query?.periodo);
+        if (periodos.value.length && selectedPeriodKey.value === "F" && !hasPeriodInQuery) {
           selectedPeriodKey.value = String(periodos.value[0].id);
         }
       } catch (e) {
@@ -930,6 +1152,22 @@ export default {
     const exportarExcel = () => {
       if (!sabana.value) return;
       const periodoTag = mode.value === "annual" ? "F" : shortPeriodName(sabana.value.period?.name);
+      if (viewMode.value === "puestos") {
+        const rows = rankedStudents.value.map((r) => ({
+          Puesto: r.puesto,
+          Estudiante: formatPersonName(r) || r.nombre,
+          Curso: r.curso,
+          Nota: Number(r.rankScore.toFixed(2)),
+          "Áreas Perdidas": r.areasPerdidas,
+          "Notas Faltantes": r.notasFaltantes,
+          Desempeño: r.rankDesempeno?.label || "",
+        }));
+        const ws = XLSX.utils.json_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Puestos");
+        XLSX.writeFile(wb, `lista-puestos-${year.value}-${periodoTag}.xlsx`);
+        return;
+      }
       descargarSabanaNotasExcel({
         sabana: sabana.value,
         students: filteredStudents.value,
@@ -942,9 +1180,80 @@ export default {
 
     const imprimirSabana = () => window.print();
 
+    const isRestoringQuery = ref(true);
+
+    const restoreFiltersFromQuery = () => {
+      const q = route.query || {};
+      if (q.anio && Number.isFinite(Number(q.anio))) year.value = Number(q.anio);
+      if (q.periodo) selectedPeriodKey.value = String(q.periodo);
+      if (q.sede && Number.isFinite(Number(q.sede))) selectedSedeId.value = Number(q.sede);
+      if (q.grado && Number.isFinite(Number(q.grado))) selectedGradeLevelId.value = Number(q.grado);
+      if (q.curso && Number.isFinite(Number(q.curso))) selectedCourseId.value = Number(q.curso);
+      if (q.vista === "areas" || q.vista === "fallas" || q.vista === "puestos") {
+        viewMode.value = q.vista;
+      }
+      if (q.historial === "1" || q.historial === "true") showHistory.value = true;
+      if (q.ocultarRetirados === "0" || q.ocultarRetirados === "false") hideRetired.value = false;
+      else if (q.ocultarRetirados === "1" || q.ocultarRetirados === "true") hideRetired.value = true;
+      if (q.desempeno) perfFilter.value = String(q.desempeno);
+      if (q.campo === "student" || q.campo === "course" || q.campo === "status") {
+        searchField.value = q.campo;
+      }
+      if (q.buscar !== undefined) searchText.value = String(q.buscar);
+      if (q.estado) statusFilter.value = String(q.estado);
+      if (q.top && Number.isFinite(Number(q.top))) puestosLimit.value = Number(q.top);
+      if (q.areaPuesto && Number.isFinite(Number(q.areaPuesto))) {
+        puestosAreaId.value = Number(q.areaPuesto);
+      }
+    };
+
+    const syncFiltersToQuery = () => {
+      if (isRestoringQuery.value) return;
+      const nextQuery = {};
+      if (year.value) nextQuery.anio = String(year.value);
+      if (selectedPeriodKey.value) nextQuery.periodo = String(selectedPeriodKey.value);
+      if (selectedSedeId.value) nextQuery.sede = String(selectedSedeId.value);
+      if (selectedGradeLevelId.value) nextQuery.grado = String(selectedGradeLevelId.value);
+      if (selectedCourseId.value) nextQuery.curso = String(selectedCourseId.value);
+      if (viewMode.value && viewMode.value !== "areas") nextQuery.vista = viewMode.value;
+      if (showHistory.value) nextQuery.historial = "1";
+      if (!hideRetired.value) nextQuery.ocultarRetirados = "0";
+      if (perfFilter.value && perfFilter.value !== "ALL") nextQuery.desempeno = perfFilter.value;
+      if (searchField.value && searchField.value !== "student") nextQuery.campo = searchField.value;
+      if (searchText.value) nextQuery.buscar = searchText.value;
+      if (statusFilter.value && statusFilter.value !== "all") nextQuery.estado = statusFilter.value;
+      if (puestosLimit.value) nextQuery.top = String(puestosLimit.value);
+      if (puestosAreaId.value) nextQuery.areaPuesto = String(puestosAreaId.value);
+
+      router.replace({ query: nextQuery }).catch(() => {});
+    };
+
+    watch(
+      [
+        year,
+        selectedPeriodKey,
+        selectedSedeId,
+        selectedGradeLevelId,
+        selectedCourseId,
+        viewMode,
+        showHistory,
+        hideRetired,
+        perfFilter,
+        searchField,
+        searchText,
+        statusFilter,
+        puestosLimit,
+        puestosAreaId,
+      ],
+      syncFiltersToQuery,
+    );
+
     onMounted(async () => {
+      restoreFiltersFromQuery();
       syncNameOrder();
       await cargarCatalogos();
+      isRestoringQuery.value = false;
+      syncFiltersToQuery();
       await cargarSabana();
     });
 
@@ -965,6 +1274,11 @@ export default {
       showHistory,
       hideRetired,
       viewMode,
+      puestosLimit,
+      puestosLimitOptions,
+      puestosAreaId,
+      rankedStudents,
+      trophyOutline,
       mode,
       perfFilter,
       perfButtons,
@@ -1873,5 +2187,45 @@ export default {
   .qz-sabana-table {
     font-size: 9px;
   }
+}
+.qz-puestos-area-select {
+  min-width: 260px;
+  max-width: 360px;
+  flex: 1 1 260px;
+}
+.qz-puestos-area-select ion-select {
+  width: 100%;
+  max-width: 100%;
+}
+.qz-rank-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 12px;
+  background: rgba(148, 163, 184, 0.2);
+}
+.qz-rank-badge.is-gold {
+  background: #fef3c7;
+  color: #92400e;
+}
+.qz-rank-badge.is-silver {
+  background: #e2e8f0;
+  color: #334155;
+}
+.qz-rank-badge.is-bronze {
+  background: #ffedd5;
+  color: #9a3412;
+}
+.qz-perf-chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
 }
 </style>

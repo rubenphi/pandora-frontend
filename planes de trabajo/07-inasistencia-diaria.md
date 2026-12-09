@@ -1,7 +1,7 @@
 # Plan de trabajo — Inasistencia diaria
 
 - **Origen:** ColegiosOnline `fallas.php`
-- **Estado:** Por implementar / ampliar
+- **Estado:** Implementado (`GET /attendance/monthly-sheet` y pestaña Planilla Mensual en `src/views/AsistenciaPage.vue`)
 - **Prioridad:** Alta
 - **Destino sugerido en Pandora:** ampliación de `src/views/AsistenciaPage.vue` + nueva vista coordinador `src/views/InasistenciasPage.vue`
 

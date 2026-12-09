@@ -1,7 +1,7 @@
 # Plan de trabajo — Personalización educativa (identidad institucional en documentos)
 
 - **Origen:** Requerimiento interno. Módulo de identidad institucional local para los documentos de Pandora. La eliminación del QR de los informes se gestiona en el plan 02, no en este plan.
-- **Estado:** En curso
+- **Estado:** Implementado (`pandora-nest/src/modules/institutes` branding y `src/views/PersonalizacionPage.vue`)
 - **Prioridad:** Alta
 - **Destino sugerido en Pandora:** `pandora-nest/src/modules/institutes/`, `pandora-nest/src/modules/files/`, `pandora-nest/src/modules/period-reports/`, `pandora-frontend/src/views/PersonalizacionPage.vue` (nueva), `pandora-frontend/src/utils/documentBranding.js` (nuevo) y los generadores de PDF existentes.
 - **Relación con otros planes:** plan 02 (informes por periodo; consume la identidad y gestiona la supresión del QR), plan 03 (reporte anual), plan 20 (QR interno, fuera de alcance), plan 21 (roles) y plan 22 (auditoría/autorizaciones).

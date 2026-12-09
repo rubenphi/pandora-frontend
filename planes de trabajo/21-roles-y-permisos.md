@@ -1,7 +1,7 @@
 # Plan de trabajo — Roles y permisos transversales
 
 - **Origen:** Comportamiento observado en varios módulos de ColegiosOnline (por ejemplo, `pf.php`: *“Coordinación no tiene habilitado guardar preguntas en este momento: solo puedes consultarlas”*; `co.php`: *“Solo puedes editar tus propias observaciones”*; opción **Programación Nocturna** solo para superadmin).
-- **Estado:** En curso
+- **Estado:** Implementado (`globalService.js` matriz `PERMISOS_POR_MODULO` + `puede()`, `PanelPage.vue` y todas las guardas de `router/index.js` migradas)
 - **Prioridad:** Alta
 - **Destino sugerido en Pandora:** `src/globalService.js`, `src/router/index.js`, `src/views/ConfiguracionPermisos.vue`, `PanelPage.vue`
 

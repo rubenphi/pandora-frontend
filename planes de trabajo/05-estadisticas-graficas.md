@@ -1,7 +1,7 @@
 # Plan de trabajo — Panel de estadísticas gráficas
 
 - **Origen:** ColegiosOnline `eg.php` y subvistas `estadisticarendimientoareas.php`, `estadisticapie.php`, `estadisticapuestosgrados.php`, `estadisticaxgradonota.php`, `estadisticaxestudiantenota.php`
-- **Estado:** Por implementar
+- **Estado:** Implementado (`src/views/EstadisticasPage.vue`, ruta `/admin/estadisticas`, reutilizando `/period-reports/sabana`)
 - **Prioridad:** Media-Alta
 - **Destino sugerido en Pandora:** `src/views/EstadisticasPage.vue` + componentes en `src/components/estadisticas/`
 

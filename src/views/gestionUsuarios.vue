@@ -205,7 +205,32 @@
                       </p>
                     </div>
 
-                    <div v-else class="qz-user-cards-grid">
+                    <div v-else>
+                      <div class="qz-course-list-toolbar">
+                        <div class="qz-status-pills">
+                          <button
+                            v-for="opt in courseStatusOptions"
+                            :key="opt.value"
+                            type="button"
+                            class="qz-mini-pill"
+                            :class="{ 'is-active': courseStatusFilter === opt.value }"
+                            @click="courseStatusFilter = opt.value"
+                          >
+                            {{ opt.label }}
+                          </button>
+                        </div>
+                        <button
+                          type="button"
+                          class="qz-mini-pill is-export"
+                          :disabled="filteredCourseUsers.length === 0"
+                          @click="exportCourseStudentsExcel(curso)"
+                        >
+                          <ion-icon :icon="downloadOutline" />
+                          <span>Exportar Excel</span>
+                        </button>
+                      </div>
+
+                      <div class="qz-user-cards-grid">
                       <div
                         v-for="(user, idx) in filteredCourseUsers"
                         :key="user.id"
@@ -277,6 +302,7 @@
                             <ion-icon :icon="trashOutline"></ion-icon>
                           </button>
                         </div>
+                      </div>
                       </div>
                     </div>
                   </div>
@@ -1027,6 +1053,7 @@
 
 <script>
 import axios from "axios";
+import XLSX from "xlsx-js-style";
 import { useRouter } from "vue-router";
 import { ref, computed } from "vue";
 import { tokenHeader, usuarioGet, currentServerYear } from "../globalService";
@@ -1061,6 +1088,7 @@ import {
   checkmarkCircleOutline,
   chevronDownOutline,
   chevronUpOutline,
+  downloadOutline,
 } from "ionicons/icons";
 
 const AssignmentType = {
@@ -1100,6 +1128,13 @@ export default {
 
     // Búsquedas
     const courseSearchQuery = ref("");
+    const courseStatusFilter = ref("all");
+    const courseStatusOptions = [
+      { value: "all", label: "Todos" },
+      { value: "active", label: "Activos" },
+      { value: "RETIRADO", label: "Retirados" },
+      { value: "DESERTOR", label: "Desertores" },
+    ];
     const teacherSearchQuery = ref("");
     const unassignedSearchQuery = ref("");
 
@@ -1766,12 +1801,39 @@ export default {
 
     const filteredCourseUsers = computed(() => {
       const q = courseSearchQuery.value.trim().toLowerCase();
-      if (!q) return usersCourse.value;
       return usersCourse.value.filter((u) => {
+        if (courseStatusFilter.value === "active") {
+          if (u.enrollmentStatus === "RETIRADO" || u.enrollmentStatus === "DESERTOR" || u.active === false) {
+            return false;
+          }
+        } else if (courseStatusFilter.value === "RETIRADO" && u.enrollmentStatus !== "RETIRADO") {
+          return false;
+        } else if (courseStatusFilter.value === "DESERTOR" && u.enrollmentStatus !== "DESERTOR") {
+          return false;
+        }
+        if (!q) return true;
         const full = `${formatPersonName(u)} ${u.code || ""} ${u.document || ""}`.toLowerCase();
         return full.includes(q);
       });
     });
+
+    const exportCourseStudentsExcel = (curso) => {
+      if (!filteredCourseUsers.value.length) return;
+      const rows = filteredCourseUsers.value.map((u, idx) => ({
+        "#": idx + 1,
+        Nombre: formatPersonName(u),
+        Documento: u.document ? `${documentTypeLabel(u.documentType)}: ${u.document}` : "",
+        Código: u.code || "",
+        Rol: getRoleLabel(u),
+        Estado: u.enrollmentStatus || (u.active === false ? "RETIRADO" : "MATRICULADO"),
+        Correo: u.email || "",
+        Teléfono: u.phone || "",
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Listado");
+      XLSX.writeFile(wb, `listado-${curso?.name || "curso"}-${selectedYear.value}.xlsx`);
+    };
 
     const filteredTeachers = computed(() => {
       const q = teacherSearchQuery.value.trim().toLowerCase();
@@ -1874,6 +1936,10 @@ export default {
       cursosInstituto,
       expandedCourseId,
       usersCourse,
+      courseStatusFilter,
+      courseStatusOptions,
+      exportCourseStudentsExcel,
+      downloadOutline,
       loadingCourseUsers,
       loadingTeachers,
       loadingUnassigned,
@@ -4430,5 +4496,42 @@ export default {
 :global(.dark) .qz-tag--warning {
   background: rgba(245, 158, 11, 0.2) !important;
   color: #fbbf24 !important;
+}
+.qz-course-list-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.qz-status-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.qz-mini-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(106, 90, 224, 0.25);
+  background: transparent;
+  color: #6a5ae0;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.qz-mini-pill.is-active,
+.qz-mini-pill.is-export {
+  background: #6a5ae0;
+  color: #ffffff;
+  border-color: #6a5ae0;
+}
+.qz-mini-pill:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 </style>

@@ -63,6 +63,7 @@ Estas reglas aplican a todos los planes listados y deben pegarse también en el 
 | 28 | [Gobierno escolar, roles estudiantiles y elecciones](28-gobierno-escolar-y-elecciones.md) | Requerimiento interno; separado de encuestas (Plan 16) e integrado con Plan 21 | Alta |
 | 29 | [Bitácora de auditoría](29-bitacora-de-auditoria.md) | Requerimiento interno; separado del Plan 21 | Media-Alta |
 | 30 | [Registro y vinculación de usuarios acudiente](30-registro-y-vinculacion-acudientes.md) | Requerimiento interno; derivado del rol Acudiente (Plan 21) | Media-Alta |
+| 31 | [Modos de operación (Local, LAN y Nube) y sincronización](31-modos-operacion-y-sincronizacion.md) | Requerimiento interno; arquitectura offline-first, mDNS y sync JSON/PDF | Alta |
 
 ## Convenciones usadas en cada plan
 

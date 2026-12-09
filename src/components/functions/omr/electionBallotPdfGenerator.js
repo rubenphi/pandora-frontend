@@ -163,67 +163,124 @@ export function drawCompactBallotToCanvas(
   ctx.save();
   ctx.translate(x, y);
 
-  // Fondo blanco puro
+  // Fondo
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, w, h);
 
-  // Marco rectangular negro continuo (clave para detección libre por contornos)
+  // Marco exterior (clave para detección)
   const border = Math.max(3, Math.round(w * 0.012));
-  ctx.strokeStyle = "#000000";
+  ctx.strokeStyle = "#111111";
   ctx.lineWidth = border;
   ctx.strokeRect(border / 2, border / 2, w - border, h - border);
 
-  // Marca de orientación sólida en esquina superior izquierda (las otras 3 esquinas quedan blancas)
-  const orientSize = Math.round(w * 0.06);
-  ctx.fillStyle = "#000000";
-  ctx.fillRect(border * 2, border * 2, orientSize, orientSize);
+  // 4 marcas fiduciales asimétricas en las esquinas para detección OMR a cualquier ángulo:
+  // TL = cuadro negro sólido; TR, BR, BL = cuadros huecos (marco negro, centro blanco)
+  const orientSize = Math.round(w * 0.055);
+  const mPad = border * 2;
+  const hollowStroke = Math.max(2, Math.round(orientSize * 0.25));
 
-  // Encabezado institucional limpio (centrado, sin invadir esquinas de orientación)
-  const headerPillW = w * 0.44;
-  const headerPillH = h * 0.032;
-  traceRoundedRect(ctx, (w - headerPillW) / 2, h * 0.022, headerPillW, headerPillH, headerPillH / 2);
-  ctx.fillStyle = "#efeefc";
+  // TL sólido
+  ctx.fillStyle = "#111111";
+  ctx.fillRect(mPad, mPad, orientSize, orientSize);
+
+  // TR, BR, BL huecos
+  const hollowCorners = [
+    [w - mPad - orientSize, mPad],
+    [w - mPad - orientSize, h - mPad - orientSize],
+    [mPad, h - mPad - orientSize],
+  ];
+  ctx.strokeStyle = "#111111";
+  ctx.lineWidth = hollowStroke;
+  for (const [hx, hy] of hollowCorners) {
+    ctx.strokeRect(
+      hx + hollowStroke / 2,
+      hy + hollowStroke / 2,
+      orientSize - hollowStroke,
+      orientSize - hollowStroke
+    );
+  }
+
+  // Encabezado editorial limpio (respeta la marca de orientación TL)
+  const pillW = Math.round(w * 0.36);
+  const pillH = Math.max(14, Math.round(h * 0.028));
+  const pillX = (w - pillW) / 2;
+  const pillY = Math.max(border * 2, Math.round(h * 0.022));
+  traceRoundedRect(ctx, pillX, pillY, pillW, pillH, pillH / 2);
+  ctx.fillStyle = "#ede9fe";
   ctx.fill();
-  ctx.fillStyle = "#6a5ae0";
-  ctx.textAlign = "center";
-  ctx.font = `bold ${Math.round(w * 0.022)}px sans-serif`;
-  ctx.fillText("TARJETÓN ELECTORAL", w / 2, h * 0.044);
 
-  ctx.fillStyle = "#0c092a";
-  ctx.font = `bold ${Math.round(w * 0.04)}px sans-serif`;
-  ctx.fillText(
-    (meta.institutionName || "GOBIERNO ESCOLAR").slice(0, 28),
-    w / 2,
-    h * 0.084
-  );
-  ctx.font = `600 ${Math.round(w * 0.025)}px sans-serif`;
-  ctx.fillStyle = "#6f6e7d";
+  ctx.fillStyle = "#4f46e5";
+  ctx.textAlign = "center";
+  ctx.font = `800 ${Math.round(w * 0.021)}px Arial, sans-serif`;
+  ctx.fillText("TARJETÓN ELECTORAL", w / 2, pillY + pillH * 0.68);
+
+  const instName = (meta.institutionName || "GOBIERNO ESCOLAR").slice(0, 36);
+  let instFont = Math.round(w * 0.041);
+  ctx.font = `800 ${instFont}px Arial, sans-serif`;
+  while (ctx.measureText(instName).width > w * 0.8 && instFont > 11) {
+    instFont -= 1;
+    ctx.font = `800 ${instFont}px Arial, sans-serif`;
+  }
+  ctx.fillStyle = "#0f172a";
+  ctx.fillText(instName, w / 2, h * 0.088);
+
+  ctx.fillStyle = "#64748b";
+  ctx.font = `600 ${Math.round(w * 0.023)}px Arial, sans-serif`;
   ctx.fillText(
     meta.subtitle || `Jornada Electoral ${meta.year || new Date().getFullYear()}`,
     w / 2,
-    h * 0.112
+    h * 0.114
   );
 
-  // Línea decorativa de acento
-  ctx.strokeStyle = "#d8d4f8";
-  ctx.lineWidth = 1.5;
+  // Línea separadora con acento central
+  ctx.strokeStyle = "#e2e8f0";
+  ctx.lineWidth = Math.max(1.2, w * 0.003);
   ctx.beginPath();
-  ctx.moveTo(w * 0.06, h * 0.128);
-  ctx.lineTo(w * 0.94, h * 0.128);
+  ctx.moveTo(w * 0.06, h * 0.13);
+  ctx.lineTo(w * 0.94, h * 0.13);
   ctx.stroke();
 
-  // Secciones (multi-cargo)
+  ctx.strokeStyle = "#5b4ce6";
+  ctx.lineWidth = Math.max(2.2, w * 0.006);
+  ctx.beginPath();
+  ctx.moveTo(w * 0.38, h * 0.13);
+  ctx.lineTo(w * 0.62, h * 0.13);
+  ctx.stroke();
+
+  // Secciones
   for (const sec of layout.sections) {
     const secTop = sec.topY * h;
-    const secPillH = Math.min(h * 0.038, 24);
-    traceRoundedRect(ctx, w * 0.055, secTop + h * 0.008, w * 0.89, secPillH, 8);
-    ctx.fillStyle = "#f2f0fc";
+    const secPillH = Math.min(h * 0.04, 24);
+    const secBarX = w * 0.055;
+    const secBarY = secTop + h * 0.005;
+    const secBarW = w * 0.89;
+
+    // Barra de sección con acento lateral
+    traceRoundedRect(ctx, secBarX, secBarY, secBarW, secPillH, 6);
+    ctx.fillStyle = "#f4f2ff";
     ctx.fill();
 
-    ctx.fillStyle = "#5a45d8";
+    traceRoundedRect(ctx, secBarX, secBarY, Math.max(4, w * 0.011), secPillH, 3);
+    ctx.fillStyle = "#5b4ce6";
+    ctx.fill();
+
+    ctx.fillStyle = "#1e1b4b";
     ctx.textAlign = "left";
-    ctx.font = `bold ${Math.round(w * 0.029)}px sans-serif`;
-    ctx.fillText((sec.title || "Cargo").slice(0, 34), w * 0.075, secTop + secPillH * 0.85);
+    ctx.font = `800 ${Math.round(w * 0.027)}px Arial, sans-serif`;
+    ctx.fillText(
+      (sec.title || "Cargo").slice(0, 32),
+      secBarX + Math.max(10, w * 0.026),
+      secBarY + secPillH * 0.68
+    );
+
+    ctx.fillStyle = "#6d28d9";
+    ctx.textAlign = "right";
+    ctx.font = `700 ${Math.round(w * 0.019)}px Arial, sans-serif`;
+    ctx.fillText(
+      "Elige 1 opción",
+      secBarX + secBarW - Math.max(8, w * 0.02),
+      secBarY + secPillH * 0.67
+    );
 
     for (const opt of sec.options) {
       const bx = opt.bubbleX * w;
@@ -233,46 +290,51 @@ export function drawCompactBallotToCanvas(
       const cardY = opt.cardY * h;
       const cardW = opt.cardW * w;
       const cardH = opt.cardH * h;
-      const accentColor = opt.isBlankVote ? "#858494" : (opt.partyColor || "#6a5ae0");
+      const accentColor = opt.isBlankVote ? "#64748b" : (opt.partyColor || "#5b4ce6");
 
-      // Tarjeta redondeada en grilla
+      // Tarjeta redondeada
       traceRoundedRect(ctx, cardX, cardY, cardW, cardH, 10);
-      ctx.fillStyle = opt.isBlankVote ? "#f9f9fc" : "#faf9ff";
+      ctx.fillStyle = opt.isBlankVote ? "#f8fafc" : "#ffffff";
       ctx.fill();
-      ctx.strokeStyle = opt.isBlankVote ? "#d5d4e2" : "#dfdcf6";
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
+      if (opt.isBlankVote) {
+        ctx.save();
+        ctx.setLineDash([4, 3]);
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        ctx.strokeStyle = "#d8dcf0";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
 
-      // Barra superior con color del partido
+      // Banda superior con color del partido
       const topBarH = Math.max(4, cardH * 0.055);
       traceRoundedRect(ctx, cardX, cardY, cardW, topBarH, 4);
       ctx.fillStyle = accentColor;
       ctx.fill();
 
-      // Límite superior estricto del halo blanco de la burbuja OMR
-      const bubbleHaloTop = by - br - 4;
+      const bubbleHaloTop = by - br - 5;
+      const pad = Math.max(5, cardW * 0.055);
 
       if (!opt.isBlankVote) {
-        // 1) Banda superior: Foto (escala contain sin recortar, dejando espacio suficiente para nombre y burbuja)
-        const pad = Math.max(5, cardW * 0.055);
+        const badge = String(opt.ballotNumber || "").padStart(2, "0");
+
+        // Foto (escala contain sin recortar) con insignia numérica integrada
         const photoX = cardX + pad;
-        const photoY = cardY + topBarH + 3;
-        const availableAboveBubble = Math.max(28, bubbleHaloTop - photoY);
+        const photoY = cardY + topBarH + 4;
         const photoW = cardW - pad * 2;
-        const photoH = Math.max(16, availableAboveBubble * 0.54);
+        const photoH = Math.max(18, (bubbleHaloTop - photoY) * 0.56);
 
         const loadedImg = opt.photoUrl ? imageMap.get(opt.photoUrl) : null;
         if (loadedImg) {
           ctx.save();
           traceRoundedRect(ctx, photoX, photoY, photoW, photoH, 7);
-          ctx.fillStyle = "#ffffff";
+          ctx.fillStyle = "#f8fafc";
           ctx.fill();
           ctx.clip();
-          // Escala contain para mostrar la foto completa sin recortarla
-          const scale = Math.min(
-            photoW / loadedImg.width,
-            photoH / loadedImg.height
-          );
+          const scale = Math.min(photoW / loadedImg.width, photoH / loadedImg.height);
           const drawW = loadedImg.width * scale;
           const drawH = loadedImg.height * scale;
           ctx.drawImage(
@@ -283,95 +345,100 @@ export function drawCompactBallotToCanvas(
             drawH
           );
           ctx.restore();
+          ctx.strokeStyle = "#e2e8f0";
+          ctx.lineWidth = 1.1;
           traceRoundedRect(ctx, photoX, photoY, photoW, photoH, 7);
-          ctx.strokeStyle = accentColor;
-          ctx.lineWidth = 1.4;
           ctx.stroke();
-        } else {
-          traceRoundedRect(ctx, photoX, photoY, photoW, photoH, 7);
+
+          // Insignia circular con número en esquina superior izquierda
+          const badgeR = Math.max(7, Math.min(11, photoH * 0.22));
+          ctx.beginPath();
+          ctx.arc(photoX + badgeR + 3, photoY + badgeR + 3, badgeR, 0, Math.PI * 2);
           ctx.fillStyle = accentColor;
           ctx.fill();
           ctx.fillStyle = "#ffffff";
           ctx.textAlign = "center";
-          ctx.font = `bold ${Math.round(Math.min(photoW, photoH) * 0.45)}px sans-serif`;
-          ctx.fillText(
-            String(opt.ballotNumber || "").padStart(2, "0"),
-            photoX + photoW / 2,
-            photoY + photoH * 0.62
-          );
+          ctx.font = `800 ${Math.max(7, Math.round(badgeR * 0.95))}px Arial, sans-serif`;
+          ctx.fillText(badge, photoX + badgeR + 3, photoY + badgeR + 3 + badgeR * 0.34);
+        } else {
+          traceRoundedRect(ctx, photoX, photoY, photoW, photoH, 7);
+          ctx.fillStyle = "#f4f2ff";
+          ctx.fill();
+          ctx.strokeStyle = "#e4e0fa";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          const avatarR = Math.max(9, Math.min(photoW, photoH) * 0.36);
+          const avatarCx = photoX + photoW / 2;
+          const avatarCy = photoY + photoH / 2;
+          ctx.beginPath();
+          ctx.arc(avatarCx, avatarCy, avatarR, 0, Math.PI * 2);
+          ctx.fillStyle = accentColor;
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.textAlign = "center";
+          ctx.font = `800 ${Math.max(8, Math.round(avatarR * 0.9))}px Arial, sans-serif`;
+          ctx.fillText(badge, avatarCx, avatarCy + avatarR * 0.32);
         }
 
-        // 2) Banda media: Nombre completo centrado estrictamente entre la foto y la burbuja OMR
-        const textMaxW = cardW - pad * 2;
-        const textCenterX = cardX + cardW / 2;
-        const textBandTop = photoY + photoH + 3;
+        // Nombre completo centrado en la banda media (usando el fontSize ajustado)
+        const textBandTop = photoY + photoH + 4;
         const textBandBottom = bubbleHaloTop - 2;
-        const textBandH = Math.max(10, textBandBottom - textBandTop);
-
-        const numBadge = String(opt.ballotNumber || "").padStart(2, "0");
-        const fullLabel = `${numBadge} • ${opt.label || ""}`;
-        const words = fullLabel.split(/\s+/).filter(Boolean);
+        const textBandH = Math.max(12, textBandBottom - textBandTop);
+        const maxW = cardW - pad * 2;
+        const name = (opt.label || "").trim();
+        const words = name.split(/\s+/).filter(Boolean);
 
         const wrapWords = (fontSize) => {
-          ctx.font = `bold ${fontSize}px sans-serif`;
-          const wrapped = [];
-          let currentLine = "";
+          ctx.font = `800 ${fontSize}px Arial, sans-serif`;
+          const lines = [];
+          let line = "";
           for (const word of words) {
-            const candidateLine = currentLine ? `${currentLine} ${word}` : word;
-            if (ctx.measureText(candidateLine).width <= textMaxW || !currentLine) {
-              currentLine = candidateLine;
-            } else {
-              wrapped.push(currentLine);
-              currentLine = word;
-            }
+            const test = line ? `${line} ${word}` : word;
+            if (ctx.measureText(test).width <= maxW || !line) line = test;
+            else { lines.push(line); line = word; }
           }
-          if (currentLine) wrapped.push(currentLine);
-          return wrapped;
+          if (line) lines.push(line);
+          return lines;
         };
 
-        let titleSize = Math.min(
-          Math.round(w * 0.024),
-          Math.max(7, Math.round(textBandH * 0.42))
-        );
-        let lines = wrapWords(titleSize);
-        while (lines.length * (titleSize * 1.12) > textBandH && titleSize > 6.5) {
-          titleSize = Math.max(6.5, titleSize - 0.5);
-          lines = wrapWords(titleSize);
+        let fontSize = Math.min(Math.round(w * 0.026), Math.max(7.5, Math.round(textBandH * 0.4)));
+        let lines = wrapWords(fontSize);
+        while (lines.length * (fontSize * 1.14) > textBandH && fontSize > 6.5) {
+          fontSize = Math.max(6.5, fontSize - 0.5);
+          lines = wrapWords(fontSize);
         }
-
-        const lineHeight = titleSize * 1.12;
-        const totalTextH = lines.length * lineHeight;
-        // Centrar verticalmente dentro de la banda media para que no toque foto ni burbuja
-        const firstBaselineY =
-          textBandTop + Math.max(0, (textBandH - totalTextH) / 2) + titleSize * 0.85;
-
-        ctx.fillStyle = "#0c092a";
+        const lineH = fontSize * 1.14;
+        const totalHText = lines.length * lineH;
+        const startY = textBandTop + Math.max(0, (textBandH - totalHText) / 2) + fontSize * 0.88;
+        ctx.fillStyle = "#0f172a";
         ctx.textAlign = "center";
-        ctx.font = `bold ${titleSize}px sans-serif`;
-        lines.forEach((line, lIdx) => {
-          ctx.fillText(line, textCenterX, firstBaselineY + lIdx * lineHeight, textMaxW);
+        ctx.font = `800 ${fontSize}px Arial, sans-serif`;
+        lines.forEach((line, idx) => {
+          ctx.fillText(line, cardX + cardW / 2, startY + idx * lineH, maxW);
         });
-
-        if (opt.slogan) {
-          const sloganSize = Math.max(6.5, Math.round(titleSize * 0.78));
-          const sloganY = firstBaselineY + (lines.length - 1) * lineHeight + sloganSize * 1.15;
-          if (sloganY <= textBandBottom) {
-            ctx.fillStyle = "#6f6e7d";
-            ctx.font = `${sloganSize}px sans-serif`;
-            ctx.fillText(opt.slogan, textCenterX, sloganY, textMaxW);
-          }
-        }
       } else {
-        // Tarjeta de Voto en blanco (nombre centrado arriba de la burbuja)
-        const titleSize = Math.min(Math.round(w * 0.026), Math.max(9, Math.round(cardH * 0.14)));
-        ctx.fillStyle = "#0c092a";
+        const blankBadgeR = Math.max(8, Math.min(13, cardH * 0.14));
+        const blankCx = cardX + cardW / 2;
+        const blankCy = Math.min(cardY + topBarH + blankBadgeR + 6, bubbleHaloTop - blankBadgeR * 1.9);
+        ctx.beginPath();
+        ctx.arc(blankCx, blankCy, blankBadgeR, 0, Math.PI * 2);
+        ctx.fillStyle = "#e2e8f0";
+        ctx.fill();
+        ctx.fillStyle = "#475569";
         ctx.textAlign = "center";
-        ctx.font = `bold ${titleSize}px sans-serif`;
-        const blankLabelY = Math.min(cardY + cardH * 0.44, bubbleHaloTop - titleSize * 0.5);
-        ctx.fillText("00 • Voto en blanco", cardX + cardW / 2, blankLabelY, cardW - 12);
+        ctx.font = `800 ${Math.max(8, Math.round(blankBadgeR * 0.9))}px Arial, sans-serif`;
+        ctx.fillText("00", blankCx, blankCy + blankBadgeR * 0.34);
+
+        const blankSize = Math.min(Math.round(w * 0.026), Math.max(8, Math.round(cardH * 0.13)));
+        ctx.fillStyle = "#0f172a";
+        ctx.textAlign = "center";
+        ctx.font = `800 ${blankSize}px Arial, sans-serif`;
+        const blankLabelY = Math.min(blankCy + blankBadgeR + blankSize * 1.2, bubbleHaloTop - 4);
+        ctx.fillText("VOTO EN BLANCO", blankCx, blankLabelY, cardW - pad * 2);
       }
 
-      // Zona blanca limpia + Burbuja OMR en la esquina inferior derecha
+      // burbuja OMR (posición exacta, no cambiar)
       ctx.beginPath();
       ctx.arc(bx, by, br + 4, 0, Math.PI * 2);
       ctx.fillStyle = "#ffffff";
@@ -381,17 +448,20 @@ export function drawCompactBallotToCanvas(
       ctx.arc(bx, by, br, 0, Math.PI * 2);
       ctx.fillStyle = "#ffffff";
       ctx.fill();
-      ctx.strokeStyle = "#000000";
+      ctx.strokeStyle = "#111111";
       ctx.lineWidth = Math.max(1.8, w * 0.0045);
       ctx.stroke();
     }
   }
 
-  // Pie de página (sin invadir esquinas inferiores)
-  ctx.fillStyle = "#858494";
+  // Pie
+  ctx.fillStyle = "#374151";
   ctx.textAlign = "center";
-  ctx.font = `600 ${Math.round(w * 0.021)}px sans-serif`;
-  ctx.fillText("Rellene completamente un solo círculo por cargo", w / 2, h * 0.974);
+  ctx.font = `700 ${Math.round(w * 0.022)}px Arial, sans-serif`;
+  ctx.fillText("Marque solo UNA opción por cargo", w / 2, h * 0.965);
+  ctx.fillStyle = "#6b7280";
+  ctx.font = `500 ${Math.round(w * 0.018)}px Arial, sans-serif`;
+  ctx.fillText("Rellene completamente el círculo", w / 2, h * 0.985);
 
   ctx.restore();
 }

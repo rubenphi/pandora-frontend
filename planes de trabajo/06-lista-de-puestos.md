@@ -1,7 +1,7 @@
 # Plan de trabajo — Lista de puestos (ranking de estudiantes)
 
 - **Origen:** No existe como módulo independiente, pero el **PDF del informe por periodo** ya muestra `PUESTO DEL ALUMNO` y `PROMEDIO DEL ALUMNO` en el pie. Antecedentes: *Mejores Grados por Sede* (`estadisticapuestosgrados.php`) y el propio informe valorativo.
-- **Estado:** Por implementar
+- **Estado:** Implementado (`GET /period-reports/rankings`, pestaña **Puestos** en `src/views/SabanaNotasPage.vue` y redirección desde `/admin/puestos`)
 - **Prioridad:** Alta
 - **Destino sugerido en Pandora:** `src/views/ListaPuestosPage.vue`, ruta `/admin/puestos`
 

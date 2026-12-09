@@ -1,7 +1,7 @@
 # Plan de trabajo — Listado de alumnos
 
 - **Origen:** ColegiosOnline `ela.php`
-- **Estado:** Por integrar
+- **Estado:** Implementado (`src/views/gestionUsuarios.vue` con filtros de estado y exportación Excel + `src/views/PrintableStudentList.vue`)
 - **Prioridad:** Media-Alta
 - **Destino sugerido en Pandora:** ampliación de `gestionUsuarios.vue` / `PrintableStudentList.vue`
 

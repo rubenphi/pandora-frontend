@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { execFileSync } = require('child_process');
 
 const withData = process.argv.includes('--with-data');
 const bundleSrc = path.resolve(__dirname, '../../pandora-nest/dist/bundle/index.js');
@@ -18,15 +19,68 @@ function isValidSqlite(filePath) {
   }
 }
 
+function effectiveMtimeMs(filePath) {
+  try {
+    let m = fs.statSync(filePath).mtimeMs;
+    const wal = `${filePath}-wal`;
+    const shm = `${filePath}-shm`;
+    if (fs.existsSync(wal)) m = Math.max(m, fs.statSync(wal).mtimeMs);
+    if (fs.existsSync(shm)) m = Math.max(m, fs.statSync(shm).mtimeMs);
+    return m;
+  } catch (_) {
+    return 0;
+  }
+}
+
+function copySqliteSafe(src, dest) {
+  // Backup seguro: consolida WAL/SHM para no perder datos actuales.
+  const py = process.platform === 'win32' ? 'python' : 'python3';
+  const script = [
+    'import sqlite3, sys',
+    'src, dest = sys.argv[1], sys.argv[2]',
+    'con = sqlite3.connect(src)',
+    'bck = sqlite3.connect(dest)',
+    'con.backup(bck)',
+    'bck.close()',
+    'con.close()',
+  ].join('\n');
+  try {
+    execFileSync(py, ['-c', script, src, dest], { stdio: 'pipe' });
+    return true;
+  } catch (err) {
+    console.warn(`[Sync Backend] Aviso: backup sqlite via python fallo (${err.message}). Se copia el archivo directo.`);
+    fs.copyFileSync(src, dest);
+    return false;
+  }
+}
+
 const dbCandidates = [
-  path.resolve(__dirname, '../../pandora-nest/data/pandora.sqlite'),
+  // Primero la BD persistente real (la que usa el backend en dev / pandora_storage).
   path.resolve(__dirname, '../../pandora-nest/pandora_storage/data/pandora.sqlite'),
   path.resolve(__dirname, '../../pandora_storage/data/pandora.sqlite'),
+  // Seed/estatica al final.
+  path.resolve(__dirname, '../../pandora-nest/data/pandora.sqlite'),
 ];
 
-let dbSrc = dbCandidates.find((c) => isValidSqlite(c));
+const validCandidates = dbCandidates.filter((c) => isValidSqlite(c));
+let dbSrc;
+if (withData) {
+  // Con datos: elegir la mas reciente (considerando WAL) para incluir tablas/datos actuales.
+  dbSrc = validCandidates.sort((a, b) => effectiveMtimeMs(b) - effectiveMtimeMs(a))[0];
+} else {
+  dbSrc = validCandidates[0];
+}
+
 if (dbSrc) {
-  console.log(`[Sync Backend] Base de datos SQLite sana encontrada en: ${dbSrc}`);
+  const wal = fs.existsSync(`${dbSrc}-wal`) ? ' (con WAL activo)' : '';
+  console.log(`[Sync Backend] Base de datos SQLite seleccionada: ${dbSrc}${wal}`);
+  if (withData && validCandidates.length > 1) {
+    console.log('[Sync Backend] Candidatos validos (mas reciente primero):');
+    validCandidates
+      .slice()
+      .sort((a, b) => effectiveMtimeMs(b) - effectiveMtimeMs(a))
+      .forEach((c) => console.log(`  - ${new Date(effectiveMtimeMs(c)).toLocaleString()}  ${c}`));
+  }
 } else {
   console.warn(`[Sync Backend] AVISO: No se encontro una base de datos SQLite con formato valido.`);
 }
@@ -54,13 +108,25 @@ targets.forEach((targetDir) => {
 
   // 2. Base de datos SQLite
   const targetDb = path.join(targetDir, 'data', 'pandora.sqlite');
-  if (withData && fs.existsSync(dbSrc)) {
+  const targetWal = `${targetDb}-wal`;
+  const targetShm = `${targetDb}-shm`;
+  if (withData && dbSrc && fs.existsSync(dbSrc)) {
     fs.mkdirSync(path.join(targetDir, 'data'), { recursive: true });
-    fs.copyFileSync(dbSrc, targetDb);
-  } else if (!withData && fs.existsSync(targetDb) && targetDb !== dbSrc) {
-    try {
-      fs.unlinkSync(targetDb);
-    } catch (_) {}
+    // Limpiar WAL/SHM previos en destino para evitar mezclar estados.
+    for (const f of [targetWal, targetShm]) {
+      if (fs.existsSync(f)) {
+        try { fs.unlinkSync(f); } catch (_) {}
+      }
+    }
+    const ok = copySqliteSafe(dbSrc, targetDb);
+    const size = fs.existsSync(targetDb) ? fs.statSync(targetDb).size : 0;
+    console.log(`  -> DB ${ok ? 'respaldada' : 'copiada'} a: ${targetDb} (${size} bytes)`);
+  } else if (!withData) {
+    for (const f of [targetDb, targetWal, targetShm]) {
+      if (fs.existsSync(f) && !dbCandidates.includes(path.resolve(f))) {
+        try { fs.unlinkSync(f); } catch (_) {}
+      }
+    }
   }
 
   // 3. Frontend Web estático en www (para que otros dispositivos puedan entrar por navegador)

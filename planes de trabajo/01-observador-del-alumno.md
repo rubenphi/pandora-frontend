@@ -1,7 +1,7 @@
 # Plan de trabajo — Observador del alumno
 
 - **Origen:** ColegiosOnline `co.php` → `https://colegiosonline.com/secure/php/modulos/co.php`
-- **Estado:** Por implementar
+- **Estado:** Implementado (`pandora-nest/src/modules/observations` y `src/views/ObservadorPage.vue`)
 - **Prioridad:** Alta
 - **Destino sugerido en Pandora:** `src/views/ObservadorPage.vue`, ruta `/admin/observador`
 

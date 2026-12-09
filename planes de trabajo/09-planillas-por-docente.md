@@ -1,7 +1,7 @@
 # Plan de trabajo — Planillas por docente
 
 - **Origen:** ColegiosOnline `ip.php`
-- **Estado:** Por integrar
+- **Estado:** Implementado (`pandora-nest/src/modules/period-reports` y `src/views/PlanillasPeriodoPage.vue`)
 - **Prioridad:** Alta
 - **Destino sugerido en Pandora:** `src/views/PlanillasDocentePage.vue`, ruta `/admin/planillas`
 

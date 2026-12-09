@@ -2,7 +2,7 @@ import { createRouter, createWebHistory } from "@ionic/vue-router";
 import TabsPage from "../views/TabsPage.vue";
 import QrScannerOnboarding from "../views/QrScannerOnboarding.vue";
 import axios from "axios";
-import { adminOprofesor, puede, apiState } from "../globalService"; // <-- MODIFIED
+import { puede, apiState } from "../globalService";
 import { courseAccessGuard } from "../courseAccessService";
 import { Device } from "@capacitor/device";
 import { resetDemoLock } from "../utils/demoLicense";
@@ -125,7 +125,7 @@ const routes = [
         path: "create-special-lesson/:lessonType/:curso/:area/:year/:periodo/:id?",
         component: () => import("@/views/CreateSpecialLesson.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("clases", "crear")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -134,7 +134,7 @@ const routes = [
         path: "admin/cuestionarios",
         component: () => import("@/views/CuestionariosPage.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("cuestionarios", "ver")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -142,7 +142,7 @@ const routes = [
         path: "admin/registro/usuarios",
         component: () => import("@/views/RegistroPage.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("usuarios", "crear")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -150,7 +150,7 @@ const routes = [
         path: "admin/actualizar/usuarios/:id",
         component: () => import("@/views/UpdateUser.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("usuarios", "editar")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -158,7 +158,7 @@ const routes = [
         path: "admin/configuraciones",
         component: () => import("@/views/ConfiguracionesPage.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("configuraciones", "ver")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -166,7 +166,7 @@ const routes = [
         path: "admin/plantillas-encuestas",
         component: () => import("@/views/SurveyTemplateManager.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("encuestas", "crear")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -186,9 +186,13 @@ const routes = [
         path: "admin/panel",
         component: () => import("@/views/PanelPage.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("panel", "ver")) next();
           else next({ path: "/inicio" });
         },
+      },
+      {
+        path: "panel",
+        component: () => import("@/views/PanelPage.vue"),
       },
       {
         path: "admin/planeador-formato",
@@ -230,7 +234,7 @@ const routes = [
         path: "admin/gestionar/usuarios",
         component: () => import("@/views/gestionUsuarios.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("usuarios", "editar")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -255,7 +259,7 @@ const routes = [
         path: "admin/gestionar/cursos",
         component: () => import("@/views/gestionUsuarios.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("usuarios", "editar")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -264,7 +268,7 @@ const routes = [
         name: "Papeleria",
         component: () => import("@/views/PapeleriaPage.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("papeleria", "ver")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -287,6 +291,19 @@ const routes = [
         },
       },
       {
+        path: "admin/puestos",
+        redirect: "/admin/sabana-notas?vista=puestos",
+      },
+      {
+        path: "admin/estadisticas/:tipo?",
+        name: "EstadisticasGraficas",
+        component: () => import("@/views/EstadisticasPage.vue"),
+        beforeEnter: (to, from, next) => {
+          if (puede("informes", "ver")) next();
+          else next({ path: "/inicio" });
+        },
+      },
+      {
         path: "admin/planillas",
         name: "PlanillasPeriodo",
         component: () => import("@/views/PlanillasPeriodoPage.vue"),
@@ -300,7 +317,7 @@ const routes = [
         name: "PrintableStudentList",
         component: () => import("@/views/PrintableStudentList.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("usuarios", "ver")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -309,7 +326,7 @@ const routes = [
         name: "PrintableStudentSheet",
         component: () => import("@/views/PrintableStudentSheet.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("usuarios", "ver")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -318,7 +335,7 @@ const routes = [
         name: "PrintableStudentQr",
         component: () => import("@/views/PrintableStudentQr.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("usuarios", "ver")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -327,7 +344,7 @@ const routes = [
         name: "UserImport",
         component: () => import("@/views/UserImportView.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("usuarios", "crear")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -335,7 +352,7 @@ const routes = [
         path: "admin/grupos/:cursoId/:selectedYear",
         component: () => import("@/views/GruposPage.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("usuarios", "ver")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -343,7 +360,7 @@ const routes = [
         path: "admin/notas/:cursoId/:areaId/:year",
         component: () => import("@/views/NotasPage.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("notas", "ver")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -373,7 +390,7 @@ const routes = [
         path: "revisar/actividad/:id",
         component: () => import("@/views/RevisarActividad.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("clases", "editar")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -382,7 +399,7 @@ const routes = [
         name: "EvaluacionGrupal",
         component: () => import("@/views/EvaluacionGrupal.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("clases", "editar")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -394,7 +411,7 @@ const routes = [
         path: "revisar/actividad/:id/permisos",
         component: () => import("@/views/ConfiguracionPermisos.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("clases", "editar")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -416,7 +433,7 @@ const routes = [
         path: "admin/gestionar/areas",
         component: () => import("@/views/GestionAreasPage.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("clases", "editar")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -443,7 +460,7 @@ const routes = [
         path: "cursos/",
         component: () => import("@/views/CursosPage.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("clases", "ver")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -451,7 +468,7 @@ const routes = [
         path: "admin/autorizaciones/",
         component: () => import("@/views/AutorizacionesPage.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("autorizaciones", "ver")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -459,7 +476,7 @@ const routes = [
         path: "crear/cuestionario/:lessonId/:id?",
         component: () => import("@/views/CrearCuestionario.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("cuestionarios", "crear")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -467,7 +484,7 @@ const routes = [
         path: "crear/cuestionario/:lessonId",
         component: () => import("@/views/CrearCuestionario.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("cuestionarios", "crear")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -475,7 +492,7 @@ const routes = [
         path: "crear/actividad/:lessonId/:id?",
         component: () => import("@/views/CrearActividad.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("clases", "crear")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -483,7 +500,7 @@ const routes = [
         path: "crear/leccion/:id",
         component: () => import("@/views/CrearLeccion.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("clases", "crear")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -491,7 +508,7 @@ const routes = [
         path: "/crear/leccion/:curso/:area/:year",
         component: () => import("@/views/CrearLeccion.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("clases", "crear")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -499,7 +516,7 @@ const routes = [
         path: "crear/criterio/:activityId",
         component: () => import("@/views/CrearCriterio.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("clases", "crear")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -508,7 +525,7 @@ const routes = [
         path: "crear/pregunta/:cuestionario",
         component: () => import("@/views/CrearPregunta.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("cuestionarios", "crear")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -516,7 +533,7 @@ const routes = [
         path: "editar/pregunta/:id",
         component: () => import("@/views/CrearPregunta.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("cuestionarios", "editar")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -524,7 +541,7 @@ const routes = [
         path: "crear/material/:lessonId",
         component: () => import("@/views/CrearMaterial.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("clases", "crear")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -532,7 +549,7 @@ const routes = [
         path: "crear/material/:lessonId/:id",
         component: () => import("@/views/CrearMaterial.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("clases", "crear")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -540,7 +557,7 @@ const routes = [
         path: "materials/edit/:id",
         component: () => import("@/views/CrearMaterial.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("clases", "editar")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -549,7 +566,7 @@ const routes = [
         path: "materials/edit/:id",
         component: () => import("@/views/CrearMaterial.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("clases", "editar")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -562,7 +579,7 @@ const routes = [
         component: () => import("@/views/TingoTangoPage.vue"),
         beforeEnter: (to, from, next) => {
           // Assuming similar auth requirements as other admin tools
-          if (adminOprofesor()) next();
+          if (puede("herramientas", "ver")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -570,7 +587,7 @@ const routes = [
         path: "/herramientas/ruleta",
         component: () => import("@/views/RuletaPage.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("herramientas", "ver")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -583,7 +600,7 @@ const routes = [
         path: "encuestas/crear",
         component: () => import("@/views/CrearEncuesta.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("encuestas", "crear")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -591,7 +608,7 @@ const routes = [
         path: "encuestas/editar/:id", // NEW ROUTE
         component: () => import("@/views/CrearEncuesta.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("encuestas", "crear")) next();
           else next({ path: "/inicio" });
         },
       },
@@ -604,12 +621,24 @@ const routes = [
         path: "admin/elecciones",
         component: () => import("@/views/EleccionesPage.vue"),
         beforeEnter: (to, from, next) => {
-          if (adminOprofesor()) next();
+          if (puede("elecciones", "ver")) next();
+          else next({ path: "/inicio" });
+        },
+      },
+      {
+        path: "admin/elecciones/:id",
+        component: () => import("@/views/EleccionesPage.vue"),
+        beforeEnter: (to, from, next) => {
+          if (puede("elecciones", "ver")) next();
           else next({ path: "/inicio" });
         },
       },
       {
         path: "elecciones",
+        component: () => import("@/views/VotacionView.vue"),
+      },
+      {
+        path: "elecciones/:id",
         component: () => import("@/views/VotacionView.vue"),
       },
     ],
