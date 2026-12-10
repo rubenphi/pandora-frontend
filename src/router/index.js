@@ -663,13 +663,19 @@ axios.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response && error.response.status === 401) {
-      const publicPages = ["/login", "/register", "/onboarding-qr"];
-      const currentPath = router.currentRoute?.value?.path || "";
-      if (!publicPages.includes(currentPath)) {
-        localStorage.removeItem("usuario");
-        localStorage.removeItem("token");
-        resetDemoLock();
-        router.push("/login");
+      const reqUrl = error.config?.url || "";
+      const errMsg = error.response?.data?.message || "";
+      const isRemoteSyncAuth =
+        reqUrl.includes("/api/sync/client/") || errMsg === "REMOTE_AUTH_REQUIRED";
+      if (!isRemoteSyncAuth) {
+        const publicPages = ["/login", "/register", "/onboarding-qr"];
+        const currentPath = router.currentRoute?.value?.path || "";
+        if (!publicPages.includes(currentPath)) {
+          localStorage.removeItem("usuario");
+          localStorage.removeItem("token");
+          resetDemoLock();
+          router.push("/login");
+        }
       }
     }
     return Promise.reject(error);

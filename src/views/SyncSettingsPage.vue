@@ -187,16 +187,11 @@
 
               <!-- NUBE -->
               <div v-if="wizard.targetType === 'cloud'" class="qz-target-panel">
-                <label class="qz-field-label" for="cloudAddr">Dirección del servidor de tu colegio</label>
-                <div class="qz-input-row">
-                  <input
-                    id="cloudAddr"
-                    v-model="wizard.cloudUrl"
-                    type="url"
-                    class="qz-input"
-                    placeholder="https://colegio.ejemplo.com"
-                    @change="persistUrls"
-                  />
+                <div class="qz-cloud-ready-box">
+                  <div class="qz-cloud-ready-text">
+                    <strong>Servidor oficial en la nube listo</strong>
+                    <span>Tu equipo se conectará automáticamente con el servidor principal.</span>
+                  </div>
                   <button
                     type="button"
                     class="qz-btn-ghost"
@@ -204,6 +199,23 @@
                   >
                     Probar
                   </button>
+                </div>
+                <button
+                  type="button"
+                  class="qz-link-btn"
+                  @click="showCustomCloudInput = !showCustomCloudInput"
+                >
+                  {{ showCustomCloudInput ? 'Ocultar dirección' : 'Usar otra dirección de servidor' }}
+                </button>
+                <div v-if="showCustomCloudInput" class="qz-input-row">
+                  <input
+                    id="cloudAddr"
+                    v-model="wizard.cloudUrl"
+                    type="url"
+                    class="qz-input"
+                    placeholder="https://..."
+                    @change="persistUrls"
+                  />
                 </div>
               </div>
 
@@ -435,6 +447,7 @@ export default {
     const shareMode = ref(false);
     const qrDataUrl = ref("");
     const isCleaningOrphans = ref(false);
+    const showCustomCloudInput = ref(false);
     const orphanReport = ref("");
     const toast = reactive({ open: false, message: "", color: "primary" });
 
@@ -619,6 +632,7 @@ export default {
       directionLabel,
       formattedLastSync,
       isCleaningOrphans,
+      showCustomCloudInput,
       orphanReport,
       toast,
       handleBack,
@@ -934,6 +948,33 @@ export default {
   gap: 12px;
 }
 
+.qz-cloud-ready-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 16px;
+  background: #faf9ff;
+  border: 1.5px solid rgba(106, 90, 224, 0.2);
+}
+
+.qz-cloud-ready-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.qz-cloud-ready-text strong {
+  font-size: 14px;
+  color: var(--qz-color-text-main, #0c092a);
+}
+
+.qz-cloud-ready-text span {
+  font-size: 12px;
+  color: var(--qz-color-text-muted, #858494);
+}
+
 .qz-qr-actions {
   display: flex;
   flex-direction: column;
@@ -1192,7 +1233,9 @@ export default {
 :global(body.dark) .qz-qr-box,
 :global(html.dark) .qz-qr-box,
 :global(body.dark) .qz-discovered-item,
-:global(html.dark) .qz-discovered-item {
+:global(html.dark) .qz-discovered-item,
+:global(body.dark) .qz-cloud-ready-box,
+:global(html.dark) .qz-cloud-ready-box {
   background: #1d1738;
   border-color: rgba(255, 255, 255, 0.12);
   color: #f7f7fd;
@@ -1211,6 +1254,44 @@ export default {
 :global(body.dark) .qz-pair-code,
 :global(html.dark) .qz-pair-code {
   color: #ffffff;
+}
+
+.qz-remote-auth-box {
+  background: #f6f4ff;
+  border: 1px solid #d9d3fb;
+  border-radius: 14px;
+  padding: 14px;
+  margin-top: 12px;
+  text-align: left;
+}
+
+.qz-remote-auth-title {
+  margin: 0 0 4px;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: #1f1b38;
+}
+
+.qz-remote-auth-sub {
+  margin: 0 0 10px;
+  font-size: 0.84rem;
+  color: #5b5775;
+}
+
+:global(body.dark) .qz-remote-auth-box,
+:global(html.dark) .qz-remote-auth-box {
+  background: #1d1738;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+:global(body.dark) .qz-remote-auth-title,
+:global(html.dark) .qz-remote-auth-title {
+  color: #ffffff;
+}
+
+:global(body.dark) .qz-remote-auth-sub,
+:global(html.dark) .qz-remote-auth-sub {
+  color: #b2b0c7;
 }
 
 :global(body.dark) .qz-wizard-sub,

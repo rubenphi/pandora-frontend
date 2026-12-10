@@ -2,6 +2,11 @@ import { reactive, computed } from "vue";
 import axios from "axios";
 import { tokenHeader } from "../globalService";
 
+const DEFAULT_CLOUD_SYNC_URL =
+  (process.env.VUE_APP_CLOUD_SYNC_URL || "https://pandora-backend-1020590110632.us-central1.run.app")
+    .trim()
+    .replace(/\/+$/, "");
+
 const STORAGE_KEYS = {
   MODE: "pandora_sync_mode",
   LAN_ROLE: "pandora_lan_role",
@@ -14,7 +19,7 @@ export const syncState = reactive({
   mode: localStorage.getItem(STORAGE_KEYS.MODE) || "local", // 'local' | 'lan' | 'cloud'
   lanRole: localStorage.getItem(STORAGE_KEYS.LAN_ROLE) || "client", // 'client' | 'server'
   lanServerUrl: localStorage.getItem(STORAGE_KEYS.LAN_URL) || "",
-  cloudServerUrl: localStorage.getItem(STORAGE_KEYS.CLOUD_URL) || "",
+  cloudServerUrl: localStorage.getItem(STORAGE_KEYS.CLOUD_URL) || DEFAULT_CLOUD_SYNC_URL,
   lastSyncAt: localStorage.getItem(STORAGE_KEYS.LAST_SYNC) || null,
   pendingOutboxCount: 0,
   pendingFilesCount: 0,
@@ -69,7 +74,7 @@ export function getActiveSyncTarget() {
   if (syncState.mode === "cloud") {
     return {
       targetType: "cloud",
-      targetUrl: (syncState.cloudServerUrl || "").trim().replace(/\/+$/, ""),
+      targetUrl: (syncState.cloudServerUrl || DEFAULT_CLOUD_SYNC_URL).trim().replace(/\/+$/, ""),
     };
   }
   return null;
