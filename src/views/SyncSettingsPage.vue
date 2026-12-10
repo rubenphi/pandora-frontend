@@ -382,6 +382,38 @@
                 <span>{{ syncState.isSyncing ? 'Sincronizando...' : 'Comenzar ahora' }}</span>
               </button>
             </section>
+
+            <!-- DESCARGA PUNTUAL DE AÑOS ANTERIORES -->
+            <section v-if="!shareMode" class="qz-wizard-card qz-history-card">
+              <h2 class="qz-wizard-title">Historial de años anteriores</h2>
+              <p class="qz-wizard-sub">
+                Por defecto se sincronizan los datos base y el año en curso. Si necesitas consultar notas o registros de un año pasado, descárgalo aquí.
+              </p>
+
+              <div class="qz-input-row">
+                <select
+                  v-model="selectedHistoryYear"
+                  class="qz-input"
+                  aria-label="Seleccionar año histórico"
+                >
+                  <option
+                    v-for="yr in availableYears"
+                    :key="yr"
+                    :value="yr"
+                  >
+                    Año {{ yr }}
+                  </option>
+                </select>
+                <button
+                  type="button"
+                  class="qz-btn-ghost"
+                  :disabled="syncState.isSyncing || !activeUrl"
+                  @click="handleDownloadYear"
+                >
+                  Descargar año
+                </button>
+              </div>
+            </section>
           </div>
         </div>
       </div>
@@ -431,6 +463,8 @@ import {
   testRemoteSyncServer,
   runFullSync,
   cleanupOrphanFiles,
+  fetchAvailableSyncYears,
+  syncHistoricalYear,
 } from "../services/syncService";
 
 export default {
@@ -449,6 +483,9 @@ export default {
     const isCleaningOrphans = ref(false);
     const showCustomCloudInput = ref(false);
     const orphanReport = ref("");
+    const currentYear = new Date().getFullYear();
+    const availableYears = ref([currentYear, currentYear - 1, currentYear - 2]);
+    const selectedHistoryYear = ref(currentYear - 1);
     const toast = reactive({ open: false, message: "", color: "primary" });
 
     const wizard = reactive({
@@ -602,6 +639,17 @@ export default {
       }
     }
 
+    async function handleDownloadYear() {
+      try {
+        persistUrls();
+        step.value = 4;
+        await syncHistoricalYear(selectedHistoryYear.value, false);
+        showToast(`¡Datos del año ${selectedHistoryYear.value} descargados!`, "success");
+      } catch (err) {
+        showToast(err?.message || "No se pudo descargar el año seleccionado", "danger");
+      }
+    }
+
     async function handleCleanupOrphans() {
       isCleaningOrphans.value = true;
       try {
@@ -618,7 +666,16 @@ export default {
     onIonViewWillEnter(async () => {
       syncState.progress = 0;
       syncState.errorMessage = "";
-      await Promise.all([refreshSyncStatus(), fetchNetworkInfo()]);
+      const [, , years] = await Promise.all([
+        refreshSyncStatus(),
+        fetchNetworkInfo(),
+        fetchAvailableSyncYears(),
+      ]);
+      if (Array.isArray(years) && years.length > 0) {
+        availableYears.value = years;
+        const previous = years.find((y) => y < currentYear);
+        selectedHistoryYear.value = previous || years[0];
+      }
     });
 
     return {
@@ -628,6 +685,9 @@ export default {
       syncState,
       networkInfo,
       qrDataUrl,
+      availableYears,
+      selectedHistoryYear,
+      handleDownloadYear,
       activeUrl,
       directionLabel,
       formattedLastSync,

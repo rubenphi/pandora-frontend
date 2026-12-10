@@ -3,10 +3,12 @@ import axios from "axios";
 import { App } from "@capacitor/app";
 import { tokenHeader } from "../globalService";
 
-const DEFAULT_CLOUD_SYNC_URL =
-  (process.env.VUE_APP_CLOUD_SYNC_URL || "https://pandora-backend-1020590110632.us-central1.run.app")
-    .trim()
-    .replace(/\/+$/, "");
+const DEFAULT_CLOUD_SYNC_URL = (
+  process.env.VUE_APP_CLOUD_SYNC_URL ||
+  "https://pandora-backend-1020590110632.us-central1.run.app"
+)
+  .trim()
+  .replace(/\/+$/, "");
 
 const STORAGE_KEYS = {
   MODE: "pandora_sync_mode",
@@ -21,7 +23,8 @@ export const syncState = reactive({
   mode: localStorage.getItem(STORAGE_KEYS.MODE) || "local", // 'local' | 'lan' | 'cloud'
   lanRole: localStorage.getItem(STORAGE_KEYS.LAN_ROLE) || "client", // 'client' | 'server'
   lanServerUrl: localStorage.getItem(STORAGE_KEYS.LAN_URL) || "",
-  cloudServerUrl: localStorage.getItem(STORAGE_KEYS.CLOUD_URL) || DEFAULT_CLOUD_SYNC_URL,
+  cloudServerUrl:
+    localStorage.getItem(STORAGE_KEYS.CLOUD_URL) || DEFAULT_CLOUD_SYNC_URL,
   lastSyncAt: localStorage.getItem(STORAGE_KEYS.LAST_SYNC) || null,
   pendingOutboxCount: 0,
   pendingFilesCount: 0,
@@ -86,7 +89,10 @@ export const syncStatusSummary = computed(() => {
       color: "primary",
     };
   }
-  if (syncState.mode === "local" || (syncState.mode === "lan" && syncState.lanRole === "server")) {
+  if (
+    syncState.mode === "local" ||
+    (syncState.mode === "lan" && syncState.lanRole === "server")
+  ) {
     return {
       code: "local",
       label: syncState.mode === "lan" ? "Servidor LAN activo" : "Solo local",
@@ -119,13 +125,20 @@ export function getActiveSyncTarget() {
   if (syncState.mode === "cloud") {
     return {
       targetType: "cloud",
-      targetUrl: (syncState.cloudServerUrl || DEFAULT_CLOUD_SYNC_URL).trim().replace(/\/+$/, ""),
+      targetUrl: (syncState.cloudServerUrl || DEFAULT_CLOUD_SYNC_URL)
+        .trim()
+        .replace(/\/+$/, ""),
     };
   }
   return null;
 }
 
-export function saveSyncConfig({ mode, lanRole, lanServerUrl, cloudServerUrl }) {
+export function saveSyncConfig({
+  mode,
+  lanRole,
+  lanServerUrl,
+  cloudServerUrl,
+}) {
   if (mode !== undefined) {
     syncState.mode = mode;
     localStorage.setItem(STORAGE_KEYS.MODE, mode);
@@ -194,9 +207,13 @@ export async function discoverLanServers() {
 }
 
 export async function testRemoteSyncServer(url) {
-  const cleanUrl = String(url || "").trim().replace(/\/+$/, "");
+  const cleanUrl = String(url || "")
+    .trim()
+    .replace(/\/+$/, "");
   if (!cleanUrl) throw new Error("Ingresa una URL válida");
-  const { data } = await axios.get(`${cleanUrl}/api/sync/info`, { timeout: 4500 });
+  const { data } = await axios.get(`${cleanUrl}/api/sync/info`, {
+    timeout: 4500,
+  });
   return data;
 }
 
@@ -227,7 +244,10 @@ async function pollClientSyncJob(silent = false) {
     try {
       let polling = true;
       while (polling) {
-        const { data: job } = await axios.get("/api/sync/client/progress", tokenHeader());
+        const { data: job } = await axios.get(
+          "/api/sync/client/progress",
+          tokenHeader(),
+        );
         applyJobProgressToState(job);
 
         if (!job?.isSyncing) {
@@ -280,7 +300,10 @@ export async function resumeSyncPollingIfRunning() {
   try {
     if (!localStorage.getItem("token")) return null;
     if (activePollPromise) return activePollPromise;
-    const { data: job } = await axios.get("/api/sync/client/progress", tokenHeader());
+    const { data: job } = await axios.get(
+      "/api/sync/client/progress",
+      tokenHeader(),
+    );
     if (job?.isSyncing) {
       applyJobProgressToState(job);
       return pollClientSyncJob();
@@ -292,13 +315,21 @@ export async function resumeSyncPollingIfRunning() {
 }
 
 export async function cancelFullSync() {
-  const { data } = await axios.post("/api/sync/client/cancel", {}, tokenHeader());
+  const { data } = await axios.post(
+    "/api/sync/client/cancel",
+    {},
+    tokenHeader(),
+  );
   applyJobProgressToState(data);
   return data;
 }
 
 async function verifySyncConnectivity(target) {
-  if (target.targetType === "cloud" && typeof navigator !== "undefined" && navigator.onLine === false) {
+  if (
+    target.targetType === "cloud" &&
+    typeof navigator !== "undefined" &&
+    navigator.onLine === false
+  ) {
     throw new Error(
       "No se puede sincronizar sin conexión a internet. Tus cambios siguen guardados en este dispositivo.",
     );
@@ -318,11 +349,19 @@ async function verifySyncConnectivity(target) {
 }
 
 export async function runFullSync(options = {}) {
-  const { direction = "both", includeFiles = true, silent = false } = options;
+  const {
+    direction = "both",
+    includeFiles = true,
+    silent = false,
+    year,
+    includeBase,
+  } = options;
   const target = getActiveSyncTarget();
   if (!target || !target.targetUrl) {
     if (silent) return null;
-    throw new Error("Primero elige o escanea el dispositivo o servidor al que te vas a conectar.");
+    throw new Error(
+      "Primero elige o escanea el dispositivo o servidor al que te vas a conectar.",
+    );
   }
 
   try {
@@ -356,6 +395,8 @@ export async function runFullSync(options = {}) {
         targetType: target.targetType,
         direction,
         includeFiles,
+        ...(year ? { year: Number(year) } : {}),
+        ...(includeBase !== undefined ? { includeBase } : {}),
         ...(cloudToken ? { remoteAuthToken: cloudToken } : {}),
       },
       tokenHeader(),
@@ -397,7 +438,11 @@ export async function trySilentSync(options = {}) {
 
   const target = getActiveSyncTarget();
   if (!target || !target.targetUrl) return null;
-  if (target.targetType === "cloud" && typeof navigator !== "undefined" && navigator.onLine === false) {
+  if (
+    target.targetType === "cloud" &&
+    typeof navigator !== "undefined" &&
+    navigator.onLine === false
+  ) {
     return null;
   }
 
@@ -487,4 +532,48 @@ export async function cleanupOrphanFiles(dryRun = false) {
     await refreshSyncStatus();
   }
   return data;
+}
+
+export async function fetchAvailableSyncYears() {
+  const currentYear = new Date().getFullYear();
+  const fallbackYears = Array.from({ length: 6 }, (_, i) => currentYear - i);
+  const target = getActiveSyncTarget();
+  if (!target || !target.targetUrl) {
+    return fallbackYears;
+  }
+  try {
+    const cloudToken =
+      target.targetType === "cloud"
+        ? localStorage.getItem(STORAGE_KEYS.CLOUD_TOKEN) || undefined
+        : undefined;
+    const { data } = await axios.post(
+      "/api/sync/client/years",
+      {
+        targetUrl: target.targetUrl,
+        targetType: target.targetType,
+        ...(cloudToken ? { remoteAuthToken: cloudToken } : {}),
+      },
+      tokenHeader(),
+    );
+    if (Array.isArray(data?.years) && data.years.length > 0) {
+      return data.years;
+    }
+  } catch (_) {
+    // Usar lista local de respaldo si no hay red
+  }
+  return fallbackYears;
+}
+
+export async function syncHistoricalYear(year, includeFiles = false) {
+  const parsed = Number(year);
+  if (!Number.isFinite(parsed) || parsed < 2000) {
+    throw new Error("Selecciona un año válido para descargar.");
+  }
+  return runFullSync({
+    direction: "download",
+    includeFiles: Boolean(includeFiles),
+    silent: false,
+    year: parsed,
+    includeBase: false,
+  });
 }
