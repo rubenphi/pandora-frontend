@@ -10,25 +10,117 @@
       @did-dismiss="clearCourseAccessNotice"
     ></ion-toast>
     <demo-expired-modal />
+    <div
+      v-if="restoreBanner.active"
+      class="qz-restore-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-live="polite"
+    >
+      <div class="qz-restore-card" :class="`is-${restoreBanner.phase}`">
+        <div class="qz-restore-card__top">
+          <div class="qz-restore-card__squircle">
+            <ion-icon :icon="restoreIcon"></ion-icon>
+          </div>
+          <button
+            v-if="restoreBanner.phase !== 'syncing'"
+            type="button"
+            class="qz-restore-card__close"
+            aria-label="Cerrar aviso"
+            @click="dismissRestoreBanner"
+          >
+            ✕
+          </button>
+        </div>
+
+        <span class="qz-restore-card__tag">SINCRONIZACIÓN INICIAL</span>
+        <h2 class="qz-restore-card__title">{{ restoreBanner.title }}</h2>
+        <p class="qz-restore-card__msg">{{ restoreBanner.message }}</p>
+
+        <div v-if="restoreBanner.phase === 'syncing'" class="qz-restore-card__progress-wrap">
+          <div class="qz-restore-card__bar">
+            <div
+              class="qz-restore-card__fill"
+              :style="{ width: `${Math.max(5, Math.min(100, syncState.progress || 0))}%` }"
+            ></div>
+          </div>
+          <div class="qz-restore-card__meta">
+            <span>{{ syncState.stepMessage || 'Sincronizando...' }}</span>
+            <span>{{ syncState.progress || 0 }}%</span>
+          </div>
+        </div>
+
+        <div v-else class="qz-restore-card__actions">
+          <button
+            type="button"
+            class="qz-restore-card__btn is-primary"
+            @click="goToSyncSettings"
+          >
+            Ir a Sincronización
+          </button>
+          <button
+            type="button"
+            class="qz-restore-card__btn is-ghost"
+            @click="dismissRestoreBanner"
+          >
+            Entendido
+          </button>
+        </div>
+      </div>
+    </div>
   </ion-app>
 </template>
 
 <script>
-import { IonApp, IonRouterOutlet, IonToast } from "@ionic/vue";
-import { defineComponent } from "vue";
+import { IonApp, IonIcon, IonRouterOutlet, IonToast } from "@ionic/vue";
+import { computed, defineComponent, onMounted } from "vue";
+import { useRouter } from "vue-router";
+import {
+  alertCircleOutline,
+  checkmarkCircleOutline,
+  cloudDownloadOutline,
+} from "ionicons/icons";
 import { courseAccessNotice, clearCourseAccessNotice } from "./courseAccessService";
 import DemoExpiredModal from "./components/DemoExpiredModal.vue";
+import {
+  initAutoSync,
+  syncState,
+  restoreBanner,
+  dismissRestoreBanner,
+} from "./services/syncService";
 
 export default defineComponent({
   name: "App",
   components: {
     IonApp,
+    IonIcon,
     IonRouterOutlet,
     IonToast,
     DemoExpiredModal,
   },
   setup() {
-    return { courseAccessNotice, clearCourseAccessNotice };
+    const router = useRouter();
+    onMounted(() => {
+      initAutoSync();
+    });
+    const restoreIcon = computed(() => {
+      if (restoreBanner.phase === "done") return checkmarkCircleOutline;
+      if (restoreBanner.phase === "error") return alertCircleOutline;
+      return cloudDownloadOutline;
+    });
+    const goToSyncSettings = () => {
+      dismissRestoreBanner();
+      void router.push("/admin/sincronizacion");
+    };
+    return {
+      courseAccessNotice,
+      clearCourseAccessNotice,
+      syncState,
+      restoreBanner,
+      restoreIcon,
+      dismissRestoreBanner,
+      goToSyncSettings,
+    };
   },
 });
 </script>
@@ -141,6 +233,176 @@ html.dark .selectedCell:after,
 
   body:not(.light) .selectedCell:after {
     background: rgba(124, 110, 242, 0.28);
+  }
+}
+
+.qz-restore-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(17, 13, 38, 0.56);
+  backdrop-filter: blur(4px);
+}
+
+.qz-restore-card {
+  width: min(420px, 100%);
+  background: var(--qz-color-surface, #ffffff);
+  color: var(--qz-color-ink, #1e1b3a);
+  border: 1px solid var(--qz-color-border, rgba(106, 90, 224, 0.2));
+  border-radius: 22px;
+  padding: 22px 20px 20px;
+  box-shadow: 0 20px 50px rgba(20, 16, 53, 0.24);
+  font-family: var(--qz-font-family, "Rubik", sans-serif);
+  text-align: center;
+}
+
+.qz-restore-card__top {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+
+.qz-restore-card__squircle {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  background: rgba(106, 90, 224, 0.14);
+  color: var(--ion-color-primary, #6a5ae0);
+}
+
+.qz-restore-card.is-done .qz-restore-card__squircle {
+  background: rgba(22, 163, 74, 0.14);
+  color: var(--ion-color-success, #16a34a);
+}
+
+.qz-restore-card.is-error .qz-restore-card__squircle {
+  background: rgba(220, 38, 38, 0.14);
+  color: var(--ion-color-danger, #dc2626);
+}
+
+.qz-restore-card__close {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  background: transparent;
+  border: none;
+  color: inherit;
+  opacity: 0.6;
+  cursor: pointer;
+  font-size: 1rem;
+  min-width: 36px;
+  min-height: 36px;
+}
+
+.qz-restore-card__tag {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(106, 90, 224, 0.12);
+  color: var(--ion-color-primary, #6a5ae0);
+  margin-bottom: 8px;
+}
+
+.qz-restore-card.is-done .qz-restore-card__tag {
+  background: rgba(22, 163, 74, 0.12);
+  color: var(--ion-color-success, #16a34a);
+}
+
+.qz-restore-card.is-error .qz-restore-card__tag {
+  background: rgba(220, 38, 38, 0.12);
+  color: var(--ion-color-danger, #dc2626);
+}
+
+.qz-restore-card__title {
+  margin: 0 0 8px;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.qz-restore-card__msg {
+  margin: 0 0 16px;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  opacity: 0.86;
+}
+
+.qz-restore-card__bar {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(106, 90, 224, 0.14);
+  overflow: hidden;
+}
+
+.qz-restore-card__fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--ion-color-primary, #6a5ae0);
+  transition: width 0.25s ease;
+}
+
+.qz-restore-card__meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 0.8rem;
+  opacity: 0.82;
+  text-align: left;
+}
+
+.qz-restore-card__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.qz-restore-card__btn {
+  width: 100%;
+  border-radius: 12px;
+  padding: 10px 14px;
+  min-height: 44px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+}
+
+.qz-restore-card__btn.is-primary {
+  background: var(--ion-color-primary, #6a5ae0);
+  color: #ffffff;
+}
+
+.qz-restore-card__btn.is-ghost {
+  background: rgba(106, 90, 224, 0.12);
+  color: inherit;
+}
+
+body.dark .qz-restore-card,
+html.dark .qz-restore-card,
+.dark .qz-restore-card {
+  background: #1f193d;
+  color: #f7f7fd;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+@media (prefers-color-scheme: dark) {
+  body:not(.light) .qz-restore-card {
+    background: #1f193d;
+    color: #f7f7fd;
+    border-color: rgba(255, 255, 255, 0.14);
   }
 }
 </style>

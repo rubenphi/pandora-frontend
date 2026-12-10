@@ -1,5 +1,6 @@
 import { reactive, computed } from "vue";
 import axios from "axios";
+import { App } from "@capacitor/app";
 import { tokenHeader } from "../globalService";
 
 const DEFAULT_CLOUD_SYNC_URL =
@@ -12,6 +13,7 @@ const STORAGE_KEYS = {
   LAN_ROLE: "pandora_lan_role",
   LAN_URL: "pandora_lan_server_url",
   CLOUD_URL: "pandora_cloud_server_url",
+  CLOUD_TOKEN: "pandora_cloud_token",
   LAST_SYNC: "pandora_last_sync_at",
 };
 
@@ -24,6 +26,7 @@ export const syncState = reactive({
   pendingOutboxCount: 0,
   pendingFilesCount: 0,
   isSyncing: false,
+  isSilentSync: false,
   progress: 0,
   currentStep: "",
   stepMessage: "",
@@ -32,6 +35,48 @@ export const syncState = reactive({
   discoveredServers: [],
   isDiscovering: false,
 });
+
+export const restoreBanner = reactive({
+  active: false,
+  phase: "idle", // 'idle' | 'syncing' | 'done' | 'error'
+  title: "",
+  message: "",
+});
+
+export function dismissRestoreBanner() {
+  restoreBanner.active = false;
+  restoreBanner.phase = "idle";
+  restoreBanner.title = "";
+  restoreBanner.message = "";
+}
+
+export async function startCloudAccountRestore() {
+  restoreBanner.active = true;
+  restoreBanner.phase = "syncing";
+  restoreBanner.title = "Sincronizando tus datos desde la nube";
+  restoreBanner.message =
+    "Se detectó una instalación nueva. Estamos descargando tus registros de base de datos (cursos, notas y configuraciones)...";
+
+  try {
+    await runFullSync({
+      direction: "download",
+      includeFiles: false,
+      silent: false,
+    });
+    restoreBanner.active = true;
+    restoreBanner.phase = "done";
+    restoreBanner.title = "Base de datos sincronizada";
+    restoreBanner.message =
+      "Tus datos quedaron listos. Para obtener los archivos multimedia y PDF, realiza una sincronización manual.";
+  } catch (err) {
+    restoreBanner.active = true;
+    restoreBanner.phase = "error";
+    restoreBanner.title = "No se completó la sincronización";
+    restoreBanner.message =
+      err?.message ||
+      "No se pudieron descargar todos los datos. Puedes intentarlo nuevamente desde Sincronización.";
+  }
+}
 
 export const syncStatusSummary = computed(() => {
   if (syncState.isSyncing) {
@@ -105,6 +150,9 @@ export async function refreshSyncStatus() {
     const { data } = await axios.get("/api/sync/status", tokenHeader());
     syncState.pendingOutboxCount = data?.pendingOutboxCount || 0;
     syncState.pendingFilesCount = data?.pendingFilesCount || 0;
+    if (!syncState.isSyncing) {
+      void resumeSyncPollingIfRunning();
+    }
     return data;
   } catch (err) {
     return null;
@@ -152,61 +200,177 @@ export async function testRemoteSyncServer(url) {
   return data;
 }
 
+let activePollPromise = null;
+
+function applyJobProgressToState(job) {
+  if (!job) return;
+  syncState.isSyncing = Boolean(job.isSyncing);
+  if (!syncState.isSyncing) {
+    syncState.isSilentSync = false;
+  }
+  syncState.progress = Number(job.progress) || 0;
+  syncState.currentStep = job.currentStep || "";
+  if (!syncState.isSilentSync) {
+    syncState.stepMessage = job.stepMessage || "";
+    syncState.errorMessage = job.errorMessage || "";
+  }
+  if (job.lastSyncAt) {
+    syncState.lastSyncAt = job.lastSyncAt;
+    localStorage.setItem(STORAGE_KEYS.LAST_SYNC, job.lastSyncAt);
+  }
+}
+
+async function pollClientSyncJob(silent = false) {
+  if (activePollPromise) return activePollPromise;
+
+  activePollPromise = (async () => {
+    try {
+      let polling = true;
+      while (polling) {
+        const { data: job } = await axios.get("/api/sync/client/progress", tokenHeader());
+        applyJobProgressToState(job);
+
+        if (!job?.isSyncing) {
+          polling = false;
+          await refreshSyncStatus();
+          if (job?.currentStep === "error") {
+            if (silent) {
+              syncState.currentStep = "idle";
+              syncState.errorMessage = "";
+              syncState.stepMessage = "";
+              return null;
+            }
+            throw new Error(
+              job.errorMessage ||
+                "No se pudo completar la conexión. Verifica que el otro equipo o internet estén disponibles.",
+            );
+          }
+          return job?.results || {};
+        }
+
+        await new Promise((resolve) => setTimeout(resolve, 900));
+      }
+      return {};
+    } catch (err) {
+      syncState.isSyncing = false;
+      syncState.isSilentSync = false;
+      if (silent) {
+        syncState.currentStep = "idle";
+        syncState.errorMessage = "";
+        syncState.stepMessage = "";
+        return null;
+      }
+      syncState.currentStep = "error";
+      const msg =
+        err?.response?.data?.message ||
+        err?.message ||
+        "No se pudo completar la conexión. Verifica que el otro equipo o internet estén disponibles.";
+      syncState.errorMessage = msg;
+      syncState.stepMessage = msg;
+      throw err;
+    } finally {
+      activePollPromise = null;
+    }
+  })();
+
+  return activePollPromise;
+}
+
+export async function resumeSyncPollingIfRunning() {
+  try {
+    if (!localStorage.getItem("token")) return null;
+    if (activePollPromise) return activePollPromise;
+    const { data: job } = await axios.get("/api/sync/client/progress", tokenHeader());
+    if (job?.isSyncing) {
+      applyJobProgressToState(job);
+      return pollClientSyncJob();
+    }
+    return null;
+  } catch (_) {
+    return null;
+  }
+}
+
+export async function cancelFullSync() {
+  const { data } = await axios.post("/api/sync/client/cancel", {}, tokenHeader());
+  applyJobProgressToState(data);
+  return data;
+}
+
+async function verifySyncConnectivity(target) {
+  if (target.targetType === "cloud" && typeof navigator !== "undefined" && navigator.onLine === false) {
+    throw new Error(
+      "No se puede sincronizar sin conexión a internet. Tus cambios siguen guardados en este dispositivo.",
+    );
+  }
+  try {
+    await axios.get(`${target.targetUrl}/api/sync/info`, { timeout: 3000 });
+  } catch (_) {
+    if (target.targetType === "cloud") {
+      throw new Error(
+        "No se puede sincronizar sin conexión a internet. Tus cambios siguen guardados en este dispositivo.",
+      );
+    }
+    throw new Error(
+      "No se puede conectar con el dispositivo servidor en la red local. Verifica que esté encendido y en la misma red.",
+    );
+  }
+}
+
 export async function runFullSync(options = {}) {
-  const { direction = "both", includeFiles = true } = options;
+  const { direction = "both", includeFiles = true, silent = false } = options;
   const target = getActiveSyncTarget();
   if (!target || !target.targetUrl) {
+    if (silent) return null;
     throw new Error("Primero elige o escanea el dispositivo o servidor al que te vas a conectar.");
   }
 
-  syncState.isSyncing = true;
-  syncState.errorMessage = "";
-  syncState.progress = 5;
-
-  const steps = [];
-  if (direction === "download" || direction === "both") {
-    steps.push({ key: "pull", label: "Descargando notas y registros nuevos..." });
-  }
-  if (direction === "upload" || direction === "both") {
-    steps.push({ key: "push", label: "Enviando tus notas y registros..." });
-  }
-  if (includeFiles) {
-    if (direction === "upload" || direction === "both") {
-      steps.push({ key: "upload_files", label: "Subiendo fotos y documentos adjuntos..." });
-    }
-    if (direction === "download" || direction === "both") {
-      steps.push({ key: "download_files", label: "Descargando fotos y documentos..." });
-    }
-  }
-
-  const totalSteps = Math.max(steps.length, 1);
-  const results = {};
   try {
-    for (let i = 0; i < steps.length; i++) {
-      const s = steps[i];
-      syncState.currentStep = s.key;
-      syncState.stepMessage = s.label;
-      const { data } = await axios.post(
-        "/api/sync/client/step",
-        {
-          step: s.key,
-          targetUrl: target.targetUrl,
-          targetType: target.targetType,
-        },
-        tokenHeader(),
-      );
-      results[s.key] = data;
-      syncState.progress = Math.round(((i + 1) / totalSteps) * 100);
-    }
+    await verifySyncConnectivity(target);
+  } catch (connErr) {
+    if (silent) return null;
+    syncState.currentStep = "error";
+    syncState.errorMessage = connErr.message;
+    syncState.stepMessage = connErr.message;
+    throw connErr;
+  }
 
-    syncState.currentStep = "done";
-    syncState.stepMessage = "¡Todo quedó al día!";
-    const nowIso = new Date().toISOString();
-    syncState.lastSyncAt = nowIso;
-    localStorage.setItem(STORAGE_KEYS.LAST_SYNC, nowIso);
-    await refreshSyncStatus();
-    return results;
+  syncState.isSyncing = true;
+  syncState.isSilentSync = Boolean(silent);
+  if (!silent) {
+    syncState.errorMessage = "";
+    syncState.progress = 5;
+    syncState.currentStep = "starting";
+    syncState.stepMessage = "Iniciando sincronización en segundo plano...";
+  }
+
+  try {
+    const cloudToken =
+      target.targetType === "cloud"
+        ? localStorage.getItem(STORAGE_KEYS.CLOUD_TOKEN) || undefined
+        : undefined;
+    const { data: startRes } = await axios.post(
+      "/api/sync/client/start",
+      {
+        targetUrl: target.targetUrl,
+        targetType: target.targetType,
+        direction,
+        includeFiles,
+        ...(cloudToken ? { remoteAuthToken: cloudToken } : {}),
+      },
+      tokenHeader(),
+    );
+    applyJobProgressToState(startRes);
+    return await pollClientSyncJob(silent);
   } catch (err) {
+    syncState.isSyncing = false;
+    syncState.isSilentSync = false;
+    if (silent) {
+      syncState.currentStep = "idle";
+      syncState.errorMessage = "";
+      syncState.stepMessage = "";
+      return null;
+    }
     syncState.currentStep = "error";
     const msg =
       err?.response?.data?.message ||
@@ -215,8 +379,101 @@ export async function runFullSync(options = {}) {
     syncState.errorMessage = msg;
     syncState.stepMessage = msg;
     throw err;
-  } finally {
-    syncState.isSyncing = false;
+  }
+}
+
+let autoSyncInitialized = false;
+let lastAutoSyncAttemptAt = 0;
+
+export async function trySilentSync(options = {}) {
+  const {
+    direction = "both",
+    minIntervalMs = 5 * 60 * 1000,
+    requirePending = false,
+  } = options;
+
+  if (!localStorage.getItem("token")) return null;
+  if (syncState.isSyncing) return null;
+
+  const target = getActiveSyncTarget();
+  if (!target || !target.targetUrl) return null;
+  if (target.targetType === "cloud" && typeof navigator !== "undefined" && navigator.onLine === false) {
+    return null;
+  }
+
+  const now = Date.now();
+  if (now - lastAutoSyncAttemptAt < minIntervalMs) {
+    return null;
+  }
+  if (!requirePending && syncState.lastSyncAt) {
+    const lastMs = new Date(syncState.lastSyncAt).getTime();
+    if (!Number.isNaN(lastMs) && now - lastMs < minIntervalMs) {
+      return null;
+    }
+  }
+
+  lastAutoSyncAttemptAt = now;
+
+  if (requirePending) {
+    await refreshSyncStatus();
+    if ((syncState.pendingOutboxCount || 0) <= 0) {
+      return null;
+    }
+  }
+
+  return runFullSync({ direction, includeFiles: false, silent: true });
+}
+
+export function initAutoSync() {
+  if (autoSyncInitialized) return;
+  autoSyncInitialized = true;
+
+  // 1. Al iniciar la app (tras estabilizar arranque)
+  setTimeout(() => {
+    void trySilentSync({ direction: "both", minIntervalMs: 5 * 60 * 1000 });
+  }, 4000);
+
+  // 2. Al recuperar internet
+  if (typeof window !== "undefined") {
+    window.addEventListener("online", () => {
+      setTimeout(() => {
+        void trySilentSync({
+          direction: "both",
+          minIntervalMs: 60 * 1000,
+          requirePending: true,
+        });
+      }, 3000);
+    });
+  }
+
+  // 3. Al cambiar entre primer plano y segundo plano (Capacitor)
+  try {
+    App.addListener("appStateChange", ({ isActive }) => {
+      if (isActive) {
+        void trySilentSync({ direction: "both", minIntervalMs: 5 * 60 * 1000 });
+      } else {
+        void trySilentSync({
+          direction: "upload",
+          minIntervalMs: 30 * 1000,
+          requirePending: true,
+        });
+      }
+    });
+  } catch (_) {
+    // Entorno web puro sin plugin nativo
+  }
+
+  // 4. Respaldo en navegador cuando la pestaña pasa a oculta
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") {
+        void trySilentSync({
+          direction: "upload",
+          minIntervalMs: 30 * 1000,
+          requirePending: true,
+        });
+      }
+    });
   }
 }
 

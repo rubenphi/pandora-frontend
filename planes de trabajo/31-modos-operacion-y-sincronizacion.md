@@ -125,3 +125,28 @@ A partir de la revisión de los módulos actuales en `pandora-nest/src`:
 - **Modo Online (Nube):** Los dispositivos trabajan offline y, al tener internet, sincronizan paquetes JSON y archivos PDF contra el servidor en la nube (PostgreSQL), sin mezclar ni duplicar datos previamente sincronizados en LAN.
 - **Integridad de archivos:** Los PDFs de `activity-evidences` y adjuntos de `files` se deduplican por `sha256` y son accesibles tras sincronizar en servidor y clientes.
 - **UI/UX:** La configuración de modos y estado de sincronización cumple diseño `qz-`, temas light/dark y viewport móvil de ~360 px.
+
+---
+
+## 5. Estado actual implementado y mejoras aplicadas
+
+1. **Infraestructura en la Nube (Always Free):**
+   - **Backend:** Google Cloud Run (`pandora-backend`, `us-central1`, URL por defecto en `.env`: `VUE_APP_CLOUD_SYNC_URL` / `CLOUD_SYNC_URL`).
+   - **Base de datos:** Neon PostgreSQL (`DB_TYPE=postgres`, `DB_SYNCHRONIZE=false`).
+   - **Almacenamiento:** Google Cloud Storage (`STORAGE_DRIVER=gcs`, bucket `pandora-uploads-368402`) con carpetas aisladas por institución (`uploads/inst_<id>/`), exclusión de `uploads/informes/`, compresión de evidencias en frontend, límite de 25 MB en videos, deduplicación por `sha256` y limpieza de archivos huérfanos (`/api/sync/files/cleanup-orphans`).
+   - **Despliegue continuo:** Trigger en Cloud Build sobre `rubenphi/pandora-nest` (rama `android-standalone`, `Dockerfile`) con filtro de archivos ignorados (`planes de trabajo/**`, `**/*.md`) para evitar compilaciones al modificar documentación.
+
+2. **Aislamiento multi-institución y SuperAdmin:**
+   - Aislamiento estricto por `instituteId` en consultas y sincronización (`applyInstituteFilter` con validación de rutas de relación y manejo seguro de tablas faltantes).
+   - Rol `superadmin` con cambio de contexto mediante `X-Institute-Id` y panel `/admin/plataforma`.
+
+3. **Seguridad y acceso sin doble login:**
+   - `SyncAuthGuard` (`src/modules/sync/sync.guard.ts`) autoriza sincronizaciones mediante cabecera privada `X-Sync-Key` (comparada en tiempo constante con `timingSafeEqual` contra `process.env.SYNC_API_KEY`, sin claves fijas en el código fuente) junto con `X-Institute-Id`, o mediante JWT normal.
+   - Protección anti-bots integrada: límite de 180 peticiones/minuto por IP y bloqueo temporal (`429`) tras 10 intentos fallidos de `X-Sync-Key`.
+
+4. **Asistente de sincronización (UI/UX) y rendimiento:**
+   - `SyncSettingsPage.vue` refactorizado como wizard de 4 pasos en lenguaje no técnico, emparejamiento QR (`CapacitorBarcodeScanner`) y servidor en la nube preconfigurado por defecto.
+   - `sync.service.ts` y `syncService.js` optimizados con:
+     - Precarga en memoria de `syncUuid` y `fkRefs`, deduplicación por columnas únicas y guardado por bloques (`repo.save(..., { chunk: 100 })`) con aislamiento por ítem en PostgreSQL.
+     - Paginación con ajuste dinámico de tamaño de lote (`batchSize` adaptable entre `100` y `800` según latencia de red) y conteo exacto de registros locales pendientes (`countPendingChanges` -> `totalToPush`) para barra de progreso lineal (`enviados de totales — faltan X`).
+     - Carga inicial masiva directa SQLite -> Neon Postgres ejecutada (`287,171` registros) con actualización de `sync_state` para sincronizaciones incrementales posteriores.
