@@ -333,6 +333,19 @@
                   </div>
                 </button>
               </div>
+
+              <div v-if="wizard.includeFiles" class="qz-manual-box">
+                <label class="qz-field-label" for="mediaScopeSelect">Alcance de multimedia</label>
+                <select
+                  id="mediaScopeSelect"
+                  v-model="wizard.mediaScope"
+                  class="qz-input"
+                  @change="persistUrls"
+                >
+                  <option value="my_load">Solo mi carga académica y logos (Recomendado)</option>
+                  <option value="all">Toda la institución (Modo servidor / respaldo)</option>
+                </select>
+              </div>
             </section>
 
             <!-- PASO 4: RESUMEN Y EJECUCIÓN -->
@@ -494,6 +507,7 @@ export default {
       cloudUrl: syncState.cloudServerUrl || "",
       lanUrl: syncState.lanServerUrl || "",
       includeFiles: true,
+      mediaScope: syncState.mediaScope || "my_load",
     });
 
     const networkInfo = computed(() => syncState.networkInfo);
@@ -632,6 +646,7 @@ export default {
         await runFullSync({
           direction: wizard.direction,
           includeFiles: wizard.includeFiles,
+          mediaScope: wizard.mediaScope,
         });
         showToast("¡Sincronización completada con éxito!", "success");
       } catch (err) {

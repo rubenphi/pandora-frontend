@@ -16,6 +16,7 @@ const STORAGE_KEYS = {
   LAN_URL: "pandora_lan_server_url",
   CLOUD_URL: "pandora_cloud_server_url",
   CLOUD_TOKEN: "pandora_cloud_token",
+  MEDIA_SCOPE: "pandora_sync_media_scope",
   LAST_SYNC: "pandora_last_sync_at",
 };
 
@@ -25,6 +26,7 @@ export const syncState = reactive({
   lanServerUrl: localStorage.getItem(STORAGE_KEYS.LAN_URL) || "",
   cloudServerUrl:
     localStorage.getItem(STORAGE_KEYS.CLOUD_URL) || DEFAULT_CLOUD_SYNC_URL,
+  mediaScope: localStorage.getItem(STORAGE_KEYS.MEDIA_SCOPE) || "my_load",
   lastSyncAt: localStorage.getItem(STORAGE_KEYS.LAST_SYNC) || null,
   pendingOutboxCount: 0,
   pendingFilesCount: 0,
@@ -138,6 +140,7 @@ export function saveSyncConfig({
   lanRole,
   lanServerUrl,
   cloudServerUrl,
+  mediaScope,
 }) {
   if (mode !== undefined) {
     syncState.mode = mode;
@@ -154,6 +157,10 @@ export function saveSyncConfig({
   if (cloudServerUrl !== undefined) {
     syncState.cloudServerUrl = cloudServerUrl;
     localStorage.setItem(STORAGE_KEYS.CLOUD_URL, cloudServerUrl);
+  }
+  if (mediaScope !== undefined) {
+    syncState.mediaScope = mediaScope;
+    localStorage.setItem(STORAGE_KEYS.MEDIA_SCOPE, mediaScope);
   }
 }
 
@@ -355,6 +362,7 @@ export async function runFullSync(options = {}) {
     silent = false,
     year,
     includeBase,
+    mediaScope,
   } = options;
   const target = getActiveSyncTarget();
   if (!target || !target.targetUrl) {
@@ -388,6 +396,21 @@ export async function runFullSync(options = {}) {
       target.targetType === "cloud"
         ? localStorage.getItem(STORAGE_KEYS.CLOUD_TOKEN) || undefined
         : undefined;
+    let userSyncUuid;
+    try {
+      const storedUser = JSON.parse(localStorage.getItem("usuario") || "null");
+      userSyncUuid = storedUser?.syncUuid || undefined;
+    } catch (_) {
+      userSyncUuid = undefined;
+    }
+    const effectiveMediaScope =
+      mediaScope ||
+      (syncState.mode === "lan" && syncState.lanRole === "server"
+        ? "all"
+        : syncState.mediaScope || "my_load");
+    if (mediaScope) {
+      saveSyncConfig({ mediaScope });
+    }
     const { data: startRes } = await axios.post(
       "/api/sync/client/start",
       {
@@ -395,6 +418,8 @@ export async function runFullSync(options = {}) {
         targetType: target.targetType,
         direction,
         includeFiles,
+        mediaScope: effectiveMediaScope,
+        ...(userSyncUuid ? { userSyncUuid } : {}),
         ...(year ? { year: Number(year) } : {}),
         ...(includeBase !== undefined ? { includeBase } : {}),
         ...(cloudToken ? { remoteAuthToken: cloudToken } : {}),
