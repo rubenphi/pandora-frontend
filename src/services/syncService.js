@@ -478,6 +478,7 @@ export async function runFullSync(options = {}) {
   const {
     direction = "both",
     includeFiles = true,
+    includeDatabase = true,
     silent = false,
     year,
     includeBase,
@@ -538,6 +539,7 @@ export async function runFullSync(options = {}) {
         targetType: target.targetType,
         direction,
         includeFiles,
+        includeDatabase,
         mediaScope: effectiveMediaScope,
         ...(userSyncUuid ? { userSyncUuid } : {}),
         ...(year ? { year: Number(year) } : {}),

@@ -13,14 +13,16 @@
                 aria-label="Volver"
               >
                 <ion-icon :icon="arrowBackOutline"></ion-icon>
-                <span>{{ step > 1 && !shareMode ? 'Paso anterior' : 'Volver' }}</span>
+                <span>{{
+                  step > 1 && !shareMode ? "Paso anterior" : "Volver"
+                }}</span>
               </button>
               <span class="qz-panel-tag">ASISTENTE DE SINCRONIZACIÓN</span>
               <h1 class="qz-panel-title">Compartir y Actualizar</h1>
             </div>
 
             <div class="qz-admin-badge">
-              <span>{{ shareMode ? 'Modo QR' : `Paso ${step} de 4` }}</span>
+              <span>{{ shareMode ? "Modo QR" : `Paso ${step} de 4` }}</span>
             </div>
           </div>
         </div>
@@ -48,18 +50,27 @@
                 <div>
                   <h2 class="qz-wizard-title">Recibir de otro dispositivo</h2>
                   <p class="qz-wizard-sub">
-                    Pídele a tu compañero que elija "Otro dispositivo cercano" y escanee este código QR.
+                    Pídele a tu compañero que elija "Otro dispositivo cercano" y
+                    escanee este código QR.
                   </p>
                 </div>
               </div>
 
               <div v-if="qrDataUrl" class="qz-qr-box">
-                <img :src="qrDataUrl" alt="Código QR de emparejamiento" class="qz-qr-img" />
+                <img
+                  :src="qrDataUrl"
+                  alt="Código QR de emparejamiento"
+                  class="qz-qr-img"
+                />
                 <p class="qz-qr-hint">
-                  Ambos dispositivos deben estar conectados al mismo Wi-Fi o zona portátil.
+                  Ambos dispositivos deben estar conectados al mismo Wi-Fi o
+                  zona portátil.
                 </p>
                 <div class="qz-pair-code">
-                  Dirección: <strong>{{ networkInfo?.primaryUrl || 'Detectando...' }}</strong>
+                  Dirección:
+                  <strong>{{
+                    networkInfo?.primaryUrl || "Detectando..."
+                  }}</strong>
                 </div>
               </div>
 
@@ -91,7 +102,10 @@
                   </div>
                   <div class="qz-choice-text">
                     <strong>Subir y descargar (Completo)</strong>
-                    <span>Envía tu trabajo y recibe las novedades al mismo tiempo.</span>
+                    <span
+                      >Envía tu trabajo y recibe las novedades al mismo
+                      tiempo.</span
+                    >
                   </div>
                 </button>
 
@@ -106,7 +120,10 @@
                   </div>
                   <div class="qz-choice-text">
                     <strong>Solo subir mis datos</strong>
-                    <span>Envía las notas, asistencias y actividades que hiciste aquí.</span>
+                    <span
+                      >Envía las notas, asistencias y actividades que hiciste
+                      aquí.</span
+                    >
                   </div>
                 </button>
 
@@ -121,7 +138,10 @@
                   </div>
                   <div class="qz-choice-text">
                     <strong>Solo descargar datos</strong>
-                    <span>Recibe los cambios y notas nuevas sin enviar nada desde aquí.</span>
+                    <span
+                      >Recibe los cambios y notas nuevas sin enviar nada desde
+                      aquí.</span
+                    >
                   </div>
                 </button>
 
@@ -135,7 +155,10 @@
                   </div>
                   <div class="qz-choice-text">
                     <strong>Mostrar mi QR para recibir de un compañero</strong>
-                    <span>Convierte este dispositivo en punto de encuentro cercano.</span>
+                    <span
+                      >Convierte este dispositivo en punto de encuentro
+                      cercano.</span
+                    >
                   </div>
                 </button>
               </div>
@@ -151,9 +174,15 @@
                   :disabled="isCleaningOrphans"
                   @click="handleCleanupOrphans"
                 >
-                  {{ isCleaningOrphans ? 'Limpiando espacio...' : 'Liberar espacio de archivos sin uso' }}
+                  {{
+                    isCleaningOrphans
+                      ? "Limpiando espacio..."
+                      : "Liberar espacio de archivos sin uso"
+                  }}
                 </button>
-                <p v-if="orphanReport" class="qz-wizard-sub">{{ orphanReport }}</p>
+                <p v-if="orphanReport" class="qz-wizard-sub">
+                  {{ orphanReport }}
+                </p>
               </div>
             </section>
 
@@ -161,7 +190,8 @@
             <section v-else-if="step === 2" class="qz-wizard-card">
               <h2 class="qz-wizard-title">¿Con dónde te vas a conectar?</h2>
               <p class="qz-wizard-sub">
-                Puedes usar el servidor de tu colegio en internet o emparejarte con otro dispositivo cercano.
+                Puedes usar el servidor de tu colegio en internet o emparejarte
+                con otro dispositivo cercano.
               </p>
 
               <div class="qz-two-cols">
@@ -190,7 +220,10 @@
                 <div class="qz-cloud-ready-box">
                   <div class="qz-cloud-ready-text">
                     <strong>Servidor oficial en la nube listo</strong>
-                    <span>Tu equipo se conectará automáticamente con el servidor principal.</span>
+                    <span
+                      >Tu equipo se conectará automáticamente con el servidor
+                      principal.</span
+                    >
                   </div>
                   <button
                     type="button"
@@ -205,7 +238,11 @@
                   class="qz-link-btn"
                   @click="showCustomCloudInput = !showCustomCloudInput"
                 >
-                  {{ showCustomCloudInput ? 'Ocultar dirección' : 'Usar otra dirección de servidor' }}
+                  {{
+                    showCustomCloudInput
+                      ? "Ocultar dirección"
+                      : "Usar otra dirección de servidor"
+                  }}
                 </button>
                 <div v-if="showCustomCloudInput" class="qz-input-row">
                   <input
@@ -239,12 +276,19 @@
                   >
                     <ion-icon :icon="searchOutline"></ion-icon>
                     <span>
-                      {{ syncState.isDiscovering ? 'Buscando dispositivos cercanos...' : 'Buscar dispositivos en este Wi-Fi' }}
+                      {{
+                        syncState.isDiscovering
+                          ? "Buscando dispositivos cercanos..."
+                          : "Buscar dispositivos en este Wi-Fi"
+                      }}
                     </span>
                   </button>
                 </div>
 
-                <div v-if="syncState.discoveredServers.length > 0" class="qz-discovered-list">
+                <div
+                  v-if="syncState.discoveredServers.length > 0"
+                  class="qz-discovered-list"
+                >
                   <div
                     v-for="srv in syncState.discoveredServers"
                     :key="srv.url"
@@ -261,7 +305,9 @@
                 </div>
 
                 <div class="qz-manual-box">
-                  <label class="qz-field-label" for="lanAddr">O escribe la dirección manualmente</label>
+                  <label class="qz-field-label" for="lanAddr"
+                    >O escribe la dirección manualmente</label
+                  >
                   <div class="qz-input-row">
                     <input
                       id="lanAddr"
@@ -299,51 +345,94 @@
             <section v-else-if="step === 3" class="qz-wizard-card">
               <h2 class="qz-wizard-title">¿Qué deseas incluir?</h2>
               <p class="qz-wizard-sub">
-                Si tienes internet lento, puedes sincronizar primero solo las notas y dejar las fotos para después.
+                Si tienes internet lento, puedes sincronizar primero solo las
+                notas y dejar las fotos para después.
               </p>
 
               <div class="qz-choice-list">
                 <button
                   type="button"
                   class="qz-choice-card"
-                  :class="{ 'is-selected': wizard.includeFiles === true }"
-                  @click="pickContent(true)"
+                  :class="{
+                    'is-selected':
+                      wizard.includeFiles === true &&
+                      wizard.includeDatabase === true,
+                  }"
+                  @click="pickContent(true, true)"
                 >
                   <div class="qz-card-icon-squircle qz-icon--purple">
                     <ion-icon :icon="documentsOutline"></ion-icon>
                   </div>
                   <div class="qz-choice-text">
                     <strong>Todo (notas, registros, fotos y documentos)</strong>
-                    <span>Copia completa incluyendo evidencias y material de apoyo.</span>
+                    <span
+                      >Copia completa incluyendo evidencias y material de
+                      apoyo.</span
+                    >
                   </div>
                 </button>
 
                 <button
                   type="button"
                   class="qz-choice-card"
-                  :class="{ 'is-selected': wizard.includeFiles === false }"
-                  @click="pickContent(false)"
+                  :class="{
+                    'is-selected':
+                      wizard.includeFiles === false &&
+                      wizard.includeDatabase === true,
+                  }"
+                  @click="pickContent(false, true)"
                 >
                   <div class="qz-card-icon-squircle qz-icon--cyan">
                     <ion-icon :icon="listOutline"></ion-icon>
                   </div>
                   <div class="qz-choice-text">
                     <strong>Solo notas y registros</strong>
-                    <span>Muy rápido y liviano. No transfiere fotos ni archivos PDF.</span>
+                    <span
+                      >Muy rápido y liviano. No transfiere fotos ni archivos
+                      PDF.</span
+                    >
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  class="qz-choice-card"
+                  :class="{
+                    'is-selected':
+                      wizard.includeFiles === true &&
+                      wizard.includeDatabase === false,
+                  }"
+                  @click="pickContent(true, false)"
+                >
+                  <div class="qz-card-icon-squircle qz-icon--emerald">
+                    <ion-icon :icon="cloudDownloadOutline"></ion-icon>
+                  </div>
+                  <div class="qz-choice-text">
+                    <strong>Solo fotos, videos y documentos</strong>
+                    <span
+                      >Ideal para transferir multimedia en red local sin volver
+                      a revisar la base de datos.</span
+                    >
                   </div>
                 </button>
               </div>
 
               <div v-if="wizard.includeFiles" class="qz-manual-box">
-                <label class="qz-field-label" for="mediaScopeSelect">Alcance de multimedia</label>
+                <label class="qz-field-label" for="mediaScopeSelect"
+                  >Alcance de multimedia</label
+                >
                 <select
                   id="mediaScopeSelect"
                   v-model="wizard.mediaScope"
                   class="qz-input"
                   @change="persistUrls"
                 >
-                  <option value="my_load">Solo mi carga académica y logos (Recomendado)</option>
-                  <option value="all">Toda la institución (Modo servidor / respaldo)</option>
+                  <option value="my_load">
+                    Solo mi carga académica y logos (Recomendado)
+                  </option>
+                  <option value="all">
+                    Toda la institución (Modo servidor / respaldo)
+                  </option>
                 </select>
               </div>
             </section>
@@ -360,15 +449,28 @@
                 </div>
                 <div class="qz-summary-row">
                   <span>Conexión:</span>
-                  <strong>{{ wizard.targetType === 'cloud' ? 'Servidor en la nube' : 'Dispositivo cercano' }}</strong>
+                  <strong>{{
+                    wizard.targetType === "cloud"
+                      ? "Servidor en la nube"
+                      : "Dispositivo cercano"
+                  }}</strong>
                 </div>
                 <div class="qz-summary-row">
                   <span>Contenido:</span>
-                  <strong>{{ wizard.includeFiles ? 'Todo (datos y archivos)' : 'Solo notas y registros' }}</strong>
+                  <strong>{{
+                    !wizard.includeDatabase
+                      ? "Solo fotos, videos y documentos"
+                      : wizard.includeFiles
+                      ? "Todo (datos y archivos)"
+                      : "Solo notas y registros"
+                  }}</strong>
                 </div>
               </div>
 
-              <div v-if="syncState.isSyncing || syncState.progress > 0" class="qz-progress-wrap">
+              <div
+                v-if="syncState.isSyncing || syncState.progress > 0"
+                class="qz-progress-wrap"
+              >
                 <div class="qz-progress-header">
                   <span>{{ syncState.stepMessage }}</span>
                   <span>{{ syncState.progress }}%</span>
@@ -392,7 +494,9 @@
                 @click="handleRunWizard"
               >
                 <ion-icon :icon="syncOutline"></ion-icon>
-                <span>{{ syncState.isSyncing ? 'Sincronizando...' : 'Comenzar ahora' }}</span>
+                <span>{{
+                  syncState.isSyncing ? "Sincronizando..." : "Comenzar ahora"
+                }}</span>
               </button>
             </section>
 
@@ -400,7 +504,9 @@
             <section v-if="!shareMode" class="qz-wizard-card qz-history-card">
               <h2 class="qz-wizard-title">Historial de años anteriores</h2>
               <p class="qz-wizard-sub">
-                Por defecto se sincronizan los datos base y el año en curso. Si necesitas consultar notas o registros de un año pasado, descárgalo aquí.
+                Por defecto se sincronizan los datos base y el año en curso. Si
+                necesitas consultar notas o registros de un año pasado,
+                descárgalo aquí.
               </p>
 
               <div class="qz-input-row">
@@ -409,11 +515,7 @@
                   class="qz-input"
                   aria-label="Seleccionar año histórico"
                 >
-                  <option
-                    v-for="yr in availableYears"
-                    :key="yr"
-                    :value="yr"
-                  >
+                  <option v-for="yr in availableYears" :key="yr" :value="yr">
                     Año {{ yr }}
                   </option>
                 </select>
@@ -446,7 +548,13 @@
 <script>
 import { reactive, ref, computed } from "vue";
 import { useRouter } from "vue-router";
-import { IonPage, IonContent, IonIcon, IonToast, onIonViewWillEnter } from "@ionic/vue";
+import {
+  IonPage,
+  IonContent,
+  IonIcon,
+  IonToast,
+  onIonViewWillEnter,
+} from "@ionic/vue";
 import {
   CapacitorBarcodeScanner,
   CapacitorBarcodeScannerTypeHint,
@@ -507,6 +615,7 @@ export default {
       cloudUrl: syncState.cloudServerUrl || "",
       lanUrl: syncState.lanServerUrl || "",
       includeFiles: true,
+      includeDatabase: true,
       mediaScope: syncState.mediaScope || "my_load",
     });
 
@@ -570,8 +679,9 @@ export default {
       persistUrls();
     }
 
-    function pickContent(includeFiles) {
+    function pickContent(includeFiles, includeDatabase = true) {
       wizard.includeFiles = includeFiles;
+      wizard.includeDatabase = includeDatabase;
       step.value = 4;
     }
 
@@ -581,7 +691,10 @@ export default {
       const info = await fetchNetworkInfo();
       const url = info?.primaryUrl;
       if (url) {
-        qrDataUrl.value = await QRCode.toDataURL(url, { width: 220, margin: 1 }).catch(() => "");
+        qrDataUrl.value = await QRCode.toDataURL(url, {
+          width: 220,
+          margin: 1,
+        }).catch(() => "");
       }
     }
 
@@ -599,7 +712,10 @@ export default {
     async function handleDiscover() {
       const found = await discoverLanServers();
       if (found.length === 0) {
-        showToast("No se encontraron otros dispositivos en esta red Wi-Fi", "warning");
+        showToast(
+          "No se encontraron otros dispositivos en esta red Wi-Fi",
+          "warning",
+        );
       } else {
         showToast(`Se encontraron ${found.length} dispositivo(s)`, "success");
       }
@@ -609,7 +725,8 @@ export default {
       try {
         const result = await CapacitorBarcodeScanner.scanBarcode({
           hint: CapacitorBarcodeScannerTypeHint.QR_CODE,
-          scanInstructions: "Apunta la cámara al código QR del otro dispositivo",
+          scanInstructions:
+            "Apunta la cámara al código QR del otro dispositivo",
           scanButton: false,
         });
         const val = String(result?.ScanResult || "").trim();
@@ -619,7 +736,10 @@ export default {
         if (val.startsWith("http://") || val.startsWith("https://")) {
           selectLanDevice(val);
         } else {
-          showToast("El código QR escaneado no corresponde a un dispositivo válido", "warning");
+          showToast(
+            "El código QR escaneado no corresponde a un dispositivo válido",
+            "warning",
+          );
         }
       } catch (err) {
         const msg =
@@ -636,7 +756,10 @@ export default {
         await testRemoteSyncServer(url);
         showToast("Conexión exitosa con el destino", "success");
       } catch (_) {
-        showToast("No se pudo conectar. Verifica la dirección o la red.", "danger");
+        showToast(
+          "No se pudo conectar. Verifica la dirección o la red.",
+          "danger",
+        );
       }
     }
 
@@ -646,11 +769,15 @@ export default {
         await runFullSync({
           direction: wizard.direction,
           includeFiles: wizard.includeFiles,
+          includeDatabase: wizard.includeDatabase,
           mediaScope: wizard.mediaScope,
         });
         showToast("¡Sincronización completada con éxito!", "success");
       } catch (err) {
-        showToast(err?.message || "No se pudo completar la sincronización", "danger");
+        showToast(
+          err?.message || "No se pudo completar la sincronización",
+          "danger",
+        );
       }
     }
 
@@ -659,9 +786,15 @@ export default {
         persistUrls();
         step.value = 4;
         await syncHistoricalYear(selectedHistoryYear.value, false);
-        showToast(`¡Datos del año ${selectedHistoryYear.value} descargados!`, "success");
+        showToast(
+          `¡Datos del año ${selectedHistoryYear.value} descargados!`,
+          "success",
+        );
       } catch (err) {
-        showToast(err?.message || "No se pudo descargar el año seleccionado", "danger");
+        showToast(
+          err?.message || "No se pudo descargar el año seleccionado",
+          "danger",
+        );
       }
     }
 
