@@ -37,6 +37,7 @@ export const syncState = reactive({
   currentStep: "",
   stepMessage: "",
   errorMessage: "",
+  lastSummary: null,
   networkInfo: null,
   discoveredServers: [],
   isDiscovering: false,
@@ -47,6 +48,7 @@ export const restoreBanner = reactive({
   phase: "idle", // 'idle' | 'syncing' | 'done' | 'error'
   title: "",
   message: "",
+  stats: null,
 });
 
 export function dismissRestoreBanner() {
@@ -54,6 +56,25 @@ export function dismissRestoreBanner() {
   restoreBanner.phase = "idle";
   restoreBanner.title = "";
   restoreBanner.message = "";
+  restoreBanner.stats = null;
+}
+
+function extractSyncSummary(results) {
+  if (!results || typeof results !== "object") return null;
+  const s = results.summary || {};
+  return {
+    pushedRecords: Number(s.pushedRecords ?? results.push?.totalMoved ?? 0),
+    pulledRecords: Number(s.pulledRecords ?? results.pull?.totalMoved ?? 0),
+    uploadedFiles: Number(
+      s.uploadedFiles ?? results.upload_files?.uploaded ?? 0,
+    ),
+    downloadedFiles: Number(
+      s.downloadedFiles ?? results.download_files?.downloaded ?? 0,
+    ),
+    direction: s.direction || null,
+    includeDatabase: s.includeDatabase !== false,
+    includeFiles: s.includeFiles !== false,
+  };
 }
 
 async function refreshSessionCachesAfterRestore() {
@@ -143,6 +164,7 @@ async function refreshSessionCachesAfterRestore() {
 export async function startCloudAccountRestore() {
   restoreBanner.active = true;
   restoreBanner.phase = "syncing";
+  restoreBanner.stats = null;
   restoreBanner.title = "Sincronizando tus datos desde la nube";
   restoreBanner.message =
     "Se detectó una instalación nueva. Estamos descargando tus registros de base de datos (cursos, notas y configuraciones)...";
@@ -154,15 +176,25 @@ export async function startCloudAccountRestore() {
       silent: false,
     });
     await refreshSessionCachesAfterRestore();
-    const pulled = Number(res?.summary?.pulledRecords ?? res?.pull?.totalMoved ?? 0);
+    const summary = extractSyncSummary(res) || {
+      pushedRecords: 0,
+      pulledRecords: 0,
+      uploadedFiles: 0,
+      downloadedFiles: 0,
+    };
+    const pulled = summary.pulledRecords;
     restoreBanner.active = true;
     restoreBanner.phase = "done";
+    restoreBanner.stats = summary;
     restoreBanner.title = "Base de datos sincronizada";
     restoreBanner.message =
-      `Se descargaron ${pulled.toLocaleString()} registros de base de datos. Para obtener los archivos multimedia y PDF, realiza una sincronización manual.`;
+      pulled > 0
+        ? `Se descargaron ${pulled.toLocaleString()} registros de base de datos. Para obtener los archivos multimedia y PDF, realiza una sincronización manual.`
+        : "No se encontraron registros nuevos en la nube (0 descargados). Si tus datos están en otro dispositivo, súbelos primero desde ese equipo.";
   } catch (err) {
     restoreBanner.active = true;
     restoreBanner.phase = "error";
+    restoreBanner.stats = null;
     restoreBanner.title = "No se completó la sincronización";
     restoreBanner.message =
       err?.message ||
@@ -356,6 +388,14 @@ function applyJobProgressToState(job) {
   if (!syncState.isSilentSync) {
     syncState.stepMessage = job.stepMessage || "";
     syncState.errorMessage = job.errorMessage || "";
+    if (!job.isSyncing && job.currentStep === "done" && job.results) {
+      syncState.lastSummary = extractSyncSummary(job.results);
+    } else if (
+      job.currentStep === "error" ||
+      job.currentStep === "cancelled"
+    ) {
+      syncState.lastSummary = null;
+    }
   }
   if (job.lastSyncAt) {
     syncState.lastSyncAt = job.lastSyncAt;
@@ -507,6 +547,7 @@ export async function runFullSync(options = {}) {
   syncState.isSilentSync = Boolean(silent);
   if (!silent) {
     syncState.errorMessage = "";
+    syncState.lastSummary = null;
     syncState.progress = 5;
     syncState.currentStep = "starting";
     syncState.stepMessage = "Iniciando sincronización en segundo plano...";

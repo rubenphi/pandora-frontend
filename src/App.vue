@@ -37,6 +37,21 @@
         <h2 class="qz-restore-card__title">{{ restoreBanner.title }}</h2>
         <p class="qz-restore-card__msg">{{ restoreBanner.message }}</p>
 
+        <div
+          v-if="restoreBanner.phase === 'done' && restoreMetrics.length > 0"
+          class="qz-restore-card__stats"
+          :class="{ 'is-single': restoreMetrics.length === 1 }"
+        >
+          <div
+            v-for="item in restoreMetrics"
+            :key="item.key"
+            class="qz-restore-card__stat"
+          >
+            <span>{{ item.label }}</span>
+            <strong>{{ item.value.toLocaleString() }}</strong>
+          </div>
+        </div>
+
         <div v-if="restoreBanner.phase === 'syncing'" class="qz-restore-card__progress-wrap">
           <div class="qz-restore-card__bar">
             <div
@@ -108,6 +123,45 @@ export default defineComponent({
       if (restoreBanner.phase === "error") return alertCircleOutline;
       return cloudDownloadOutline;
     });
+    const restoreMetrics = computed(() => {
+      const s = restoreBanner.stats;
+      if (!s) return [];
+      const dir = s.direction || "download";
+      const items = [];
+      if (s.includeDatabase !== false) {
+        if (dir !== "download") {
+          items.push({
+            key: "pushedRecords",
+            label: "Registros subidos",
+            value: Number(s.pushedRecords || 0),
+          });
+        }
+        if (dir !== "upload") {
+          items.push({
+            key: "pulledRecords",
+            label: "Registros descargados",
+            value: Number(s.pulledRecords || 0),
+          });
+        }
+      }
+      if (s.includeFiles === true) {
+        if (dir !== "download") {
+          items.push({
+            key: "uploadedFiles",
+            label: "Archivos subidos",
+            value: Number(s.uploadedFiles || 0),
+          });
+        }
+        if (dir !== "upload") {
+          items.push({
+            key: "downloadedFiles",
+            label: "Archivos descargados",
+            value: Number(s.downloadedFiles || 0),
+          });
+        }
+      }
+      return items;
+    });
     const goToSyncSettings = () => {
       dismissRestoreBanner();
       void router.push("/admin/sincronizacion");
@@ -118,6 +172,7 @@ export default defineComponent({
       syncState,
       restoreBanner,
       restoreIcon,
+      restoreMetrics,
       dismissRestoreBanner,
       goToSyncSettings,
     };
@@ -338,6 +393,38 @@ html.dark .selectedCell:after,
   opacity: 0.86;
 }
 
+.qz-restore-card__stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 16px;
+  text-align: left;
+}
+
+.qz-restore-card__stats.is-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.qz-restore-card__stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(106, 90, 224, 0.08);
+  border: 1px solid rgba(106, 90, 224, 0.14);
+}
+
+.qz-restore-card__stat span {
+  font-size: 0.72rem;
+  opacity: 0.78;
+}
+
+.qz-restore-card__stat strong {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
 .qz-restore-card__bar {
   width: 100%;
   height: 10px;
@@ -398,11 +485,22 @@ html.dark .qz-restore-card,
   border-color: rgba(255, 255, 255, 0.14);
 }
 
+body.dark .qz-restore-card__stat,
+html.dark .qz-restore-card__stat,
+.dark .qz-restore-card__stat {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
 @media (prefers-color-scheme: dark) {
   body:not(.light) .qz-restore-card {
     background: #1f193d;
     color: #f7f7fd;
     border-color: rgba(255, 255, 255, 0.14);
+  }
+  body:not(.light) .qz-restore-card__stat {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.12);
   }
 }
 </style>

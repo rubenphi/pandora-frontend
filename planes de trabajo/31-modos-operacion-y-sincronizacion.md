@@ -1,7 +1,7 @@
 # Plan de trabajo — Modos de operación (Local, LAN y Nube) y motor de sincronización offline-first
 
 - **Origen:** Requerimiento interno de arquitectura (operación en 1 dispositivo, red local compartida con servidor LAN, y servidor en la nube con trabajo offline)
-- **Estado:** Por implementar
+- **Estado:** En curso
 - **Prioridad:** Alta
 - **Destino sugerido en Pandora:**
   - Backend (`pandora-nest`):
@@ -142,7 +142,7 @@ A partir de la revisión de los módulos actuales en `pandora-nest/src`:
 
 3. **Seguridad y acceso sin doble login:**
    - `SyncAuthGuard` (`src/modules/sync/sync.guard.ts`) autoriza sincronizaciones mediante cabecera privada `X-Sync-Key` (comparada en tiempo constante con `timingSafeEqual` contra `process.env.SYNC_API_KEY`, sin claves fijas en el código fuente) junto con `X-Institute-Id`, o mediante JWT normal.
-   - Protección anti-bots integrada: límite de 180 peticiones/minuto por IP y bloqueo temporal (`429`) tras 10 intentos fallidos de `X-Sync-Key`.
+   - Protección anti-bots integrada: límite de 2000 peticiones/minuto por IP (soporte para transferencias de archivos en LAN) y bloqueo temporal (`429`) tras 10 intentos fallidos de `X-Sync-Key`, con fallback a JWT válido cuando `Authorization` viene presente.
 
 4. **Asistente de sincronización (UI/UX) y rendimiento:**
    - `SyncSettingsPage.vue` refactorizado como wizard de 4 pasos en lenguaje no técnico, emparejamiento QR (`CapacitorBarcodeScanner`) y servidor en la nube preconfigurado por defecto.
@@ -150,3 +150,26 @@ A partir de la revisión de los módulos actuales en `pandora-nest/src`:
      - Precarga en memoria de `syncUuid` y `fkRefs`, deduplicación por columnas únicas y guardado por bloques (`repo.save(..., { chunk: 100 })`) con aislamiento por ítem en PostgreSQL.
      - Paginación con ajuste dinámico de tamaño de lote (`batchSize` adaptable entre `100` y `800` según latencia de red) y conteo exacto de registros locales pendientes (`countPendingChanges` -> `totalToPush`) para barra de progreso lineal (`enviados de totales — faltan X`).
      - Carga inicial masiva directa SQLite -> Neon Postgres ejecutada (`287,171` registros) con actualización de `sync_state` para sincronizaciones incrementales posteriores.
+
+5. **Job en segundo plano, concurrencia y ciclo de vida (`sync.service.ts`, `syncService.js`, `App.vue`):**
+   - Job asíncrono en backend (`POST /api/sync/client/start`, `GET /api/sync/client/progress`, `POST /api/sync/client/cancel`) con SQLite `WAL` + `busy_timeout = 5000`, corte seguro `pushCutoff` en `sync_outbox` y orden `push -> pull` para evitar perder cambios creados durante la sincronización.
+   - Auto-sync silencioso (solo BD, `includeFiles: false`) disparado por eventos de ciclo de vida (`initAutoSync`: arranque, `appStateChange`, `visibilitychange`, `online`) con verificación previa de internet/servidor para mostrar error claro en sincronización manual sin red.
+   - Screen Wake Lock (`navigator.wakeLock`) activo únicamente durante sincronizaciones visibles (manual o inicial).
+
+6. **Restauración inicial desde el login y optimización por año (`auth.service.ts`, `LoginPage.vue`, `sync.service.ts`):**
+   - Respaldo de login en nube (`tryCloudFallbackLogin`) cuando la BD local está vacía, conservando `cloudAccessToken`, limpiando `sync_outbox` semilla y refrescando cachés de sesión (`teacherAssignments`, `cursosUsuario`, `periodos`) al terminar la descarga inicial.
+   - Paginación *keyset* en `pullChanges`, inserción masiva en `applyRemoteBatch`, *pipelining* red + SQLite, lotes de hasta `3000` en descarga inicial/histórica y filtrado por año lectivo (datos base + año en curso por defecto, más selector de años históricos en `SyncSettingsPage.vue`).
+   - Traducción por `syncUuid` para IDs polimórficos/sueltos (`Grade.gradableId`, `ReinforcementGradableItem.gradableId`, `LessonItem.contentId`, `PeriodReportUnlockGrant`, `PeriodReportAudit`, `StudentCriterionPermission`, `FixedOrderGrant`, `InvitationAudit`, `BrandingAudit`), rutas de `AttendanceRecord`, `LessonPlan`, `Observation` (`curso`) y `ObservationDescargo` (`observacion`), y separación estricta `quiz`/`activity` en `grades.service.ts`.
+
+7. **Multimedia en LAN/Nube y descarga a demanda (`sync.service.ts`, `files.service.ts`, `SyncSettingsPage.vue`):**
+   - Manifiesto multimedia (`GET /api/sync/files/manifest`) con verificación real en GCS, caché por ruta/tamaño en `indexLocalUploads`, 3 workers en paralelo con progreso en vivo, `uploadedToTarget: true` en archivos descargados, filtro por alcance (`my_load` para uso diario vs `all` para servidor LAN), opción **"Solo fotos y documentos (sin BD)"**, y descarga automática a demanda en `FilesService`/`FilesController`.
+   - Navegación hacia pasos anteriores en los círculos del stepper y eliminación de la búsqueda automática Wi-Fi en `SyncSettingsPage.vue`.
+
+---
+
+## 6. Pendiente por ajustar
+
+- *(Sin pendientes críticos)* **Resumen numérico final de registros y archivos (manual e inicial) — Implementado:**
+  - `SyncService` (`sync.service.ts`) genera `results.summary` (`pushedRecords`, `pulledRecords`, `uploadedFiles`, `downloadedFiles`) al finalizar el job.
+  - `syncService.js` expone `syncState.lastSummary` y `restoreBanner.stats`, mostrando un mensaje explícito cuando `pulledRecords === 0` en la restauración inicial.
+  - `SyncSettingsPage.vue` (Paso 4) y `App.vue` (modal de restauración inicial) muestran el desglose numérico en 4 métricas (`Registros subidos`, `Registros descargados`, `Archivos subidos`, `Archivos descargados`), con aviso claro cuando todos los contadores marcan `0`.

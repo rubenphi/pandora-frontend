@@ -383,8 +383,13 @@ ion-modal *::after::-webkit-scrollbar {
 
 .qz-select-field {
   position: relative;
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
   background: var(--qz-color-card-bg, #ffffff);
   border: 1.5px solid var(--qz-color-border, rgba(106, 90, 224, 0.15));
   border-radius: var(--qz-radius-md, 14px);
@@ -392,6 +397,10 @@ ion-modal *::after::-webkit-scrollbar {
   padding: 0 12px;
   transition: all 0.2s ease;
   box-sizing: border-box;
+}
+
+.qz-select-field:not(:has(.qz-select-icon, > ion-icon)) {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .qz-select-field:hover,
@@ -416,12 +425,17 @@ ion-modal *::after::-webkit-scrollbar {
 .qz-select-field ion-select,
 .qz-select-input {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 100%;
   display: flex;
   align-items: center;
+  overflow: hidden;
+  contain: inline-size;
+  box-sizing: border-box;
   border-radius: var(--qz-radius-md, 14px);
-  --padding-start: 12px;
-  --padding-end: 12px;
+  --padding-start: 4px;
+  --padding-end: 8px;
   --padding-top: 10px;
   --padding-bottom: 10px;
   font-size: 14px;
@@ -436,15 +450,21 @@ ion-modal *::after::-webkit-scrollbar {
   display: flex;
   align-items: center;
   width: 100%;
+  min-width: 0;
   height: 100%;
+  overflow: hidden;
   border-radius: var(--qz-radius-md, 14px);
 }
 
 .qz-custom-select::part(text),
 .qz-select-field ion-select::part(text),
 .qz-select-input::part(text) {
-  display: flex;
-  align-items: center;
+  display: block;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-weight: 600;
   color: var(--qz-color-text-main, #0c092a);
 }
@@ -455,6 +475,7 @@ ion-modal *::after::-webkit-scrollbar {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   color: var(--qz-color-purple-primary, #6a5ae0);
   opacity: 0.8;
   font-size: 18px;
