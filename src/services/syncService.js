@@ -225,6 +225,38 @@ export async function testRemoteSyncServer(url) {
 }
 
 let activePollPromise = null;
+let screenWakeLock = null;
+
+async function acquireSyncWakeLock() {
+  try {
+    if (
+      typeof navigator === "undefined" ||
+      !navigator.wakeLock ||
+      typeof navigator.wakeLock.request !== "function"
+    ) {
+      return;
+    }
+    if (screenWakeLock) return;
+    screenWakeLock = await navigator.wakeLock.request("screen");
+    screenWakeLock.addEventListener("release", () => {
+      screenWakeLock = null;
+    });
+  } catch (_) {
+    screenWakeLock = null;
+  }
+}
+
+async function releaseSyncWakeLock() {
+  try {
+    if (screenWakeLock) {
+      await screenWakeLock.release();
+    }
+  } catch (_) {
+    // Ignorar si ya fue liberado por el sistema
+  } finally {
+    screenWakeLock = null;
+  }
+}
 
 function applyJobProgressToState(job) {
   if (!job) return;
@@ -297,6 +329,7 @@ async function pollClientSyncJob(silent = false) {
       throw err;
     } finally {
       activePollPromise = null;
+      void releaseSyncWakeLock();
     }
   })();
 
@@ -389,6 +422,7 @@ export async function runFullSync(options = {}) {
     syncState.progress = 5;
     syncState.currentStep = "starting";
     syncState.stepMessage = "Iniciando sincronización en segundo plano...";
+    void acquireSyncWakeLock();
   }
 
   try {
@@ -429,6 +463,7 @@ export async function runFullSync(options = {}) {
     applyJobProgressToState(startRes);
     return await pollClientSyncJob(silent);
   } catch (err) {
+    void releaseSyncWakeLock();
     syncState.isSyncing = false;
     syncState.isSilentSync = false;
     if (silent) {
@@ -516,10 +551,13 @@ export function initAutoSync() {
     });
   }
 
-  // 3. Al cambiar entre primer plano y segundo plano (Capacitor)
+  // 3. Al cambiar de estado entre primer plano y segundo plano (Capacitor)
   try {
     App.addListener("appStateChange", ({ isActive }) => {
       if (isActive) {
+        if (syncState.isSyncing && !syncState.isSilentSync) {
+          void acquireSyncWakeLock();
+        }
         void trySilentSync({ direction: "both", minIntervalMs: 5 * 60 * 1000 });
       } else {
         void trySilentSync({
@@ -533,10 +571,14 @@ export function initAutoSync() {
     // Entorno web puro sin plugin nativo
   }
 
-  // 4. Respaldo en navegador cuando la pestaña pasa a oculta
+  // 4. Respaldo en navegador cuando la pestaña pasa a oculta o visible
   if (typeof document !== "undefined") {
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "hidden") {
+      if (document.visibilityState === "visible") {
+        if (syncState.isSyncing && !syncState.isSilentSync) {
+          void acquireSyncWakeLock();
+        }
+      } else if (document.visibilityState === "hidden") {
         void trySilentSync({
           direction: "upload",
           minIntervalMs: 30 * 1000,
