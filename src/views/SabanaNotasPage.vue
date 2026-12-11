@@ -776,7 +776,7 @@
 </template>
 
 <script>
-import { ref, computed, onMounted, watch } from "vue";
+import { ref, computed, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import axios from "axios";
 import XLSX from "xlsx-js-style";
@@ -789,6 +789,7 @@ import {
   IonSelect,
   IonSelectOption,
   IonInput,
+  onIonViewWillEnter,
 } from "@ionic/vue";
 import {
   arrowBackOutline,
@@ -1248,7 +1249,7 @@ export default {
       syncFiltersToQuery,
     );
 
-    onMounted(async () => {
+    onIonViewWillEnter(async () => {
       restoreFiltersFromQuery();
       syncNameOrder();
       await cargarCatalogos();

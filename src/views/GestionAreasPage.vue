@@ -32,13 +32,14 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref } from 'vue';
 import axios from 'axios';
 import { tokenHeader, usuarioGet } from '../globalService';
 import { 
   IonPage, IonHeader, IonToolbar, IonTitle, IonContent, 
   IonList, IonItem, IonLabel, IonButton, IonIcon, IonButtons, IonBackButton,
-  alertController
+  alertController,
+  onIonViewWillEnter
 } from '@ionic/vue';
 import { createOutline, trashOutline } from 'ionicons/icons';
 
@@ -164,7 +165,7 @@ const confirmDelete = async (area) => {
   await alert.present();
 };
 
-onMounted(() => {
+onIonViewWillEnter(() => {
   getAreas();
 });
 </script>

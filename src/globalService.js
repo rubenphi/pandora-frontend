@@ -527,7 +527,12 @@ export function adminOprofesor() {
 export function adminOdirectivo() {
   tokenHeader();
   const rol = normalizeRol(usuarioGet()?.rol);
-  if (rol === "admin" || rol === "director" || rol === "coordinator") {
+  if (
+    rol === "superadmin" ||
+    rol === "admin" ||
+    rol === "director" ||
+    rol === "coordinator"
+  ) {
     return true;
   } else if (rol === "student" || rol === "user") {
     return false;

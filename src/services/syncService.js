@@ -103,6 +103,7 @@ async function refreshSessionCachesAfterRestore() {
     const userRole = user.rol;
     if (
       userRole === "teacher" ||
+      userRole === "superadmin" ||
       userRole === "admin" ||
       userRole === "director" ||
       userRole === "coordinator"
@@ -728,6 +729,73 @@ export async function cleanupOrphanFiles(dryRun = false) {
   if (!dryRun) {
     await refreshSyncStatus();
   }
+  return data;
+}
+
+function getCloudCleanupConfig() {
+  const baseUrl = String(
+    syncState.cloudServerUrl || DEFAULT_CLOUD_SYNC_URL || "",
+  )
+    .trim()
+    .replace(/\/+$/, "");
+  if (!baseUrl) {
+    throw new Error("No hay una URL de servidor en la nube configurada.");
+  }
+  const cloudToken = localStorage.getItem(STORAGE_KEYS.CLOUD_TOKEN);
+  const baseConfig = tokenHeader() || { headers: {} };
+  const headers = { ...(baseConfig.headers || {}) };
+  if (cloudToken) {
+    headers.Authorization = `Bearer ${cloudToken}`;
+  }
+  return { baseUrl, config: { ...baseConfig, headers } };
+}
+
+export async function previewYearFilesCleanup(year) {
+  const { data } = await axios.post(
+    "/api/sync/files/cleanup-by-year",
+    { year: Number(year), dryRun: true },
+    tokenHeader(),
+  );
+  return data;
+}
+
+export async function cleanupLocalYearFiles(year) {
+  const { data } = await axios.post(
+    "/api/sync/files/cleanup-by-year",
+    { year: Number(year), dryRun: false },
+    tokenHeader(),
+  );
+  await refreshSyncStatus();
+  return data;
+}
+
+export async function previewCloudYearFilesCleanup(year) {
+  const { baseUrl, config } = getCloudCleanupConfig();
+  const { data } = await axios.post(
+    `${baseUrl}/api/sync/cloud/files/cleanup-by-year`,
+    { year: Number(year), dryRun: true },
+    config,
+  );
+  return data;
+}
+
+export async function cleanupCloudYearFiles(year) {
+  const { baseUrl, config } = getCloudCleanupConfig();
+  const { data } = await axios.post(
+    `${baseUrl}/api/sync/cloud/files/cleanup-by-year`,
+    { year: Number(year), dryRun: false },
+    config,
+  );
+  return data;
+}
+
+export async function cleanupCloudOrphanFiles(dryRun = false) {
+  const { baseUrl, config } = getCloudCleanupConfig();
+  const { data } = await axios.post(
+    `${baseUrl}/api/sync/cloud/files/cleanup-orphans`,
+    { dryRun: Boolean(dryRun) },
+    config,
+  );
   return data;
 }
 

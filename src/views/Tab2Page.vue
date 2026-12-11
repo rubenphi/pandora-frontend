@@ -151,6 +151,7 @@ export default {
 
     const userRoleLabel = computed(() => {
       const rol = user.value?.rol;
+      if (rol === "superadmin") return "SuperAdmin";
       if (rol === "admin") return "Administrador";
       if (rol === "teacher") return "Profesor";
       if (rol === "student") return "Estudiante";

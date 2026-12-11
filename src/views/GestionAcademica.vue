@@ -1213,7 +1213,7 @@
 <script setup>
 import { formatPersonName } from "../utils/nameFormat.js";
 import axios from "axios";
-import { ref, computed, onMounted } from "vue";
+import { ref, computed } from "vue";
 import { useRouter } from "vue-router";
 import {
   tokenHeader,
@@ -1231,6 +1231,7 @@ import {
   IonSelect,
   IonSelectOption,
   alertController,
+  onIonViewWillEnter,
 } from "@ionic/vue";
 import {
   createOutline,
@@ -2448,7 +2449,7 @@ const reactivatePeriod = async (period) => {
   await alert.present();
 };
 
-onMounted(async () => {
+const loadAcademicData = async () => {
   usuario.value = usuarioGet();
   if (usuario.value) {
     await Promise.all([
@@ -2458,6 +2459,10 @@ onMounted(async () => {
       fetchEducationGradeLevels(),
     ]);
   }
+};
+
+onIonViewWillEnter(async () => {
+  await loadAcademicData();
 });
 </script>
 

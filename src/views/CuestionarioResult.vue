@@ -27,7 +27,7 @@
             </button>
 
             <button
-              v-if="usuario?.rol == 'admin'"
+              v-if="usuario?.rol == 'admin' || usuario?.rol == 'superadmin'"
               type="button"
               class="qz-circle-btn"
               title="Ordenar por Nombre"

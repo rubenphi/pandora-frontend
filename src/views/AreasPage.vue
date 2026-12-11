@@ -562,13 +562,15 @@ export default {
         const courseAssignments = assignmentsRes.data || [];
         const isAdminView = localStorage.getItem("adminView") === "true";
 
-        if (usuario.value.rol === "admin" && isAdminView) {
+        const isGlobalAdminRole =
+          usuario.value.rol === "superadmin" || usuario.value.rol === "admin";
+        if (isGlobalAdminRole && isAdminView) {
           areas.value = allCourseAreas;
         } else if (
           usuario.value.rol === "teacher" ||
           usuario.value.rol === "director" ||
           usuario.value.rol === "coordinator" ||
-          (usuario.value.rol === "admin" && !isAdminView)
+          (isGlobalAdminRole && !isAdminView)
         ) {
           areas.value = allCourseAreas.filter((area) =>
             courseAssignments.some(

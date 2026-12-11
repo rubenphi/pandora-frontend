@@ -245,6 +245,7 @@ export default {
         const userRole = usuarioGet().rol;
         if (
           userRole === "teacher" ||
+          userRole === "superadmin" ||
           userRole === "admin" ||
           userRole === "director" ||
           userRole === "coordinator"

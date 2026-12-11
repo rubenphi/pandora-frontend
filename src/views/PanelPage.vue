@@ -476,13 +476,19 @@ export default {
       const rol = String(usuario.value?.rol || "")
         .trim()
         .toLowerCase();
-      return rol === "admin" || rol === "director" || rol === "coordinator";
+      return (
+        rol === "superadmin" ||
+        rol === "admin" ||
+        rol === "director" ||
+        rol === "coordinator"
+      );
     });
 
     const badgeLabel = computed(() => {
       const rol = String(usuario.value?.rol || "")
         .trim()
         .toLowerCase();
+      if (rol === "superadmin") return "SuperAdmin";
       if (rol === "director") return "Rector";
       if (rol === "coordinator") return "Coordinador";
       if (rol === "teacher") return "Docente";

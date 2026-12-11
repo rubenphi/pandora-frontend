@@ -598,7 +598,7 @@ export default {
     const { cursoId, selectedYear } = mroute.params;
 
     const canManageGroups = computed(() => {
-      if (["admin", "director", "coordinator"].includes(logedUser.rol)) {
+      if (["superadmin", "admin", "director", "coordinator"].includes(logedUser.rol)) {
         return true;
       }
       const courseAssignment = userCourses.find(

@@ -1679,7 +1679,7 @@
 
 <script setup>
 import axios from "axios";
-import { ref, computed, onMounted } from "vue";
+import { ref, computed } from "vue";
 import { useRouter } from "vue-router";
 import {
   tokenHeader,
@@ -1694,6 +1694,7 @@ import {
   IonSpinner,
   alertController,
   toastController,
+  onIonViewWillEnter,
 } from "@ionic/vue";
 import {
   arrowBackOutline,
@@ -2537,7 +2538,7 @@ const goBack = () => {
   router.push("/admin/panel");
 };
 
-onMounted(async () => {
+onIonViewWillEnter(async () => {
   usuario.value = usuarioGet();
   if (usuario.value) {
     await fetchInstituteConfig();

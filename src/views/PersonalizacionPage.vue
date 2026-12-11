@@ -638,7 +638,7 @@
 
 <script setup>
 import axios from "axios";
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, reactive, ref } from "vue";
 import { useRouter } from "vue-router";
 import {
   IonContent,
@@ -649,6 +649,7 @@ import {
   IonSpinner,
   IonToggle,
   alertController,
+  onIonViewWillEnter,
 } from "@ionic/vue";
 import {
   arrowBackOutline,
@@ -742,7 +743,9 @@ const rolActual = computed(() =>
   String(usuario.value?.rol || "").trim().toLowerCase(),
 );
 
-const esAdminGlobal = computed(() => rolActual.value === "admin");
+const esAdminGlobal = computed(
+  () => rolActual.value === "admin" || rolActual.value === "superadmin",
+);
 // `director` es el rector: el mayor cargo del sistema por debajo de Admin.
 const esRector = computed(() => rolActual.value === "director");
 // Admin y rector editan y cargan la firma. El marcador `directorCurso` solo existe
@@ -1078,7 +1081,8 @@ const guardar = async () => {
   }
 };
 
-onMounted(async () => {
+onIonViewWillEnter(async () => {
+  usuario.value = usuarioGet() || {};
   tokenHeader();
   await cargarInstituciones();
   await cargarBranding();

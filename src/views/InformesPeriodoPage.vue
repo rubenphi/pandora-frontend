@@ -1034,7 +1034,7 @@
 </template>
 
 <script>
-import { ref, computed, onMounted } from "vue";
+import { ref, computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import axios from "axios";
 import {
@@ -1049,6 +1049,7 @@ import {
   IonButton,
   IonModal,
   IonIcon,
+  onIonViewWillEnter,
 } from "@ionic/vue";
 import {
   arrowBackOutline,
@@ -1943,7 +1944,7 @@ export default {
       );
     };
 
-    onMounted(async () => {
+    onIonViewWillEnter(async () => {
       if (!adminOprofesor()) return;
       const q = route.query;
       if (q.mode === "annual" || q.mode === "period") mode.value = q.mode;

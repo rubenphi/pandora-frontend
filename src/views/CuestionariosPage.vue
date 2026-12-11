@@ -179,7 +179,10 @@ export default {
         const isAdminView = localStorage.getItem("adminView") === "true";
         let response;
 
-        if (usuario.value.rol === "admin" && isAdminView) {
+        if (
+          (usuario.value.rol === "superadmin" || usuario.value.rol === "admin") &&
+          isAdminView
+        ) {
           // Fetch ALL institute courses
           response = await axios.get(
             `/courses?instituteId=${usuario.value.institute.id}&exist=true`,

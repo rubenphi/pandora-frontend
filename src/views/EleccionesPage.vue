@@ -1210,7 +1210,7 @@ export default {
     const studentUsers = ref([]);
 
     const esDirectivo = computed(() =>
-      ["admin", "director", "coordinator"].includes(usuario.value?.rol)
+      ["superadmin", "admin", "director", "coordinator"].includes(usuario.value?.rol)
     );
     const loadingStudents = ref(false);
     const studentSearchQuery = ref("");

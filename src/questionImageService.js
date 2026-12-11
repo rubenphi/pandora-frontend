@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const UPLOAD_URL = "/files/upload-multiple";
+const UPLOAD_URL = "/files/upload-multiple?module=questions";
 
 function normalizeImageName(name) {
   const raw = String(name || "")

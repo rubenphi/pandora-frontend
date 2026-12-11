@@ -154,6 +154,7 @@ export default {
       const rol = String(user.value?.rol || "")
         .trim()
         .toLowerCase();
+      if (rol === "superadmin") return "SuperAdmin";
       if (rol === "admin") return "Administrador";
       if (rol === "director") return "Rector";
       if (rol === "coordinator") return "Coordinador";

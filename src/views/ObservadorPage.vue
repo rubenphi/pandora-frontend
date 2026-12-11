@@ -839,8 +839,8 @@ import {
 } from "../globalService";
 import { descargarPdfObservador } from "../utils/observadorPdf";
 
-const ROLES_STAFF = ["admin", "director", "coordinator", "teacher"];
-const ROLES_MANAGER = ["admin", "director", "coordinator"];
+const ROLES_STAFF = ["superadmin", "admin", "director", "coordinator", "teacher"];
+const ROLES_MANAGER = ["superadmin", "admin", "director", "coordinator"];
 const ROLES_STUDENT = ["student", "user"];
 const TIPO_POSITIVA = "Positiva";
 const TIPO_CONVIVENCIA = "Convivencia";

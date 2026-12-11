@@ -1,8 +1,8 @@
 // Catálogo de alcances de códigos de autorización (plan 22).
 // Debe mantenerse sincronizado con `invitation-scopes.ts` del backend.
-const STAFF = ["admin", "director", "coordinator"];
+const STAFF = ["superadmin", "admin", "director", "coordinator"];
 // El administrador puede emitir los 8 alcances, incluidos los operativos del docente.
-const DOCENTE_Y_ADMIN = ["admin", "teacher"];
+const DOCENTE_Y_ADMIN = ["superadmin", "admin", "teacher"];
 
 export const INVITATION_SCOPES = [
   {
@@ -52,7 +52,7 @@ export const INVITATION_SCOPES = [
     label: "Reasignar instituto",
     description: "Cambiar la institución de un usuario al editarlo.",
     hours: 24,
-    roles: ["admin", "director"],
+    roles: ["superadmin", "admin", "director"],
   },
   {
     value: "grades_report_unlock",

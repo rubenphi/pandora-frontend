@@ -61,28 +61,172 @@
                 <div
                   v-for="inst in institutes"
                   :key="inst.id"
-                  class="qz-inst-item"
+                  class="qz-inst-card"
                   :class="{ 'is-active': Number(activeInstituteId) === inst.id }"
                 >
-                  <div class="qz-inst-meta">
-                    <strong>#{{ inst.id }} — {{ inst.name }}</strong>
-                    <div class="qz-inst-stats">
-                      <span>{{ inst.usersCount }} usuarios</span>
-                      <span>•</span>
-                      <span>{{ inst.storageMB }} MB en uploads/inst_{{ inst.id }}/</span>
+                  <div class="qz-inst-item-row">
+                    <div class="qz-inst-meta">
+                      <div class="qz-inst-title-row">
+                        <strong>#{{ inst.id }} — {{ inst.name }}</strong>
+                        <span
+                          class="qz-status-pill"
+                          :class="inst.exist !== false ? 'is-on' : 'is-off'"
+                        >
+                          {{ inst.exist !== false ? "Activa" : "Suspendida" }}
+                        </span>
+                      </div>
+                      <div class="qz-inst-stats">
+                        <span>{{ inst.usersCount }} usuarios</span>
+                        <span>•</span>
+                        <span>{{ inst.coursesCount ?? 0 }} cursos</span>
+                        <span>•</span>
+                        <span>{{ inst.storageMB }} MB</span>
+                      </div>
+                      <div v-if="inst.owner" class="qz-inst-owner">
+                        Rector/Owner: {{ inst.owner.name }} {{ inst.owner.lastName }}
+                      </div>
+                    </div>
+
+                    <div class="qz-inst-actions">
+                      <button
+                        type="button"
+                        class="qz-btn-secondary"
+                        @click="selectInstituteContext(inst)"
+                      >
+                        {{
+                          Number(activeInstituteId) === inst.id
+                            ? "Activo"
+                            : "Entrar"
+                        }}
+                      </button>
+                      <button
+                        type="button"
+                        class="qz-btn-ghost"
+                        @click="toggleEditInstitute(inst)"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        class="qz-btn-ghost"
+                        @click="toggleAdminsPanel(inst)"
+                      >
+                        Admins
+                      </button>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    class="qz-btn-secondary"
-                    @click="selectInstituteContext(inst)"
-                  >
-                    {{
-                      Number(activeInstituteId) === inst.id
-                        ? "Activo"
-                        : "Entrar"
-                    }}
-                  </button>
+
+                  <!-- PANEL INLINE: EDITAR INSTITUCIÓN -->
+                  <div v-if="editingInstId === inst.id" class="qz-inline-panel">
+                    <div class="qz-form-grid">
+                      <div class="qz-field-group">
+                        <label class="qz-field-label">Nombre</label>
+                        <input v-model="editForm.name" type="text" class="qz-input" />
+                      </div>
+                      <div class="qz-field-group">
+                        <label class="qz-field-label">Orden de nombres</label>
+                        <select v-model="editForm.nameOrder" class="qz-input">
+                          <option value="lastName-first">Apellido y Nombre</option>
+                          <option value="name-first">Nombre y Apellido</option>
+                        </select>
+                      </div>
+                      <div class="qz-field-group">
+                        <label class="qz-field-label">Estado</label>
+                        <select v-model="editForm.exist" class="qz-input">
+                          <option :value="true">Activa</option>
+                          <option :value="false">Suspendida</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="qz-inline-actions">
+                      <button
+                        type="button"
+                        class="qz-btn-primary qz-btn-compact"
+                        :disabled="isSavingEdit"
+                        @click="saveInstituteEdit(inst.id)"
+                      >
+                        {{ isSavingEdit ? "Guardando..." : "Guardar cambios" }}
+                      </button>
+                      <button
+                        type="button"
+                        class="qz-btn-ghost"
+                        @click="editingInstId = null"
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- PANEL INLINE: ADMINS DE LA INSTITUCIÓN -->
+                  <div v-if="adminsInstId === inst.id" class="qz-inline-panel">
+                    <div class="qz-inline-title">Administradores y rectores</div>
+                    <div v-if="loadingAdmins" class="qz-inst-stats">Cargando...</div>
+                    <div v-else class="qz-admins-list">
+                      <div v-if="!instAdmins.length" class="qz-inst-stats">
+                        Sin administradores registrados.
+                      </div>
+                      <div
+                        v-for="adm in instAdmins"
+                        :key="adm.id"
+                        class="qz-admin-row"
+                      >
+                        <div>
+                          <strong>{{ adm.name }} {{ adm.lastName }}</strong>
+                          <span class="qz-inst-stats">
+                            ({{ adm.rol }}) • Cód: {{ adm.code }}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="qz-inline-title qz-mt-sm">Agregar administrador</div>
+                    <div class="qz-form-grid">
+                      <div class="qz-field-group">
+                        <label class="qz-field-label">Nombre</label>
+                        <input v-model="newAdmin.name" type="text" class="qz-input" placeholder="Nombre" />
+                      </div>
+                      <div class="qz-field-group">
+                        <label class="qz-field-label">Apellido</label>
+                        <input v-model="newAdmin.lastName" type="text" class="qz-input" placeholder="Apellido" />
+                      </div>
+                      <div class="qz-field-group">
+                        <label class="qz-field-label">Código / Documento</label>
+                        <input v-model="newAdmin.code" type="text" class="qz-input" placeholder="Ej. 100200300" />
+                      </div>
+                      <div class="qz-field-group">
+                        <label class="qz-field-label">Rol</label>
+                        <select v-model="newAdmin.rol" class="qz-input">
+                          <option value="admin">Admin</option>
+                          <option value="director">Rector (Director)</option>
+                        </select>
+                      </div>
+                      <div class="qz-field-group">
+                        <label class="qz-field-label">Correo (opcional)</label>
+                        <input v-model="newAdmin.email" type="email" class="qz-input" placeholder="admin@colegio.edu.co" />
+                      </div>
+                      <div class="qz-field-group">
+                        <label class="qz-field-label">Contraseña</label>
+                        <input v-model="newAdmin.password" type="password" class="qz-input" placeholder="Mínimo 6 caracteres" />
+                      </div>
+                    </div>
+                    <div class="qz-inline-actions">
+                      <button
+                        type="button"
+                        class="qz-btn-primary qz-btn-compact"
+                        :disabled="isCreatingAdmin"
+                        @click="handleCreateAdmin(inst.id)"
+                      >
+                        {{ isCreatingAdmin ? "Creando..." : "Crear administrador" }}
+                      </button>
+                      <button
+                        type="button"
+                        class="qz-btn-ghost"
+                        @click="adminsInstId = null"
+                      >
+                        Cerrar
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </section>
@@ -207,6 +351,25 @@ export default {
     const institutes = ref([]);
     const activeInstituteId = ref(localStorage.getItem("superadmin_institute_id") || null);
     const isCreating = ref(false);
+    const editingInstId = ref(null);
+    const isSavingEdit = ref(false);
+    const editForm = reactive({
+      name: "",
+      nameOrder: "lastName-first",
+      exist: true,
+    });
+    const adminsInstId = ref(null);
+    const loadingAdmins = ref(false);
+    const isCreatingAdmin = ref(false);
+    const instAdmins = ref([]);
+    const newAdmin = reactive({
+      name: "",
+      lastName: "",
+      code: "",
+      email: "",
+      password: "",
+      rol: "admin",
+    });
     const toast = reactive({ open: false, message: "", color: "primary" });
 
     const newInst = reactive({
@@ -233,23 +396,156 @@ export default {
       }
     }
 
-    function selectInstituteContext(inst) {
-      if (!inst) {
-        localStorage.removeItem("superadmin_institute_id");
-        activeInstituteId.value = null;
-        tokenHeader();
-        showToast("Contexto restaurado a tu institución por defecto", "success");
+    async function selectInstituteContext(inst) {
+      const user = usuarioGet();
+      const targetId = inst ? inst.id : null;
+      try {
+        const { data } = await axios.post(
+          "/auth/switch-institute",
+          { instituteId: targetId },
+          tokenHeader(),
+        );
+
+        if (data?.accessToken) {
+          localStorage.setItem("token", "Bearer " + data.accessToken);
+        }
+
+        if (user && data?.institute) {
+          user.institute = data.institute;
+          localStorage.setItem("usuario", JSON.stringify(user));
+        }
+
+        const mappedCourses = (Array.isArray(data?.courses) ? data.courses : []).map(
+          (c) => ({
+            id: c.id,
+            name: c.name,
+            active: true,
+            areas: (c.courseAreas || []).map((ca) => ca.area).filter((a) => a && a.id),
+          }),
+        );
+        localStorage.setItem("cursosUsuario", JSON.stringify(mappedCourses));
+        localStorage.removeItem("teacherAssignments");
+
+        if (!inst || data?.isDefaultInstitute) {
+          localStorage.removeItem("superadmin_institute_id");
+          localStorage.removeItem("superadmin_origin_institute");
+          activeInstituteId.value = null;
+          tokenHeader();
+          showToast("Contexto restaurado a tu institución por defecto", "success");
+        } else {
+          localStorage.setItem("superadmin_institute_id", String(data.institute.id));
+          localStorage.setItem("adminView", "true");
+          activeInstituteId.value = String(data.institute.id);
+          tokenHeader();
+          showToast(
+            `Contexto cambiado a: ${data.institute.name} (#${data.institute.id})`,
+            "success",
+          );
+        }
+      } catch (err) {
+        showToast(
+          err?.response?.data?.message || "No se pudo cambiar el contexto institucional",
+          "danger",
+        );
+      }
+    }
+
+    function toggleEditInstitute(inst) {
+      if (editingInstId.value === inst.id) {
+        editingInstId.value = null;
         return;
       }
-      localStorage.setItem("superadmin_institute_id", String(inst.id));
-      activeInstituteId.value = String(inst.id);
-      const user = usuarioGet();
-      if (user) {
-        user.institute = { ...(user.institute || {}), id: inst.id, name: inst.name };
-        localStorage.setItem("usuario", JSON.stringify(user));
+      adminsInstId.value = null;
+      editingInstId.value = inst.id;
+      editForm.name = inst.name || "";
+      editForm.nameOrder = inst.nameOrder || "lastName-first";
+      editForm.exist = inst.exist !== false;
+    }
+
+    async function saveInstituteEdit(instId) {
+      if (!editForm.name.trim()) {
+        showToast("El nombre de la institución es requerido", "warning");
+        return;
       }
-      tokenHeader();
-      showToast(`Contexto cambiado a: ${inst.name} (#${inst.id})`, "success");
+      isSavingEdit.value = true;
+      try {
+        await axios.patch(
+          `/institutes/platform/${instId}`,
+          {
+            name: editForm.name.trim(),
+            nameOrder: editForm.nameOrder,
+            exist: Boolean(editForm.exist),
+          },
+          tokenHeader(),
+        );
+        showToast("Institución actualizada correctamente", "success");
+        editingInstId.value = null;
+        await loadInstitutes();
+      } catch (err) {
+        showToast(
+          err?.response?.data?.message || "No se pudo actualizar la institución",
+          "danger",
+        );
+      } finally {
+        isSavingEdit.value = false;
+      }
+    }
+
+    async function toggleAdminsPanel(inst) {
+      if (adminsInstId.value === inst.id) {
+        adminsInstId.value = null;
+        return;
+      }
+      editingInstId.value = null;
+      adminsInstId.value = inst.id;
+      await loadInstituteAdmins(inst.id);
+    }
+
+    async function loadInstituteAdmins(instId) {
+      loadingAdmins.value = true;
+      try {
+        const { data } = await axios.get(
+          `/institutes/platform/${instId}/admins`,
+          tokenHeader(),
+        );
+        instAdmins.value = Array.isArray(data) ? data : [];
+      } catch (err) {
+        instAdmins.value = [];
+        showToast("No se pudieron cargar los administradores", "danger");
+      } finally {
+        loadingAdmins.value = false;
+      }
+    }
+
+    async function handleCreateAdmin(instId) {
+      if (!newAdmin.code.trim() || !newAdmin.password || newAdmin.password.length < 6) {
+        showToast("Código y contraseña (mínimo 6 caracteres) son requeridos", "warning");
+        return;
+      }
+      isCreatingAdmin.value = true;
+      try {
+        await axios.post(
+          `/institutes/platform/${instId}/admins`,
+          { ...newAdmin },
+          tokenHeader(),
+        );
+        newAdmin.name = "";
+        newAdmin.lastName = "";
+        newAdmin.code = "";
+        newAdmin.email = "";
+        newAdmin.password = "";
+        newAdmin.rol = "admin";
+        showToast("Administrador creado correctamente", "success");
+        await loadInstituteAdmins(instId);
+        await loadInstitutes();
+      } catch (err) {
+        showToast(
+          err?.response?.data?.message || "No se pudo crear el administrador",
+          "danger",
+        );
+      } finally {
+        isCreatingAdmin.value = false;
+      }
     }
 
     async function handleCreateInstitute() {
@@ -290,9 +586,21 @@ export default {
       institutes,
       activeInstituteId,
       isCreating,
+      editingInstId,
+      isSavingEdit,
+      editForm,
+      adminsInstId,
+      loadingAdmins,
+      isCreatingAdmin,
+      instAdmins,
+      newAdmin,
       newInst,
       toast,
       selectInstituteContext,
+      toggleEditInstitute,
+      saveInstituteEdit,
+      toggleAdminsPanel,
+      handleCreateAdmin,
       handleCreateInstitute,
       arrowBackOutline,
       businessOutline,
@@ -454,20 +762,105 @@ export default {
   gap: 10px;
 }
 
-.qz-inst-item {
+.qz-inst-card {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  flex-direction: column;
+  gap: 10px;
   padding: 12px;
   border-radius: 16px;
   border: 1.5px solid rgba(106, 90, 224, 0.14);
   background: #faf9ff;
 }
 
-.qz-inst-item.is-active {
+.qz-inst-card.is-active {
   border-color: #6a5ae0;
   background: #efeefc;
+}
+
+.qz-inst-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.qz-inst-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.qz-status-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.qz-status-pill.is-on {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.qz-status-pill.is-off {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.qz-inst-owner {
+  font-size: 11.5px;
+  color: var(--qz-color-text-muted, #858494);
+  margin-top: 2px;
+}
+
+.qz-inst-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.qz-inline-panel {
+  border-top: 1px solid rgba(106, 90, 224, 0.16);
+  padding-top: 12px;
+}
+
+.qz-inline-title {
+  font-size: 13px;
+  font-weight: 800;
+  margin-bottom: 8px;
+  color: var(--qz-color-text-main, #0c092a);
+}
+
+.qz-mt-sm {
+  margin-top: 12px;
+}
+
+.qz-admins-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.qz-admin-row {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(106, 90, 224, 0.06);
+  font-size: 13px;
+}
+
+.qz-inline-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.qz-btn-compact {
+  width: auto;
+  padding: 10px 16px;
 }
 
 .qz-inst-meta {
@@ -583,8 +976,8 @@ export default {
   color: #f7f7fd;
 }
 
-:global(body.dark) .qz-inst-item,
-:global(html.dark) .qz-inst-item,
+:global(body.dark) .qz-inst-card,
+:global(html.dark) .qz-inst-card,
 :global(body.dark) .qz-input,
 :global(html.dark) .qz-input {
   background: #1d1738;
@@ -595,7 +988,9 @@ export default {
 :global(body.dark) .qz-sync-card-title,
 :global(html.dark) .qz-sync-card-title,
 :global(body.dark) .qz-inst-meta,
-:global(html.dark) .qz-inst-meta {
+:global(html.dark) .qz-inst-meta,
+:global(body.dark) .qz-inline-title,
+:global(html.dark) .qz-inline-title {
   color: #ffffff;
 }
 </style>

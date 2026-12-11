@@ -174,19 +174,12 @@
                 </span>
                 <button
                   type="button"
-                  class="qz-link-btn"
-                  :disabled="isCleaningOrphans"
-                  @click="handleCleanupOrphans"
+                  class="qz-btn qz-btn--ghost qz-btn--sm qz-btn--pill qz-storage-trigger"
+                  @click="openStorageModal"
                 >
-                  {{
-                    isCleaningOrphans
-                      ? "Limpiando espacio..."
-                      : "Liberar espacio de archivos sin uso"
-                  }}
+                  <ion-icon :icon="folderOpenOutline"></ion-icon>
+                  <span>Administrar almacenamiento</span>
                 </button>
-                <p v-if="orphanReport" class="qz-wizard-sub">
-                  {{ orphanReport }}
-                </p>
               </div>
             </section>
 
@@ -540,6 +533,304 @@
         </div>
       </div>
 
+      <!-- MODAL LIBERAR ESPACIO (PLAN 32) -->
+      <ion-modal
+        :is-open="storageModal.open"
+        class="qz-storage-modal"
+        @didDismiss="closeStorageModal"
+      >
+        <div class="qz-modal-sheet qz-storage-sheet">
+          <div class="qz-modal-top-bar">
+            <div class="qz-modal-header-info">
+              <div class="qz-modal-header-icon qz-icon--amber">
+                <ion-icon :icon="trashBinOutline"></ion-icon>
+              </div>
+              <div>
+                <span class="qz-modal-tag">ALMACENAMIENTO</span>
+                <h2 class="qz-modal-title">Liberar espacio</h2>
+                <p class="qz-modal-desc">
+                  Elimina solo archivos descargados (fotos y documentos). Tus
+                  notas y registros no se borrarán.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              class="qz-modal-close-btn"
+              aria-label="Cerrar modal"
+              @click="closeStorageModal"
+            >
+              <ion-icon :icon="closeOutline"></ion-icon>
+            </button>
+          </div>
+
+          <div class="qz-modal-body-scroll qz-storage-body">
+            <!-- 1. SELECTOR DE ALCANCE -->
+            <div class="qz-storage-section">
+              <label class="qz-field-label"
+                >¿Dónde quieres liberar espacio?</label
+              >
+              <div
+                class="qz-two-cols"
+                :class="{ 'is-single-col': !canManageCloudStorage }"
+                role="radiogroup"
+                aria-label="Alcance de limpieza"
+              >
+                <button
+                  type="button"
+                  role="radio"
+                  :aria-checked="storageModal.scope === 'local'"
+                  class="qz-target-option"
+                  :class="{ 'is-active': storageModal.scope === 'local' }"
+                  @click="pickStorageScope('local')"
+                >
+                  <span class="qz-target-option-main">
+                    <ion-icon :icon="phonePortraitOutline"></ion-icon>
+                    <span class="qz-target-option-text">
+                      <span>Este dispositivo (Local)</span>
+                      <small class="qz-target-status"
+                        >Libera memoria solo en este equipo.</small
+                      >
+                    </span>
+                  </span>
+                  <span class="qz-radio-dot" aria-hidden="true"></span>
+                </button>
+
+                <button
+                  v-if="canManageCloudStorage"
+                  type="button"
+                  role="radio"
+                  :aria-checked="storageModal.scope === 'cloud'"
+                  :disabled="!isCheckingCloud && !cloudReachable"
+                  class="qz-target-option"
+                  :class="{
+                    'is-active': storageModal.scope === 'cloud',
+                    'is-disabled': !isCheckingCloud && !cloudReachable,
+                  }"
+                  @click="pickStorageScope('cloud')"
+                >
+                  <span class="qz-target-option-main">
+                    <ion-icon :icon="cloudOutline"></ion-icon>
+                    <span class="qz-target-option-text">
+                      <span>Servidor en la nube</span>
+                      <small v-if="isCheckingCloud" class="qz-target-status"
+                        >Verificando conexión...</small
+                      >
+                      <small
+                        v-else-if="!cloudReachable"
+                        class="qz-target-status"
+                        >Sin conexión</small
+                      >
+                      <small v-else class="qz-target-status"
+                        >Archivos de la institución.</small
+                      >
+                    </span>
+                  </span>
+                  <span class="qz-radio-dot" aria-hidden="true"></span>
+                </button>
+              </div>
+
+              <div
+                class="qz-warning-banner"
+                :class="{ 'is-danger': storageModal.scope === 'cloud' }"
+                role="alert"
+              >
+                <ion-icon :icon="warningOutline"></ion-icon>
+                <div class="qz-warning-copy">
+                  <strong v-if="storageModal.scope === 'cloud'">
+                    Atención: acción permanente para toda la institución
+                  </strong>
+                  <strong v-else> Aviso sobre archivos locales </strong>
+                  <span>
+                    <template v-if="storageModal.scope === 'cloud'">
+                      {{
+                        storageModal.mode === "year"
+                          ? "Los archivos de ese año se borrarán definitivamente del servidor en la nube y nadie podrá volver a descargarlos."
+                          : "Los archivos huérfanos se borrarán definitivamente del servidor en la nube para toda la institución."
+                      }}
+                    </template>
+                    <template v-else>
+                      Solo se liberará espacio en este dispositivo. Tus notas y
+                      registros no se borrarán y podrás volver a descargar los
+                      archivos si existen en la nube.
+                    </template>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. MODO DE LIMPIEZA -->
+            <div class="qz-storage-section">
+              <label class="qz-field-label"
+                >¿Qué archivos deseas limpiar?</label
+              >
+              <div
+                class="qz-segment-pills"
+                :class="{ 'is-single-pill': orphanStatus.count === 0 }"
+                role="tablist"
+                aria-label="Modo de limpieza"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  :aria-selected="storageModal.mode === 'year'"
+                  class="qz-segment-pill"
+                  :class="{ 'is-active': storageModal.mode === 'year' }"
+                  @click="pickStorageMode('year')"
+                >
+                  Archivos de un año
+                </button>
+                <button
+                  v-if="orphanStatus.count > 0"
+                  type="button"
+                  role="tab"
+                  :aria-selected="storageModal.mode === 'orphans'"
+                  class="qz-segment-pill"
+                  :class="{ 'is-active': storageModal.mode === 'orphans' }"
+                  @click="pickStorageMode('orphans')"
+                >
+                  <span>Archivos sin uso</span>
+                  <span class="qz-pill-count">{{ orphanStatus.count }}</span>
+                </button>
+              </div>
+
+              <div v-if="orphanStatus.count > 0" class="qz-orphan-info">
+                <ion-icon :icon="documentsOutline"></ion-icon>
+                <span>
+                  Hay
+                  <strong>{{
+                    orphanStatus.count === 1
+                      ? "1 archivo"
+                      : `${orphanStatus.count} archivos`
+                  }}</strong>
+                  ({{ orphanStatus.totalMB }} MB) que no se están usando en
+                  ningún módulo del sistema y puedes borrarlos sin problema.
+                </span>
+              </div>
+
+              <div
+                v-if="storageModal.mode === 'year'"
+                class="qz-storage-year-box"
+              >
+                <div class="qz-select-wrapper">
+                  <ion-icon
+                    :icon="calendarOutline"
+                    class="qz-field-icon"
+                  ></ion-icon>
+                  <ion-select
+                    id="cleanupYearSelect"
+                    v-model="storageModal.year"
+                    interface="popover"
+                    :interface-options="{ cssClass: 'qz-popover-filter' }"
+                    placeholder="Año a limpiar"
+                    class="qz-select-simple qz-select-with-icon"
+                    aria-label="Año a limpiar"
+                    @ionChange="handleStorageYearChange"
+                  >
+                    <ion-select-option
+                      v-for="yr in availableYears"
+                      :key="yr"
+                      :value="yr"
+                    >
+                      Año a limpiar: {{ yr }}
+                    </ion-select-option>
+                  </ion-select>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. VISTA PREVIA -->
+            <div class="qz-result-box qz-storage-preview">
+              <div class="qz-result-header">
+                <div class="qz-result-heading">
+                  <div class="qz-result-title">Vista previa de limpieza</div>
+                </div>
+                <span class="qz-result-badge">
+                  {{ storageModal.scope === "cloud" ? "Nube" : "Local" }}
+                </span>
+              </div>
+              <div class="qz-result-grid">
+                <div class="qz-result-item">
+                  <span>Archivos encontrados</span>
+                  <strong>{{
+                    storagePreview.isLoading
+                      ? "..."
+                      : storagePreview.fileCount.toLocaleString()
+                  }}</strong>
+                </div>
+                <div class="qz-result-item">
+                  <span>Espacio a liberar</span>
+                  <strong>{{
+                    storagePreview.isLoading
+                      ? "..."
+                      : `${storagePreview.totalMB} MB`
+                  }}</strong>
+                </div>
+              </div>
+              <p v-if="storagePreview.isLoading" class="qz-result-hint">
+                Calculando espacio ocupado...
+              </p>
+              <p v-else-if="storagePreview.error" class="qz-error-text">
+                {{ storagePreview.error }}
+              </p>
+              <p
+                v-else-if="storagePreview.fileCount === 0"
+                class="qz-result-hint"
+              >
+                No hay archivos ocupando espacio para esta selección.
+              </p>
+            </div>
+
+            <!-- 4. CONFIRMACIÓN EXPLÍCITA -->
+            <label
+              v-if="!storagePreview.isLoading && storagePreview.fileCount > 0"
+              class="qz-confirm-check"
+              :class="{
+                'is-checked': storageModal.confirmed,
+                'is-danger': storageModal.scope === 'cloud',
+              }"
+            >
+              <input
+                v-model="storageModal.confirmed"
+                type="checkbox"
+                class="qz-confirm-input"
+              />
+              <span class="qz-confirm-text">
+                {{
+                  storageModal.scope === "cloud"
+                    ? "Entiendo que esta acción es permanente y eliminará los archivos seleccionados en la nube para toda la institución."
+                    : "Entiendo que se borrarán los archivos locales seleccionados (mis notas y registros no se tocarán)."
+                }}
+              </span>
+            </label>
+          </div>
+
+          <div class="qz-modal-footer qz-storage-footer">
+            <button
+              type="button"
+              class="qz-btn qz-btn--ghost qz-btn--md qz-btn--pill"
+              @click="closeStorageModal"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              class="qz-btn qz-btn--danger qz-btn--md qz-btn--pill qz-storage-confirm-btn"
+              :disabled="
+                storagePreview.isLoading ||
+                storageModal.isExecuting ||
+                storagePreview.fileCount === 0 ||
+                !storageModal.confirmed
+              "
+              @click="handlePreviewCleanupAction"
+            >
+              <ion-icon :icon="trashBinOutline"></ion-icon>
+              <span>{{ storageActionLabel }}</span>
+            </button>
+          </div>
+        </div>
+      </ion-modal>
+
       <ion-toast
         :is-open="toast.open"
         :message="toast.message"
@@ -559,9 +850,11 @@ import {
   IonPage,
   IonContent,
   IonIcon,
+  IonModal,
   IonSelect,
   IonSelectOption,
   IonToast,
+  alertController,
   onIonViewWillEnter,
 } from "@ionic/vue";
 import {
@@ -572,16 +865,23 @@ import QRCode from "qrcode";
 import {
   arrowBackOutline,
   arrowForwardOutline,
+  calendarOutline,
+  closeOutline,
   cloudDownloadOutline,
   cloudOutline,
   cloudUploadOutline,
   documentsOutline,
+  folderOpenOutline,
   listOutline,
+  phonePortraitOutline,
   qrCodeOutline,
   swapVerticalOutline,
   syncOutline,
+  trashBinOutline,
+  warningOutline,
   wifiOutline,
 } from "ionicons/icons";
+import { usuarioGet } from "../globalService";
 import {
   syncState,
   saveSyncConfig,
@@ -590,8 +890,13 @@ import {
   setBackendNodeMode,
   testRemoteSyncServer,
   runFullSync,
-  cleanupOrphanFiles,
   fetchAvailableSyncYears,
+  cleanupOrphanFiles,
+  previewYearFilesCleanup,
+  cleanupLocalYearFiles,
+  previewCloudYearFilesCleanup,
+  cleanupCloudYearFiles,
+  cleanupCloudOrphanFiles,
 } from "../services/syncService";
 
 export default {
@@ -600,6 +905,7 @@ export default {
     IonPage,
     IonContent,
     IonIcon,
+    IonModal,
     IonSelect,
     IonSelectOption,
     IonToast,
@@ -609,13 +915,261 @@ export default {
     const step = ref(1);
     const shareMode = ref(false);
     const qrDataUrl = ref("");
-    const isCleaningOrphans = ref(false);
     const cloudReachable = ref(true);
     const isCheckingCloud = ref(false);
-    const orphanReport = ref("");
     const currentYear = new Date().getFullYear();
     const availableYears = ref([currentYear, currentYear - 1, currentYear - 2]);
     const toast = reactive({ open: false, message: "", color: "primary" });
+
+    const currentUserRole = computed(() =>
+      String(usuarioGet()?.rol || "").toLowerCase(),
+    );
+    const canManageCloudStorage = computed(() =>
+      ["admin", "superadmin"].includes(currentUserRole.value),
+    );
+
+    const storageModal = reactive({
+      open: false,
+      scope: "local", // 'local' | 'cloud'
+      mode: "year", // 'year' | 'orphans'
+      year: currentYear - 1,
+      confirmed: false,
+      isExecuting: false,
+    });
+
+    const storagePreview = reactive({
+      isLoading: false,
+      fileCount: 0,
+      totalMB: "0",
+      error: "",
+    });
+    const orphanStatus = reactive({
+      isLoading: false,
+      count: 0,
+      totalMB: "0",
+    });
+    let storagePreviewSeq = 0;
+    let orphanStatusSeq = 0;
+
+    function formatPreviewMB(val) {
+      const n = Number(val || 0);
+      if (!Number.isFinite(n) || n <= 0) return "0";
+      return n.toFixed(2).replace(/\.00$/, "");
+    }
+
+    async function loadOrphanStatus() {
+      const seq = ++orphanStatusSeq;
+      orphanStatus.isLoading = true;
+      try {
+        const data =
+          storageModal.scope === "cloud"
+            ? await cleanupCloudOrphanFiles(true)
+            : await cleanupOrphanFiles(true);
+        if (seq !== orphanStatusSeq) return;
+        const count = Number(data?.orphanCount ?? data?.fileCount ?? 0);
+        orphanStatus.count = count;
+        orphanStatus.totalMB = formatPreviewMB(data?.freedMB ?? data?.totalMB ?? 0);
+        if (count === 0 && storageModal.mode === "orphans") {
+          storageModal.mode = "year";
+          void loadStoragePreview();
+        }
+      } catch (_) {
+        if (seq !== orphanStatusSeq) return;
+        orphanStatus.count = 0;
+        orphanStatus.totalMB = "0";
+        if (storageModal.mode === "orphans") {
+          storageModal.mode = "year";
+          void loadStoragePreview();
+        }
+      } finally {
+        if (seq === orphanStatusSeq) {
+          orphanStatus.isLoading = false;
+        }
+      }
+    }
+
+    async function loadStoragePreview() {
+      const seq = ++storagePreviewSeq;
+      storagePreview.isLoading = true;
+      storagePreview.error = "";
+      try {
+        let data;
+        if (storageModal.scope === "cloud") {
+          data =
+            storageModal.mode === "orphans"
+              ? await cleanupCloudOrphanFiles(true)
+              : await previewCloudYearFilesCleanup(storageModal.year);
+        } else {
+          data =
+            storageModal.mode === "orphans"
+              ? await cleanupOrphanFiles(true)
+              : await previewYearFilesCleanup(storageModal.year);
+        }
+        if (seq !== storagePreviewSeq) return;
+        storagePreview.fileCount = Number(
+          data?.fileCount ?? data?.orphanCount ?? 0,
+        );
+        storagePreview.totalMB = formatPreviewMB(
+          data?.totalMB ?? data?.freedMB ?? 0,
+        );
+      } catch (err) {
+        if (seq !== storagePreviewSeq) return;
+        storagePreview.fileCount = 0;
+        storagePreview.totalMB = "0";
+        storagePreview.error =
+          err?.response?.data?.message ||
+          err?.message ||
+          "No se pudo calcular la vista previa.";
+      } finally {
+        if (seq === storagePreviewSeq) {
+          storagePreview.isLoading = false;
+        }
+      }
+    }
+
+    const storageActionLabel = computed(() => {
+      if (storageModal.isExecuting) {
+        return "Eliminando archivos...";
+      }
+      const mb = storagePreview.totalMB;
+      if (storageModal.mode === "orphans") {
+        return storageModal.scope === "cloud"
+          ? `Eliminar huérfanos en la nube (${mb} MB)`
+          : `Eliminar archivos huérfanos (${mb} MB)`;
+      }
+      const yr = storageModal.year;
+      return storageModal.scope === "cloud"
+        ? `Borrar archivos en la nube de ${yr} (${mb} MB)`
+        : `Borrar archivos locales de ${yr} (${mb} MB)`;
+    });
+
+    function openStorageModal() {
+      storageModal.scope = "local";
+      storageModal.mode = "year";
+      storageModal.confirmed = false;
+      storageModal.isExecuting = false;
+      const fallbackYear =
+        availableYears.value.find((y) => Number(y) !== currentYear) ??
+        availableYears.value[0] ??
+        currentYear;
+      storageModal.year = fallbackYear;
+      storageModal.open = true;
+      void loadStoragePreview();
+      void loadOrphanStatus();
+    }
+
+    function closeStorageModal() {
+      storageModal.open = false;
+      storageModal.confirmed = false;
+    }
+
+    function pickStorageScope(scope) {
+      if (
+        scope === "cloud" &&
+        !isCheckingCloud.value &&
+        !cloudReachable.value
+      ) {
+        return;
+      }
+      storageModal.scope = scope;
+      storageModal.confirmed = false;
+      void loadStoragePreview();
+      void loadOrphanStatus();
+    }
+
+    function pickStorageMode(mode) {
+      storageModal.mode = mode;
+      storageModal.confirmed = false;
+      void loadStoragePreview();
+    }
+
+    function handleStorageYearChange() {
+      storageModal.confirmed = false;
+      void loadStoragePreview();
+    }
+
+    async function executeStorageCleanup() {
+      storageModal.isExecuting = true;
+      storagePreview.error = "";
+      try {
+        let res;
+        if (storageModal.scope === "cloud") {
+          res =
+            storageModal.mode === "orphans"
+              ? await cleanupCloudOrphanFiles(false)
+              : await cleanupCloudYearFiles(storageModal.year);
+        } else {
+          res =
+            storageModal.mode === "orphans"
+              ? await cleanupOrphanFiles(false)
+              : await cleanupLocalYearFiles(storageModal.year);
+        }
+        const deleted = Number(res?.deletedCount ?? 0);
+        const freed = formatPreviewMB(res?.freedMB ?? 0);
+        storagePreview.fileCount = 0;
+        storagePreview.totalMB = "0";
+        storageModal.confirmed = false;
+        if (storageModal.mode === "orphans") {
+          orphanStatus.count = 0;
+          orphanStatus.totalMB = "0";
+          storageModal.mode = "year";
+          void loadStoragePreview();
+        }
+        showToast(
+          `Se eliminaron ${deleted} archivos y se liberaron ${freed} MB.`,
+          "success",
+        );
+      } catch (err) {
+        const msg =
+          err?.response?.data?.message ||
+          err?.message ||
+          "No se pudieron eliminar los archivos.";
+        storagePreview.error = msg;
+        showToast(msg, "danger");
+      } finally {
+        storageModal.isExecuting = false;
+      }
+    }
+
+    async function handlePreviewCleanupAction() {
+      if (
+        storagePreview.isLoading ||
+        storageModal.isExecuting ||
+        storagePreview.fileCount === 0 ||
+        !storageModal.confirmed
+      ) {
+        return;
+      }
+
+      const isCloud = storageModal.scope === "cloud";
+      const targetDesc =
+        storageModal.mode === "year"
+          ? `del año ${storageModal.year}`
+          : "huérfanos (sin uso)";
+
+      const alert = await alertController.create({
+        header: isCloud
+          ? "¿Eliminar archivos en la nube?"
+          : "¿Liberar espacio en este equipo?",
+        subHeader: isCloud
+          ? "Acción permanente para toda la institución"
+          : "Tus notas y registros no se borrarán",
+        message: isCloud
+          ? `Se eliminarán definitivamente ${storagePreview.fileCount} archivos ${targetDesc} (${storagePreview.totalMB} MB) del servidor en la nube.`
+          : `Se eliminarán ${storagePreview.fileCount} archivos ${targetDesc} (${storagePreview.totalMB} MB) guardados en este dispositivo.`,
+        buttons: [
+          { text: "Cancelar", role: "cancel" },
+          {
+            text: isCloud ? "Sí, eliminar en la nube" : "Sí, borrar archivos",
+            role: "destructive",
+            handler: () => {
+              void executeStorageCleanup();
+            },
+          },
+        ],
+      });
+      await alert.present();
+    }
 
     const wizard = reactive({
       direction: "both", // 'both' | 'upload' | 'download'
@@ -907,19 +1461,6 @@ export default {
       }
     }
 
-    async function handleCleanupOrphans() {
-      isCleaningOrphans.value = true;
-      try {
-        const res = await cleanupOrphanFiles(false);
-        orphanReport.value = `Listo: se liberaron ${res.freedMB} MB de archivos sin uso.`;
-        showToast(orphanReport.value, "success");
-      } catch (_) {
-        showToast("No se pudo liberar espacio en este momento", "danger");
-      } finally {
-        isCleaningOrphans.value = false;
-      }
-    }
-
     onIonViewWillEnter(async () => {
       clearPreviousSyncResult();
       const [, , years] = await Promise.all([
@@ -947,11 +1488,20 @@ export default {
       hasZeroSyncChanges,
       zeroChangesHint,
       formattedLastSync,
-      isCleaningOrphans,
       cloudReachable,
       isCheckingCloud,
-      orphanReport,
       toast,
+      canManageCloudStorage,
+      storageModal,
+      storagePreview,
+      orphanStatus,
+      storageActionLabel,
+      openStorageModal,
+      closeStorageModal,
+      pickStorageScope,
+      pickStorageMode,
+      handleStorageYearChange,
+      handlePreviewCleanupAction,
       handleBack,
       goToStep,
       persistUrls,
@@ -964,17 +1514,22 @@ export default {
       handleScanQr,
       testConnection,
       handleRunWizard,
-      handleCleanupOrphans,
       arrowBackOutline,
       arrowForwardOutline,
+      calendarOutline,
+      closeOutline,
       cloudDownloadOutline,
       cloudOutline,
       cloudUploadOutline,
       documentsOutline,
+      folderOpenOutline,
       listOutline,
+      phonePortraitOutline,
       qrCodeOutline,
       swapVerticalOutline,
       syncOutline,
+      trashBinOutline,
+      warningOutline,
       wifiOutline,
     };
   },
@@ -1661,12 +2216,431 @@ export default {
 
 .qz-maintenance-bar {
   margin-top: 16px;
-  padding-top: 12px;
+  padding-top: 14px;
   border-top: 1px dashed rgba(106, 90, 224, 0.22);
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.qz-storage-trigger {
+  flex-shrink: 0;
+}
+/* MODAL LIBERAR ESPACIO (PLAN 32) */
+.qz-storage-modal {
+  --width: min(540px, 94vw);
+  --height: auto;
+  --max-height: 90vh;
+  --border-radius: 28px;
+  --box-shadow: 0 24px 48px rgba(12, 9, 42, 0.22);
+}
+
+.qz-storage-sheet {
+  background: var(--qz-color-card-bg, #ffffff);
+  color: var(--qz-color-text-main, #0c092a);
+  font-family: var(--qz-font-family, "Rubik", sans-serif);
+}
+
+.qz-storage-sheet .qz-modal-top-bar {
+  padding: 18px 20px;
+  display: flex;
   align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid rgba(106, 90, 224, 0.12);
+  background: var(--qz-color-card-bg, #ffffff);
+  flex-shrink: 0;
+}
+
+.qz-storage-sheet .qz-modal-header-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.qz-storage-sheet .qz-modal-header-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.qz-storage-sheet .qz-modal-title {
+  margin: 0 0 3px;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--qz-color-text-main, #0c092a);
+}
+
+.qz-storage-sheet .qz-modal-desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--qz-color-text-muted, #858494);
+}
+
+.qz-storage-sheet .qz-modal-close-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(106, 90, 224, 0.18);
+  background: var(--qz-color-purple-bg, #efeefc);
+  color: var(--ion-color-primary, #6a5ae0);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.qz-storage-body {
+  padding: 18px 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.qz-storage-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.qz-two-cols.is-single-col {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.qz-warning-banner {
+  margin-top: 4px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #fff7e6;
+  border: 1.5px solid #f59e0b;
+  color: #92400e;
+  font-size: 12.5px;
+  line-height: 1.4;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.qz-warning-banner.is-danger {
+  background: #fef2f2;
+  border-color: #ef4444;
+  color: #991b1b;
+}
+
+.qz-warning-banner ion-icon {
+  font-size: 20px;
+  color: #d97706;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.qz-warning-banner.is-danger ion-icon {
+  color: #dc2626;
+}
+
+.qz-warning-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.qz-warning-copy strong {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.qz-warning-copy span {
+  font-weight: 500;
+}
+
+.qz-confirm-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #faf9ff;
+  border: 1.5px solid rgba(106, 90, 224, 0.2);
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.qz-confirm-check.is-checked {
+  border-color: #6a5ae0;
+  background: rgba(106, 90, 224, 0.06);
+}
+
+.qz-confirm-check.is-danger.is-checked {
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.06);
+}
+
+.qz-confirm-input {
+  margin-top: 2px;
+  width: 18px;
+  height: 18px;
+  accent-color: #6a5ae0;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.qz-confirm-check.is-danger .qz-confirm-input {
+  accent-color: #ef4444;
+}
+
+.qz-confirm-text {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--qz-color-text-main, #0c092a);
+}
+
+.qz-segment-pills {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 5px;
+  border-radius: 16px;
+  background: var(--qz-color-purple-bg, #efeefc);
+  border: 1.5px solid rgba(106, 90, 224, 0.14);
+}
+
+.qz-segment-pills.is-single-pill {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.qz-segment-pill {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: none;
+  background: transparent;
+  color: var(--qz-color-text-muted, #6a687a);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   gap: 6px;
+}
+
+.qz-pill-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 9999px;
+  background: rgba(106, 90, 224, 0.14);
+  color: var(--ion-color-primary, #6a5ae0);
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.qz-segment-pill.is-active .qz-pill-count {
+  background: var(--ion-color-primary, #6a5ae0);
+  color: #ffffff;
+}
+
+.qz-orphan-info {
+  margin-top: 4px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(106, 90, 224, 0.06);
+  border: 1px solid rgba(106, 90, 224, 0.16);
+  color: var(--qz-color-text-main, #0c092a);
+  font-size: 12.5px;
+  line-height: 1.4;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.qz-orphan-info ion-icon {
+  font-size: 18px;
+  color: var(--ion-color-primary, #6a5ae0);
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.qz-segment-pill.is-active {
+  background: #ffffff;
+  color: var(--ion-color-primary, #6a5ae0);
+  box-shadow: 0 3px 10px rgba(106, 90, 224, 0.14);
+}
+
+.qz-storage-year-box {
+  margin-top: 4px;
+}
+
+.qz-select-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.qz-field-icon {
+  position: absolute;
+  left: 14px;
+  font-size: 18px;
+  color: var(--ion-color-primary, #6a5ae0);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.qz-select-with-icon {
+  padding-left: 40px !important;
+}
+
+.qz-storage-preview {
+  margin: 0;
+  border-color: rgba(106, 90, 224, 0.18);
+}
+
+.qz-storage-sheet .qz-modal-footer {
+  padding: 14px 20px 18px;
+  border-top: 1px solid rgba(106, 90, 224, 0.1);
+  background: var(--qz-color-card-bg, #ffffff);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.qz-storage-confirm-btn {
+  flex: 1;
+}
+
+@media (max-width: 420px) {
+  .qz-segment-pills {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.qz-warning-banner ion-icon {
+  font-size: 18px;
+  color: #d97706;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.qz-segment-pills {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 5px;
+  border-radius: 16px;
+  background: var(--qz-color-purple-bg, #efeefc);
+  border: 1.5px solid rgba(106, 90, 224, 0.14);
+}
+
+.qz-segment-pills.is-single-pill {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.qz-segment-pill {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: none;
+  background: transparent;
+  color: var(--qz-color-text-muted, #6a687a);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.qz-pill-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 9999px;
+  background: rgba(106, 90, 224, 0.14);
+  color: var(--ion-color-primary, #6a5ae0);
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.qz-segment-pill.is-active .qz-pill-count {
+  background: var(--ion-color-primary, #6a5ae0);
+  color: #ffffff;
+}
+
+.qz-orphan-info {
+  margin-top: 4px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(106, 90, 224, 0.06);
+  border: 1px solid rgba(106, 90, 224, 0.16);
+  color: var(--qz-color-text-main, #0c092a);
+  font-size: 12.5px;
+  line-height: 1.4;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.qz-orphan-info ion-icon {
+  font-size: 18px;
+  color: var(--ion-color-primary, #6a5ae0);
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.qz-segment-pill.is-active {
+  background: #ffffff;
+  color: var(--ion-color-primary, #6a5ae0);
+  box-shadow: 0 3px 10px rgba(106, 90, 224, 0.14);
+}
+
+.qz-storage-year-box {
+  margin-top: 4px;
+}
+
+.qz-storage-preview {
+  margin: 0;
+  border-color: rgba(106, 90, 224, 0.18);
+}
+
+.qz-storage-sheet .qz-modal-footer {
+  padding: 14px 20px 18px;
+  border-top: 1px solid rgba(106, 90, 224, 0.1);
+  background: var(--qz-color-card-bg, #ffffff);
+  flex-shrink: 0;
+}
+
+@media (max-width: 420px) {
+  .qz-segment-pills {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .qz-link-btn {
@@ -1772,6 +2746,190 @@ export default {
   }
   .qz-link-btn {
     color: #a39bf0;
+  }
+  .qz-storage-sheet,
+  .qz-storage-sheet .qz-modal-top-bar,
+  .qz-storage-sheet .qz-modal-footer {
+    background: #1d1838;
+    border-color: rgba(255, 255, 255, 0.1);
+    color: #f7f7fd;
+  }
+  .qz-storage-sheet .qz-modal-tag {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.9px;
+    color: var(--ion-color-primary, #6a5ae0);
+    background: var(--qz-color-purple-bg, #efeefc);
+    padding: 3px 9px;
+    border-radius: 9999px;
+    margin-bottom: 5px;
+  }
+
+  .qz-storage-sheet .qz-modal-title {
+    color: #f7f7fd;
+  }
+  .qz-storage-sheet .qz-modal-desc {
+    color: #9e9bb8;
+  }
+  .qz-storage-sheet .qz-modal-close-btn {
+    background: rgba(140, 126, 248, 0.16);
+    border-color: rgba(140, 126, 248, 0.28);
+    color: #c4b5fd;
+  }
+  .qz-storage-sheet .qz-modal-tag {
+    background: rgba(140, 126, 248, 0.22);
+    color: #c4b5fd;
+  }
+  .qz-storage-sheet .qz-field-icon {
+    color: #a39bf0;
+  }
+  .qz-segment-pills {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.12);
+  }
+  .qz-segment-pill {
+    color: #9e9bb8;
+  }
+  .qz-segment-pill.is-active {
+    background: #2b2352;
+    color: #c4b5fd;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+  }
+  .qz-pill-count {
+    background: rgba(140, 126, 248, 0.22);
+    color: #c4b5fd;
+  }
+  .qz-orphan-info {
+    background: rgba(140, 126, 248, 0.12);
+    border-color: rgba(140, 126, 248, 0.25);
+    color: #e9e7f7;
+  }
+  .qz-orphan-info ion-icon {
+    color: #a39bf0;
+  }
+  .qz-warning-banner {
+    background: rgba(245, 158, 11, 0.14);
+    border-color: rgba(245, 158, 11, 0.45);
+    color: #fcd34d;
+  }
+  .qz-warning-banner.is-danger {
+    background: rgba(239, 68, 68, 0.14);
+    border-color: rgba(239, 68, 68, 0.5);
+    color: #fca5a5;
+  }
+  .qz-warning-banner ion-icon {
+    color: #fbbf24;
+  }
+  .qz-warning-banner.is-danger ion-icon {
+    color: #f87171;
+  }
+  .qz-confirm-check {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.14);
+  }
+  .qz-confirm-check.is-checked {
+    background: rgba(140, 126, 248, 0.16);
+    border-color: #8c7ef8;
+  }
+  .qz-confirm-check.is-danger.is-checked {
+    background: rgba(239, 68, 68, 0.16);
+    border-color: #f87171;
+  }
+  .qz-confirm-text {
+    color: #f7f7fd;
+  }
+  .qz-storage-sheet,
+  .qz-storage-sheet .qz-modal-top-bar,
+  .qz-storage-sheet .qz-modal-footer {
+    background: #1d1838;
+    border-color: rgba(255, 255, 255, 0.1);
+    color: #f7f7fd;
+  }
+  .qz-storage-sheet .qz-modal-tag {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.9px;
+    color: var(--ion-color-primary, #6a5ae0);
+    background: var(--qz-color-purple-bg, #efeefc);
+    padding: 3px 9px;
+    border-radius: 9999px;
+    margin-bottom: 5px;
+  }
+
+  .qz-storage-sheet .qz-modal-title {
+    color: #f7f7fd;
+  }
+  .qz-storage-sheet .qz-modal-desc {
+    color: #9e9bb8;
+  }
+  .qz-storage-sheet .qz-modal-close-btn {
+    background: rgba(140, 126, 248, 0.16);
+    border-color: rgba(140, 126, 248, 0.28);
+    color: #c4b5fd;
+  }
+  .qz-storage-sheet .qz-modal-tag {
+    background: rgba(140, 126, 248, 0.22);
+    color: #c4b5fd;
+  }
+  .qz-storage-sheet .qz-field-icon {
+    color: #a39bf0;
+  }
+  .qz-segment-pills {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.12);
+  }
+  .qz-segment-pill {
+    color: #9e9bb8;
+  }
+  .qz-segment-pill.is-active {
+    background: #2b2352;
+    color: #c4b5fd;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+  }
+  .qz-pill-count {
+    background: rgba(140, 126, 248, 0.22);
+    color: #c4b5fd;
+  }
+  .qz-orphan-info {
+    background: rgba(140, 126, 248, 0.12);
+    border-color: rgba(140, 126, 248, 0.25);
+    color: #e9e7f7;
+  }
+  .qz-orphan-info ion-icon {
+    color: #a39bf0;
+  }
+  .qz-warning-banner {
+    background: rgba(245, 158, 11, 0.14);
+    border-color: rgba(245, 158, 11, 0.45);
+    color: #fcd34d;
+  }
+  .qz-warning-banner.is-danger {
+    background: rgba(239, 68, 68, 0.14);
+    border-color: rgba(239, 68, 68, 0.5);
+    color: #fca5a5;
+  }
+  .qz-warning-banner ion-icon {
+    color: #fbbf24;
+  }
+  .qz-warning-banner.is-danger ion-icon {
+    color: #f87171;
+  }
+  .qz-confirm-check {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.14);
+  }
+  .qz-confirm-check.is-checked {
+    background: rgba(140, 126, 248, 0.16);
+    border-color: #8c7ef8;
+  }
+  .qz-confirm-check.is-danger.is-checked {
+    background: rgba(239, 68, 68, 0.16);
+    border-color: #f87171;
+  }
+  .qz-confirm-text {
+    color: #f7f7fd;
   }
   .qz-progress-track {
     background: rgba(140, 126, 248, 0.22);
@@ -2145,5 +3303,440 @@ body.dark .qz-sync-page .qz-discovered-url,
 html.dark .qz-sync-page .qz-discovered-url,
 .dark .qz-sync-page .qz-discovered-url {
   color: #9e9bb8;
+}
+
+:global(:root[data-theme="dark"]) .qz-storage-sheet,
+:global(body.dark) .qz-storage-sheet,
+:global(html.dark) .qz-storage-sheet,
+:global(.dark) .qz-storage-sheet,
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-modal-top-bar,
+:global(body.dark) .qz-storage-sheet .qz-modal-top-bar,
+:global(html.dark) .qz-storage-sheet .qz-modal-top-bar,
+:global(.dark) .qz-storage-sheet .qz-modal-top-bar,
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-modal-footer,
+:global(body.dark) .qz-storage-sheet .qz-modal-footer,
+:global(html.dark) .qz-storage-sheet .qz-modal-footer,
+:global(.dark) .qz-storage-sheet .qz-modal-footer {
+  background: #1d1838;
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #f7f7fd;
+}
+
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-modal-title,
+:global(body.dark) .qz-storage-sheet .qz-modal-title,
+:global(html.dark) .qz-storage-sheet .qz-modal-title,
+:global(.dark) .qz-storage-sheet .qz-modal-title,
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-result-title,
+:global(body.dark) .qz-storage-sheet .qz-result-title,
+:global(html.dark) .qz-storage-sheet .qz-result-title,
+:global(.dark) .qz-storage-sheet .qz-result-title,
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-result-item strong,
+:global(body.dark) .qz-storage-sheet .qz-result-item strong,
+:global(html.dark) .qz-storage-sheet .qz-result-item strong,
+:global(.dark) .qz-storage-sheet .qz-result-item strong {
+  color: #f7f7fd;
+}
+
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-modal-desc,
+:global(body.dark) .qz-storage-sheet .qz-modal-desc,
+:global(html.dark) .qz-storage-sheet .qz-modal-desc,
+:global(.dark) .qz-storage-sheet .qz-modal-desc,
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-field-label,
+:global(body.dark) .qz-storage-sheet .qz-field-label,
+:global(html.dark) .qz-storage-sheet .qz-field-label,
+:global(.dark) .qz-storage-sheet .qz-field-label,
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-result-item span,
+:global(body.dark) .qz-storage-sheet .qz-result-item span,
+:global(html.dark) .qz-storage-sheet .qz-result-item span,
+:global(.dark) .qz-storage-sheet .qz-result-item span {
+  color: #9e9bb8;
+}
+
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-modal-close-btn,
+:global(body.dark) .qz-storage-sheet .qz-modal-close-btn,
+:global(html.dark) .qz-storage-sheet .qz-modal-close-btn,
+:global(.dark) .qz-storage-sheet .qz-modal-close-btn {
+  background: rgba(140, 126, 248, 0.16);
+  border-color: rgba(140, 126, 248, 0.28);
+  color: #c4b5fd;
+}
+
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-modal-tag,
+:global(body.dark) .qz-storage-sheet .qz-modal-tag,
+:global(html.dark) .qz-storage-sheet .qz-modal-tag,
+:global(.dark) .qz-storage-sheet .qz-modal-tag {
+  background: rgba(140, 126, 248, 0.22);
+  color: #c4b5fd;
+}
+
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-field-icon,
+:global(body.dark) .qz-storage-sheet .qz-field-icon,
+:global(html.dark) .qz-storage-sheet .qz-field-icon,
+:global(.dark) .qz-storage-sheet .qz-field-icon {
+  color: #a39bf0;
+}
+
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-target-option,
+:global(body.dark) .qz-storage-sheet .qz-target-option,
+:global(html.dark) .qz-storage-sheet .qz-target-option,
+:global(.dark) .qz-storage-sheet .qz-target-option {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #f7f7fd;
+}
+
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-target-option.is-active,
+:global(body.dark) .qz-storage-sheet .qz-target-option.is-active,
+:global(html.dark) .qz-storage-sheet .qz-target-option.is-active,
+:global(.dark) .qz-storage-sheet .qz-target-option.is-active {
+  background: rgba(140, 126, 248, 0.22);
+  border-color: #8c7ef8;
+  color: #c4b5fd;
+}
+
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-segment-pills,
+:global(body.dark) .qz-storage-sheet .qz-segment-pills,
+:global(html.dark) .qz-storage-sheet .qz-segment-pills,
+:global(.dark) .qz-storage-sheet .qz-segment-pills {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-segment-pill,
+:global(body.dark) .qz-storage-sheet .qz-segment-pill,
+:global(html.dark) .qz-storage-sheet .qz-segment-pill,
+:global(.dark) .qz-storage-sheet .qz-segment-pill {
+  color: #9e9bb8;
+}
+
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-segment-pill.is-active,
+:global(body.dark) .qz-storage-sheet .qz-segment-pill.is-active,
+:global(html.dark) .qz-storage-sheet .qz-segment-pill.is-active,
+:global(.dark) .qz-storage-sheet .qz-segment-pill.is-active {
+  background: #2b2352;
+  color: #c4b5fd;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+}
+
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-pill-count,
+:global(body.dark) .qz-storage-sheet .qz-pill-count,
+:global(html.dark) .qz-storage-sheet .qz-pill-count,
+:global(.dark) .qz-storage-sheet .qz-pill-count {
+  background: rgba(140, 126, 248, 0.22);
+  color: #c4b5fd;
+}
+
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-orphan-info,
+:global(body.dark) .qz-storage-sheet .qz-orphan-info,
+:global(html.dark) .qz-storage-sheet .qz-orphan-info,
+:global(.dark) .qz-storage-sheet .qz-orphan-info {
+  background: rgba(140, 126, 248, 0.12);
+  border-color: rgba(140, 126, 248, 0.25);
+  color: #e9e7f7;
+}
+
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-orphan-info ion-icon,
+:global(body.dark) .qz-storage-sheet .qz-orphan-info ion-icon,
+:global(html.dark) .qz-storage-sheet .qz-orphan-info ion-icon,
+:global(.dark) .qz-storage-sheet .qz-orphan-info ion-icon {
+  color: #a39bf0;
+}
+
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-result-box,
+:global(body.dark) .qz-storage-sheet .qz-result-box,
+:global(html.dark) .qz-storage-sheet .qz-result-box,
+:global(.dark) .qz-storage-sheet .qz-result-box {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(140, 126, 248, 0.28);
+}
+
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-result-item,
+:global(body.dark) .qz-storage-sheet .qz-result-item,
+:global(html.dark) .qz-storage-sheet .qz-result-item,
+:global(.dark) .qz-storage-sheet .qz-result-item {
+  background: #231d42;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-warning-banner,
+:global(body.dark) .qz-storage-sheet .qz-warning-banner,
+:global(html.dark) .qz-storage-sheet .qz-warning-banner,
+:global(.dark) .qz-storage-sheet .qz-warning-banner {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.45);
+  color: #fcd34d;
+}
+
+:global(:root[data-theme="dark"])
+  .qz-storage-sheet
+  .qz-warning-banner.is-danger,
+:global(body.dark) .qz-storage-sheet .qz-warning-banner.is-danger,
+:global(html.dark) .qz-storage-sheet .qz-warning-banner.is-danger,
+:global(.dark) .qz-storage-sheet .qz-warning-banner.is-danger {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.5);
+  color: #fca5a5;
+}
+
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-warning-banner ion-icon,
+:global(body.dark) .qz-storage-sheet .qz-warning-banner ion-icon,
+:global(html.dark) .qz-storage-sheet .qz-warning-banner ion-icon,
+:global(.dark) .qz-storage-sheet .qz-warning-banner ion-icon {
+  color: #fbbf24;
+}
+
+:global(:root[data-theme="dark"])
+  .qz-storage-sheet
+  .qz-warning-banner.is-danger
+  ion-icon,
+:global(body.dark) .qz-storage-sheet .qz-warning-banner.is-danger ion-icon,
+:global(html.dark) .qz-storage-sheet .qz-warning-banner.is-danger ion-icon,
+:global(.dark) .qz-storage-sheet .qz-warning-banner.is-danger ion-icon {
+  color: #f87171;
+}
+
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-confirm-check,
+:global(body.dark) .qz-storage-sheet .qz-confirm-check,
+:global(html.dark) .qz-storage-sheet .qz-confirm-check,
+:global(.dark) .qz-storage-sheet .qz-confirm-check {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+:global(:root[data-theme="dark"])
+  .qz-storage-sheet
+  .qz-confirm-check.is-checked,
+:global(body.dark) .qz-storage-sheet .qz-confirm-check.is-checked,
+:global(html.dark) .qz-storage-sheet .qz-confirm-check.is-checked,
+:global(.dark) .qz-storage-sheet .qz-confirm-check.is-checked {
+  background: rgba(140, 126, 248, 0.16);
+  border-color: #8c7ef8;
+}
+
+:global(:root[data-theme="dark"])
+  .qz-storage-sheet
+  .qz-confirm-check.is-danger.is-checked,
+:global(body.dark) .qz-storage-sheet .qz-confirm-check.is-danger.is-checked,
+:global(html.dark) .qz-storage-sheet .qz-confirm-check.is-danger.is-checked,
+:global(.dark) .qz-storage-sheet .qz-confirm-check.is-danger.is-checked {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: #f87171;
+}
+
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-confirm-text,
+:global(body.dark) .qz-storage-sheet .qz-confirm-text,
+:global(html.dark) .qz-storage-sheet .qz-confirm-text,
+:global(.dark) .qz-storage-sheet .qz-confirm-text {
+  color: #f7f7fd;
+}
+
+:global(:root[data-theme="dark"]) .qz-storage-sheet,
+:global(body.dark) .qz-storage-sheet,
+:global(html.dark) .qz-storage-sheet,
+:global(.dark) .qz-storage-sheet,
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-modal-top-bar,
+:global(body.dark) .qz-storage-sheet .qz-modal-top-bar,
+:global(html.dark) .qz-storage-sheet .qz-modal-top-bar,
+:global(.dark) .qz-storage-sheet .qz-modal-top-bar,
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-modal-footer,
+:global(body.dark) .qz-storage-sheet .qz-modal-footer,
+:global(html.dark) .qz-storage-sheet .qz-modal-footer,
+:global(.dark) .qz-storage-sheet .qz-modal-footer {
+  background: #1d1838;
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #f7f7fd;
+}
+
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-modal-title,
+:global(body.dark) .qz-storage-sheet .qz-modal-title,
+:global(html.dark) .qz-storage-sheet .qz-modal-title,
+:global(.dark) .qz-storage-sheet .qz-modal-title,
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-result-title,
+:global(body.dark) .qz-storage-sheet .qz-result-title,
+:global(html.dark) .qz-storage-sheet .qz-result-title,
+:global(.dark) .qz-storage-sheet .qz-result-title,
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-result-item strong,
+:global(body.dark) .qz-storage-sheet .qz-result-item strong,
+:global(html.dark) .qz-storage-sheet .qz-result-item strong,
+:global(.dark) .qz-storage-sheet .qz-result-item strong {
+  color: #f7f7fd;
+}
+
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-modal-desc,
+:global(body.dark) .qz-storage-sheet .qz-modal-desc,
+:global(html.dark) .qz-storage-sheet .qz-modal-desc,
+:global(.dark) .qz-storage-sheet .qz-modal-desc,
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-field-label,
+:global(body.dark) .qz-storage-sheet .qz-field-label,
+:global(html.dark) .qz-storage-sheet .qz-field-label,
+:global(.dark) .qz-storage-sheet .qz-field-label,
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-result-item span,
+:global(body.dark) .qz-storage-sheet .qz-result-item span,
+:global(html.dark) .qz-storage-sheet .qz-result-item span,
+:global(.dark) .qz-storage-sheet .qz-result-item span {
+  color: #9e9bb8;
+}
+
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-modal-close-btn,
+:global(body.dark) .qz-storage-sheet .qz-modal-close-btn,
+:global(html.dark) .qz-storage-sheet .qz-modal-close-btn,
+:global(.dark) .qz-storage-sheet .qz-modal-close-btn {
+  background: rgba(140, 126, 248, 0.16);
+  border-color: rgba(140, 126, 248, 0.28);
+  color: #c4b5fd;
+}
+
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-target-option,
+:global(body.dark) .qz-storage-sheet .qz-target-option,
+:global(html.dark) .qz-storage-sheet .qz-target-option,
+:global(.dark) .qz-storage-sheet .qz-target-option {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #f7f7fd;
+}
+
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-target-option.is-active,
+:global(body.dark) .qz-storage-sheet .qz-target-option.is-active,
+:global(html.dark) .qz-storage-sheet .qz-target-option.is-active,
+:global(.dark) .qz-storage-sheet .qz-target-option.is-active {
+  background: rgba(140, 126, 248, 0.22);
+  border-color: #8c7ef8;
+  color: #c4b5fd;
+}
+
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-segment-pills,
+:global(body.dark) .qz-storage-sheet .qz-segment-pills,
+:global(html.dark) .qz-storage-sheet .qz-segment-pills,
+:global(.dark) .qz-storage-sheet .qz-segment-pills {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-segment-pill,
+:global(body.dark) .qz-storage-sheet .qz-segment-pill,
+:global(html.dark) .qz-storage-sheet .qz-segment-pill,
+:global(.dark) .qz-storage-sheet .qz-segment-pill {
+  color: #9e9bb8;
+}
+
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-segment-pill.is-active,
+:global(body.dark) .qz-storage-sheet .qz-segment-pill.is-active,
+:global(html.dark) .qz-storage-sheet .qz-segment-pill.is-active,
+:global(.dark) .qz-storage-sheet .qz-segment-pill.is-active {
+  background: #2b2352;
+  color: #c4b5fd;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+}
+
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-pill-count,
+:global(body.dark) .qz-storage-sheet .qz-pill-count,
+:global(html.dark) .qz-storage-sheet .qz-pill-count,
+:global(.dark) .qz-storage-sheet .qz-pill-count {
+  background: rgba(140, 126, 248, 0.22);
+  color: #c4b5fd;
+}
+
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-orphan-info,
+:global(body.dark) .qz-storage-sheet .qz-orphan-info,
+:global(html.dark) .qz-storage-sheet .qz-orphan-info,
+:global(.dark) .qz-storage-sheet .qz-orphan-info {
+  background: rgba(140, 126, 248, 0.12);
+  border-color: rgba(140, 126, 248, 0.25);
+  color: #e9e7f7;
+}
+
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-orphan-info ion-icon,
+:global(body.dark) .qz-storage-sheet .qz-orphan-info ion-icon,
+:global(html.dark) .qz-storage-sheet .qz-orphan-info ion-icon,
+:global(.dark) .qz-storage-sheet .qz-orphan-info ion-icon {
+  color: #a39bf0;
+}
+
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-result-box,
+:global(body.dark) .qz-storage-sheet .qz-result-box,
+:global(html.dark) .qz-storage-sheet .qz-result-box,
+:global(.dark) .qz-storage-sheet .qz-result-box {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(140, 126, 248, 0.28);
+}
+
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-result-item,
+:global(body.dark) .qz-storage-sheet .qz-result-item,
+:global(html.dark) .qz-storage-sheet .qz-result-item,
+:global(.dark) .qz-storage-sheet .qz-result-item {
+  background: #231d42;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-warning-banner,
+:global(body.dark) .qz-storage-sheet .qz-warning-banner,
+:global(html.dark) .qz-storage-sheet .qz-warning-banner,
+:global(.dark) .qz-storage-sheet .qz-warning-banner {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.45);
+  color: #fcd34d;
+}
+
+:global(:root[data-theme="dark"])
+  .qz-storage-sheet
+  .qz-warning-banner.is-danger,
+:global(body.dark) .qz-storage-sheet .qz-warning-banner.is-danger,
+:global(html.dark) .qz-storage-sheet .qz-warning-banner.is-danger,
+:global(.dark) .qz-storage-sheet .qz-warning-banner.is-danger {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.5);
+  color: #fca5a5;
+}
+
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-warning-banner ion-icon,
+:global(body.dark) .qz-storage-sheet .qz-warning-banner ion-icon,
+:global(html.dark) .qz-storage-sheet .qz-warning-banner ion-icon,
+:global(.dark) .qz-storage-sheet .qz-warning-banner ion-icon {
+  color: #fbbf24;
+}
+
+:global(:root[data-theme="dark"])
+  .qz-storage-sheet
+  .qz-warning-banner.is-danger
+  ion-icon,
+:global(body.dark) .qz-storage-sheet .qz-warning-banner.is-danger ion-icon,
+:global(html.dark) .qz-storage-sheet .qz-warning-banner.is-danger ion-icon,
+:global(.dark) .qz-storage-sheet .qz-warning-banner.is-danger ion-icon {
+  color: #f87171;
+}
+
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-confirm-check,
+:global(body.dark) .qz-storage-sheet .qz-confirm-check,
+:global(html.dark) .qz-storage-sheet .qz-confirm-check,
+:global(.dark) .qz-storage-sheet .qz-confirm-check {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+:global(:root[data-theme="dark"])
+  .qz-storage-sheet
+  .qz-confirm-check.is-checked,
+:global(body.dark) .qz-storage-sheet .qz-confirm-check.is-checked,
+:global(html.dark) .qz-storage-sheet .qz-confirm-check.is-checked,
+:global(.dark) .qz-storage-sheet .qz-confirm-check.is-checked {
+  background: rgba(140, 126, 248, 0.16);
+  border-color: #8c7ef8;
+}
+
+:global(:root[data-theme="dark"])
+  .qz-storage-sheet
+  .qz-confirm-check.is-danger.is-checked,
+:global(body.dark) .qz-storage-sheet .qz-confirm-check.is-danger.is-checked,
+:global(html.dark) .qz-storage-sheet .qz-confirm-check.is-danger.is-checked,
+:global(.dark) .qz-storage-sheet .qz-confirm-check.is-danger.is-checked {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: #f87171;
+}
+
+:global(:root[data-theme="dark"]) .qz-storage-sheet .qz-confirm-text,
+:global(body.dark) .qz-storage-sheet .qz-confirm-text,
+:global(html.dark) .qz-storage-sheet .qz-confirm-text,
+:global(.dark) .qz-storage-sheet .qz-confirm-text {
+  color: #f7f7fd;
 }
 </style>

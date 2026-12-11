@@ -172,7 +172,7 @@
 </template>
 
 <script>
-import { ref, onMounted } from "vue";
+import { ref } from "vue";
 import { useRouter } from "vue-router";
 import {
   IonPage,
@@ -183,6 +183,7 @@ import {
   IonIcon,
   alertController,
   toastController,
+  onIonViewWillEnter,
 } from "@ionic/vue";
 import {
   arrowBackOutline,
@@ -220,10 +221,11 @@ export default {
     const selectedNameOrder = ref(syncNameOrder());
     const puedeEditarNombre = ref(esAdmin());
 
-    onMounted(() => {
+    onIonViewWillEnter(() => {
       const stored = localStorage.getItem("adminView");
       adminView.value = stored === "true";
       selectedNameOrder.value = syncNameOrder();
+      puedeEditarNombre.value = esAdmin();
     });
 
     const guardarNombreOrden = async (event) => {

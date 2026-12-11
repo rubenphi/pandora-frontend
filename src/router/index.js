@@ -2,7 +2,7 @@ import { createRouter, createWebHistory } from "@ionic/vue-router";
 import TabsPage from "../views/TabsPage.vue";
 import QrScannerOnboarding from "../views/QrScannerOnboarding.vue";
 import axios from "axios";
-import { puede, apiState } from "../globalService";
+import { puede, esPlataformaSuperAdmin, apiState } from "../globalService";
 import { courseAccessGuard } from "../courseAccessService";
 import { Device } from "@capacitor/device";
 import { resetDemoLock } from "../utils/demoLicense";
@@ -217,6 +217,10 @@ const routes = [
       {
         path: "admin/plataforma",
         component: () => import("@/views/PlatformAdminPage.vue"),
+        beforeEnter: (to, from, next) => {
+          if (esPlataformaSuperAdmin()) next();
+          else next({ path: "/inicio" });
+        },
       },
       {
         path: "admin/asistencia",

@@ -1596,7 +1596,7 @@
 </template>
 
 <script>
-import { ref, computed, onMounted, watch } from "vue";
+import { ref, computed, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import axios from "axios";
 import {
@@ -1610,6 +1610,7 @@ import {
   IonInput,
   IonButton,
   IonIcon,
+  onIonViewWillEnter,
 } from "@ionic/vue";
 import {
   arrowBackOutline,
@@ -2915,7 +2916,7 @@ export default {
       syncQuery();
     };
 
-    onMounted(async () => {
+    onIonViewWillEnter(async () => {
       if (!adminOprofesor()) return;
       const q = route.query;
       if (q.tab === "config") mainTab.value = "config";

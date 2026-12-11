@@ -362,9 +362,13 @@ export default {
         const isAdminView = localStorage.getItem("adminView") === "true";
         const rol = usuario.value?.rol;
         const canSeeAllCourses =
-          rol === "admin" || rol === "director" || rol === "coordinator";
+          rol === "superadmin" ||
+          rol === "admin" ||
+          rol === "director" ||
+          rol === "coordinator";
         const isTeacherLike =
           rol === "teacher" ||
+          rol === "superadmin" ||
           rol === "admin" ||
           rol === "director" ||
           rol === "coordinator";

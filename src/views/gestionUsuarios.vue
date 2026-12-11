@@ -1213,7 +1213,7 @@ export default {
     // Permisos
     const isPrivilegedUser = computed(() => {
       if (!usuario.value) return false;
-      const privilegedRoles = ["admin", "director", "coordinator"];
+      const privilegedRoles = ["superadmin", "admin", "director", "coordinator"];
       return privilegedRoles.includes(usuario.value.rol);
     });
 
@@ -1877,6 +1877,7 @@ export default {
       const rol = selectedUser.value.courseRol || selectedUser.value.rol;
       if (
         rol === "teacher" ||
+        rol === "superadmin" ||
         rol === "admin" ||
         rol === "director" ||
         rol === "directorCurso"
@@ -1894,6 +1895,8 @@ export default {
           return "Estudiante";
         case "teacher":
           return "Docente";
+        case "superadmin":
+          return "SuperAdmin";
         case "admin":
           return "Administrador";
         case "director":
@@ -1909,7 +1912,8 @@ export default {
 
     const getRoleBadgeClass = (item) => {
       const rol = item.courseRol || item.rol;
-      if (rol === "admin" || rol === "director") return "qz-badge--admin";
+      if (rol === "superadmin" || rol === "admin" || rol === "director")
+        return "qz-badge--admin";
       if (rol === "teacher" || rol === "coordinator" || rol === "directorCurso")
         return "qz-badge--teacher";
       return "qz-badge--student";

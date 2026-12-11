@@ -409,7 +409,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from "vue";
+import { ref, computed, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import axios from "axios";
 import XLSX from "xlsx-js-style";
@@ -421,6 +421,7 @@ import {
   IonSelect,
   IonSelectOption,
   IonSpinner,
+  onIonViewWillEnter,
 } from "@ionic/vue";
 import {
   arrowBackOutline,
@@ -1110,7 +1111,7 @@ function syncToQuery() {
 
 watch([activeChart, year, selectedPeriodKey, selectedSedeId, selectedGradeLevelId, selectedCourseId], syncToQuery);
 
-onMounted(async () => {
+onIonViewWillEnter(async () => {
   restoreFromQuery();
   syncNameOrder();
   await cargarCatalogos();
