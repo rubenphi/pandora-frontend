@@ -733,7 +733,10 @@ export default {
           includeDatabase: wizard.includeDatabase,
           mediaScope: wizard.mediaScope,
         });
-        showToast("¡Sincronización completada con éxito!", "success");
+        showToast(
+          syncState.stepMessage || "¡Sincronización completada con éxito!",
+          "success",
+        );
       } catch (err) {
         showToast(
           err?.message || "No se pudo completar la sincronización",
@@ -748,7 +751,8 @@ export default {
         step.value = 4;
         await syncHistoricalYear(selectedHistoryYear.value, false);
         showToast(
-          `¡Datos del año ${selectedHistoryYear.value} descargados!`,
+          syncState.stepMessage ||
+            `¡Datos del año ${selectedHistoryYear.value} descargados!`,
           "success",
         );
       } catch (err) {
@@ -1373,28 +1377,35 @@ export default {
 }
 
 /* MODO OSCURO */
+:global(:root[data-theme="dark"]) .qz-panel-page,
 :global(body.dark) .qz-panel-page,
 :global(html.dark) .qz-panel-page,
 :global(.dark) .qz-panel-page,
+:global(:root[data-theme="dark"]) .qz-panel-content,
 :global(body.dark) .qz-panel-content,
 :global(html.dark) .qz-panel-content,
 :global(.dark) .qz-panel-content {
   background-color: #17132c;
   --background: #17132c;
+  color: #f7f7fd;
 }
 
+:global(:root[data-theme="dark"]) .qz-panel-hero,
 :global(body.dark) .qz-panel-hero,
 :global(html.dark) .qz-panel-hero,
 :global(.dark) .qz-panel-hero {
   background: linear-gradient(180deg, #3c328a 0%, #241d42 85%, #17132c 100%);
 }
 
+:global(:root[data-theme="dark"]) .qz-wizard-card,
 :global(body.dark) .qz-wizard-card,
 :global(html.dark) .qz-wizard-card,
 :global(.dark) .qz-wizard-card,
+:global(:root[data-theme="dark"]) .qz-step-dot,
 :global(body.dark) .qz-step-dot,
 :global(html.dark) .qz-step-dot,
 :global(.dark) .qz-step-dot,
+:global(:root[data-theme="dark"]) .qz-btn-ghost,
 :global(body.dark) .qz-btn-ghost,
 :global(html.dark) .qz-btn-ghost,
 :global(.dark) .qz-btn-ghost {
@@ -1403,6 +1414,7 @@ export default {
   color: #f7f7fd;
 }
 
+:global(:root[data-theme="dark"]) .qz-step-dot.is-active,
 :global(body.dark) .qz-step-dot.is-active,
 :global(html.dark) .qz-step-dot.is-active,
 :global(.dark) .qz-step-dot.is-active {
@@ -1411,6 +1423,7 @@ export default {
   color: #ffffff;
 }
 
+:global(:root[data-theme="dark"]) .qz-step-dot.is-done,
 :global(body.dark) .qz-step-dot.is-done,
 :global(html.dark) .qz-step-dot.is-done,
 :global(.dark) .qz-step-dot.is-done {
@@ -1419,6 +1432,7 @@ export default {
   color: #86efac;
 }
 
+:global(:root[data-theme="dark"]) .qz-btn-secondary,
 :global(body.dark) .qz-btn-secondary,
 :global(html.dark) .qz-btn-secondary,
 :global(.dark) .qz-btn-secondary {
@@ -1427,32 +1441,41 @@ export default {
   color: #e4e0ff;
 }
 
+:global(:root[data-theme="dark"]) .qz-choice-card,
 :global(body.dark) .qz-choice-card,
 :global(html.dark) .qz-choice-card,
 :global(.dark) .qz-choice-card,
+:global(:root[data-theme="dark"]) .qz-target-pill,
 :global(body.dark) .qz-target-pill,
 :global(html.dark) .qz-target-pill,
 :global(.dark) .qz-target-pill,
+:global(:root[data-theme="dark"]) .qz-input,
 :global(body.dark) .qz-input,
 :global(html.dark) .qz-input,
 :global(.dark) .qz-input,
+:global(:root[data-theme="dark"]) .qz-summary-box,
 :global(body.dark) .qz-summary-box,
 :global(html.dark) .qz-summary-box,
 :global(.dark) .qz-summary-box,
+:global(:root[data-theme="dark"]) .qz-qr-box,
 :global(body.dark) .qz-qr-box,
 :global(html.dark) .qz-qr-box,
 :global(.dark) .qz-qr-box,
+:global(:root[data-theme="dark"]) .qz-manual-box,
 :global(body.dark) .qz-manual-box,
 :global(html.dark) .qz-manual-box,
 :global(.dark) .qz-manual-box,
+:global(:root[data-theme="dark"]) .qz-cloud-ready-box,
 :global(body.dark) .qz-cloud-ready-box,
 :global(html.dark) .qz-cloud-ready-box,
 :global(.dark) .qz-cloud-ready-box {
   background: #1d1738;
   border-color: rgba(255, 255, 255, 0.14);
   color: #f7f7fd;
+  color-scheme: dark;
 }
 
+:global(:root[data-theme="dark"]) .qz-target-pill.is-active,
 :global(body.dark) .qz-target-pill.is-active,
 :global(html.dark) .qz-target-pill.is-active,
 :global(.dark) .qz-target-pill.is-active {
@@ -1461,6 +1484,7 @@ export default {
   color: #ffffff;
 }
 
+:global(:root[data-theme="dark"]) .qz-choice-card.is-selected,
 :global(body.dark) .qz-choice-card.is-selected,
 :global(html.dark) .qz-choice-card.is-selected,
 :global(.dark) .qz-choice-card.is-selected {
@@ -1469,86 +1493,64 @@ export default {
   color: #ffffff;
 }
 
+:global(:root[data-theme="dark"]) .qz-link-btn,
 :global(body.dark) .qz-link-btn,
 :global(html.dark) .qz-link-btn,
 :global(.dark) .qz-link-btn {
   color: #b8aeff;
 }
 
+:global(:root[data-theme="dark"]) .qz-progress-track,
 :global(body.dark) .qz-progress-track,
 :global(html.dark) .qz-progress-track,
 :global(.dark) .qz-progress-track {
   background: rgba(140, 126, 248, 0.22);
 }
 
+:global(:root[data-theme="dark"]) .qz-wizard-title,
 :global(body.dark) .qz-wizard-title,
 :global(html.dark) .qz-wizard-title,
 :global(.dark) .qz-wizard-title,
+:global(:root[data-theme="dark"]) .qz-pair-code,
 :global(body.dark) .qz-pair-code,
 :global(html.dark) .qz-pair-code,
 :global(.dark) .qz-pair-code,
+:global(:root[data-theme="dark"]) .qz-choice-text strong,
 :global(body.dark) .qz-choice-text strong,
 :global(html.dark) .qz-choice-text strong,
 :global(.dark) .qz-choice-text strong,
+:global(:root[data-theme="dark"]) .qz-cloud-ready-text strong,
 :global(body.dark) .qz-cloud-ready-text strong,
 :global(html.dark) .qz-cloud-ready-text strong,
 :global(.dark) .qz-cloud-ready-text strong,
+:global(:root[data-theme="dark"]) .qz-summary-row,
 :global(body.dark) .qz-summary-row,
 :global(html.dark) .qz-summary-row,
-:global(.dark) .qz-summary-row {
+:global(.dark) .qz-summary-row,
+:global(:root[data-theme="dark"]) .qz-progress-header,
+:global(body.dark) .qz-progress-header,
+:global(html.dark) .qz-progress-header,
+:global(.dark) .qz-progress-header {
   color: #ffffff;
 }
 
-.qz-remote-auth-box {
-  background: #f6f4ff;
-  border: 1px solid #d9d3fb;
-  border-radius: 14px;
-  padding: 14px;
-  margin-top: 12px;
-  text-align: left;
-}
-
-.qz-remote-auth-title {
-  margin: 0 0 4px;
-  font-size: 0.98rem;
-  font-weight: 700;
-  color: #1f1b38;
-}
-
-.qz-remote-auth-sub {
-  margin: 0 0 10px;
-  font-size: 0.84rem;
-  color: #5b5775;
-}
-
-:global(body.dark) .qz-remote-auth-box,
-:global(html.dark) .qz-remote-auth-box,
-:global(.dark) .qz-remote-auth-box {
-  background: #1d1738;
-  border-color: rgba(255, 255, 255, 0.14);
-}
-
-:global(body.dark) .qz-remote-auth-title,
-:global(html.dark) .qz-remote-auth-title,
-:global(.dark) .qz-remote-auth-title {
-  color: #ffffff;
-}
-
-:global(body.dark) .qz-remote-auth-sub,
-:global(html.dark) .qz-remote-auth-sub,
-:global(.dark) .qz-remote-auth-sub,
+:global(:root[data-theme="dark"]) .qz-wizard-sub,
 :global(body.dark) .qz-wizard-sub,
 :global(html.dark) .qz-wizard-sub,
 :global(.dark) .qz-wizard-sub,
+:global(:root[data-theme="dark"]) .qz-choice-text span,
 :global(body.dark) .qz-choice-text span,
 :global(html.dark) .qz-choice-text span,
 :global(.dark) .qz-choice-text span,
+:global(:root[data-theme="dark"]) .qz-cloud-ready-text span,
 :global(body.dark) .qz-cloud-ready-text span,
 :global(html.dark) .qz-cloud-ready-text span,
 :global(.dark) .qz-cloud-ready-text span,
+:global(:root[data-theme="dark"]) .qz-qr-hint,
 :global(body.dark) .qz-qr-hint,
 :global(html.dark) .qz-qr-hint,
 :global(.dark) .qz-qr-hint,
+:global(:root[data-theme="dark"]) .qz-field-label,
 :global(body.dark) .qz-field-label,
 :global(html.dark) .qz-field-label,
 :global(.dark) .qz-field-label {
@@ -1560,6 +1562,10 @@ export default {
   :global(body:not(.light)) .qz-panel-content {
     background-color: #17132c;
     --background: #17132c;
+    color: #f7f7fd;
+  }
+  :global(body:not(.light)) .qz-panel-hero {
+    background: linear-gradient(180deg, #3c328a 0%, #241d42 85%, #17132c 100%);
   }
   :global(body:not(.light)) .qz-wizard-card,
   :global(body:not(.light)) .qz-step-dot,
@@ -1583,9 +1589,15 @@ export default {
     background: #1d1738;
     border-color: rgba(255, 255, 255, 0.14);
     color: #f7f7fd;
+    color-scheme: dark;
   }
   :global(body:not(.light)) .qz-target-pill.is-active {
     background: #6a5ae0;
+    border-color: #8c7ef8;
+    color: #ffffff;
+  }
+  :global(body:not(.light)) .qz-choice-card.is-selected {
+    background: rgba(106, 90, 224, 0.28);
     border-color: #8c7ef8;
     color: #ffffff;
   }
@@ -1593,6 +1605,20 @@ export default {
     background: rgba(22, 163, 74, 0.22);
     border-color: #22c55e;
     color: #86efac;
+  }
+  :global(body:not(.light)) .qz-wizard-title,
+  :global(body:not(.light)) .qz-choice-text strong,
+  :global(body:not(.light)) .qz-cloud-ready-text strong,
+  :global(body:not(.light)) .qz-summary-row,
+  :global(body:not(.light)) .qz-progress-header {
+    color: #ffffff;
+  }
+  :global(body:not(.light)) .qz-wizard-sub,
+  :global(body:not(.light)) .qz-choice-text span,
+  :global(body:not(.light)) .qz-cloud-ready-text span,
+  :global(body:not(.light)) .qz-qr-hint,
+  :global(body:not(.light)) .qz-field-label {
+    color: #b2b0c7;
   }
 }
 </style>

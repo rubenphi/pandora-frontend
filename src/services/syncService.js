@@ -148,17 +148,18 @@ export async function startCloudAccountRestore() {
     "Se detectó una instalación nueva. Estamos descargando tus registros de base de datos (cursos, notas y configuraciones)...";
 
   try {
-    await runFullSync({
+    const res = await runFullSync({
       direction: "download",
       includeFiles: false,
       silent: false,
     });
     await refreshSessionCachesAfterRestore();
+    const pulled = Number(res?.summary?.pulledRecords ?? res?.pull?.totalMoved ?? 0);
     restoreBanner.active = true;
     restoreBanner.phase = "done";
     restoreBanner.title = "Base de datos sincronizada";
     restoreBanner.message =
-      "Tus datos quedaron listos. Para obtener los archivos multimedia y PDF, realiza una sincronización manual.";
+      `Se descargaron ${pulled.toLocaleString()} registros de base de datos. Para obtener los archivos multimedia y PDF, realiza una sincronización manual.`;
   } catch (err) {
     restoreBanner.active = true;
     restoreBanner.phase = "error";
