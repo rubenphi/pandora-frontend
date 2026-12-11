@@ -31,14 +31,18 @@
           <div class="qz-wizard-container">
             <!-- INDICADOR DE PASOS -->
             <div v-if="!shareMode" class="qz-stepper">
-              <div
+              <button
                 v-for="n in 4"
                 :key="n"
+                type="button"
                 class="qz-step-dot"
                 :class="{ 'is-active': step === n, 'is-done': step > n }"
+                :disabled="n > step"
+                :aria-label="`Ir al paso ${n}`"
+                @click="goToStep(n)"
               >
                 <span>{{ n }}</span>
-              </div>
+              </button>
             </div>
 
             <!-- MODO COMPARTIR POR QR (RECEPTOR CERCANO) -->
@@ -256,7 +260,7 @@
                 </div>
               </div>
 
-              <!-- DISPOSITIVO CERCANO (QR + DESCUBRIMIENTO) -->
+              <!-- DISPOSITIVO CERCANO (QR + DIRECCIÓN MANUAL) -->
               <div v-else class="qz-target-panel">
                 <div class="qz-qr-actions">
                   <button
@@ -267,41 +271,6 @@
                     <ion-icon :icon="qrCodeOutline"></ion-icon>
                     <span>Escanear código QR del otro dispositivo</span>
                   </button>
-
-                  <button
-                    type="button"
-                    class="qz-btn-secondary qz-full-btn"
-                    :disabled="syncState.isDiscovering"
-                    @click="handleDiscover"
-                  >
-                    <ion-icon :icon="searchOutline"></ion-icon>
-                    <span>
-                      {{
-                        syncState.isDiscovering
-                          ? "Buscando dispositivos cercanos..."
-                          : "Buscar dispositivos en este Wi-Fi"
-                      }}
-                    </span>
-                  </button>
-                </div>
-
-                <div
-                  v-if="syncState.discoveredServers.length > 0"
-                  class="qz-discovered-list"
-                >
-                  <div
-                    v-for="srv in syncState.discoveredServers"
-                    :key="srv.url"
-                    class="qz-discovered-item"
-                    :class="{ 'is-selected': wizard.lanUrl === srv.url }"
-                    @click="selectLanDevice(srv.url)"
-                  >
-                    <div>
-                      <strong>{{ srv.name }}</strong>
-                      <div class="qz-discovered-url">{{ srv.url }}</div>
-                    </div>
-                    <span class="qz-chip-ok">Elegir</span>
-                  </div>
                 </div>
 
                 <div class="qz-manual-box">
@@ -569,7 +538,6 @@ import {
   documentsOutline,
   listOutline,
   qrCodeOutline,
-  searchOutline,
   swapVerticalOutline,
   syncOutline,
   wifiOutline,
@@ -580,7 +548,6 @@ import {
   refreshSyncStatus,
   fetchNetworkInfo,
   setBackendNodeMode,
-  discoverLanServers,
   testRemoteSyncServer,
   runFullSync,
   cleanupOrphanFiles,
@@ -660,6 +627,12 @@ export default {
       router.back();
     }
 
+    function goToStep(targetStep) {
+      if (targetStep <= step.value && targetStep >= 1) {
+        step.value = targetStep;
+      }
+    }
+
     function persistUrls() {
       saveSyncConfig({
         mode: wizard.targetType,
@@ -709,18 +682,6 @@ export default {
       showToast("Dispositivo emparejado correctamente", "success");
     }
 
-    async function handleDiscover() {
-      const found = await discoverLanServers();
-      if (found.length === 0) {
-        showToast(
-          "No se encontraron otros dispositivos en esta red Wi-Fi",
-          "warning",
-        );
-      } else {
-        showToast(`Se encontraron ${found.length} dispositivo(s)`, "success");
-      }
-    }
-
     async function handleScanQr() {
       try {
         const result = await CapacitorBarcodeScanner.scanBarcode({
@@ -745,7 +706,7 @@ export default {
         const msg =
           err instanceof Error && err.message
             ? err.message
-            : "No se pudo abrir la cámara. Usa 'Buscar dispositivos en este Wi-Fi' o escribe la dirección.";
+            : "No se pudo abrir la cámara. Escribe la dirección manualmente.";
         showToast(msg, "warning");
       }
     }
@@ -844,6 +805,7 @@ export default {
       orphanReport,
       toast,
       handleBack,
+      goToStep,
       persistUrls,
       pickDirection,
       pickTargetType,
@@ -851,7 +813,6 @@ export default {
       startShareMode,
       stopShareMode,
       selectLanDevice,
-      handleDiscover,
       handleScanQr,
       testConnection,
       handleRunWizard,
@@ -864,7 +825,6 @@ export default {
       documentsOutline,
       listOutline,
       qrCodeOutline,
-      searchOutline,
       swapVerticalOutline,
       syncOutline,
       wifiOutline,
@@ -994,6 +954,13 @@ export default {
   color: var(--qz-color-text-muted, #858494);
   background: #ffffff;
   box-shadow: 0 2px 8px rgba(106, 90, 224, 0.06);
+  cursor: pointer;
+  padding: 0;
+}
+
+.qz-step-dot:disabled {
+  cursor: default;
+  opacity: 0.65;
 }
 
 .qz-step-dot.is-active {
@@ -1408,59 +1375,127 @@ export default {
 /* MODO OSCURO */
 :global(body.dark) .qz-panel-page,
 :global(html.dark) .qz-panel-page,
+:global(.dark) .qz-panel-page,
 :global(body.dark) .qz-panel-content,
-:global(html.dark) .qz-panel-content {
+:global(html.dark) .qz-panel-content,
+:global(.dark) .qz-panel-content {
   background-color: #17132c;
   --background: #17132c;
 }
 
 :global(body.dark) .qz-panel-hero,
-:global(html.dark) .qz-panel-hero {
+:global(html.dark) .qz-panel-hero,
+:global(.dark) .qz-panel-hero {
   background: linear-gradient(180deg, #3c328a 0%, #241d42 85%, #17132c 100%);
 }
 
 :global(body.dark) .qz-wizard-card,
 :global(html.dark) .qz-wizard-card,
+:global(.dark) .qz-wizard-card,
 :global(body.dark) .qz-step-dot,
 :global(html.dark) .qz-step-dot,
+:global(.dark) .qz-step-dot,
 :global(body.dark) .qz-btn-ghost,
-:global(html.dark) .qz-btn-ghost {
+:global(html.dark) .qz-btn-ghost,
+:global(.dark) .qz-btn-ghost {
   background: #241d42;
-  border-color: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.16);
   color: #f7f7fd;
+}
+
+:global(body.dark) .qz-step-dot.is-active,
+:global(html.dark) .qz-step-dot.is-active,
+:global(.dark) .qz-step-dot.is-active {
+  background: #6a5ae0;
+  border-color: #8c7ef8;
+  color: #ffffff;
+}
+
+:global(body.dark) .qz-step-dot.is-done,
+:global(html.dark) .qz-step-dot.is-done,
+:global(.dark) .qz-step-dot.is-done {
+  background: rgba(22, 163, 74, 0.22);
+  border-color: #22c55e;
+  color: #86efac;
+}
+
+:global(body.dark) .qz-btn-secondary,
+:global(html.dark) .qz-btn-secondary,
+:global(.dark) .qz-btn-secondary {
+  background: #2b2350;
+  border-color: rgba(140, 126, 248, 0.45);
+  color: #e4e0ff;
 }
 
 :global(body.dark) .qz-choice-card,
 :global(html.dark) .qz-choice-card,
+:global(.dark) .qz-choice-card,
 :global(body.dark) .qz-target-pill,
 :global(html.dark) .qz-target-pill,
+:global(.dark) .qz-target-pill,
 :global(body.dark) .qz-input,
 :global(html.dark) .qz-input,
+:global(.dark) .qz-input,
 :global(body.dark) .qz-summary-box,
 :global(html.dark) .qz-summary-box,
+:global(.dark) .qz-summary-box,
 :global(body.dark) .qz-qr-box,
 :global(html.dark) .qz-qr-box,
-:global(body.dark) .qz-discovered-item,
-:global(html.dark) .qz-discovered-item,
+:global(.dark) .qz-qr-box,
+:global(body.dark) .qz-manual-box,
+:global(html.dark) .qz-manual-box,
+:global(.dark) .qz-manual-box,
 :global(body.dark) .qz-cloud-ready-box,
-:global(html.dark) .qz-cloud-ready-box {
+:global(html.dark) .qz-cloud-ready-box,
+:global(.dark) .qz-cloud-ready-box {
   background: #1d1738;
-  border-color: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.14);
   color: #f7f7fd;
+}
+
+:global(body.dark) .qz-target-pill.is-active,
+:global(html.dark) .qz-target-pill.is-active,
+:global(.dark) .qz-target-pill.is-active {
+  background: #6a5ae0;
+  border-color: #8c7ef8;
+  color: #ffffff;
 }
 
 :global(body.dark) .qz-choice-card.is-selected,
 :global(html.dark) .qz-choice-card.is-selected,
-:global(body.dark) .qz-discovered-item.is-selected,
-:global(html.dark) .qz-discovered-item.is-selected {
-  background: rgba(106, 90, 224, 0.25);
+:global(.dark) .qz-choice-card.is-selected {
+  background: rgba(106, 90, 224, 0.28);
   border-color: #8c7ef8;
+  color: #ffffff;
+}
+
+:global(body.dark) .qz-link-btn,
+:global(html.dark) .qz-link-btn,
+:global(.dark) .qz-link-btn {
+  color: #b8aeff;
+}
+
+:global(body.dark) .qz-progress-track,
+:global(html.dark) .qz-progress-track,
+:global(.dark) .qz-progress-track {
+  background: rgba(140, 126, 248, 0.22);
 }
 
 :global(body.dark) .qz-wizard-title,
 :global(html.dark) .qz-wizard-title,
+:global(.dark) .qz-wizard-title,
 :global(body.dark) .qz-pair-code,
-:global(html.dark) .qz-pair-code {
+:global(html.dark) .qz-pair-code,
+:global(.dark) .qz-pair-code,
+:global(body.dark) .qz-choice-text strong,
+:global(html.dark) .qz-choice-text strong,
+:global(.dark) .qz-choice-text strong,
+:global(body.dark) .qz-cloud-ready-text strong,
+:global(html.dark) .qz-cloud-ready-text strong,
+:global(.dark) .qz-cloud-ready-text strong,
+:global(body.dark) .qz-summary-row,
+:global(html.dark) .qz-summary-row,
+:global(.dark) .qz-summary-row {
   color: #ffffff;
 }
 
@@ -1487,27 +1522,77 @@ export default {
 }
 
 :global(body.dark) .qz-remote-auth-box,
-:global(html.dark) .qz-remote-auth-box {
+:global(html.dark) .qz-remote-auth-box,
+:global(.dark) .qz-remote-auth-box {
   background: #1d1738;
   border-color: rgba(255, 255, 255, 0.14);
 }
 
 :global(body.dark) .qz-remote-auth-title,
-:global(html.dark) .qz-remote-auth-title {
+:global(html.dark) .qz-remote-auth-title,
+:global(.dark) .qz-remote-auth-title {
   color: #ffffff;
 }
 
 :global(body.dark) .qz-remote-auth-sub,
-:global(html.dark) .qz-remote-auth-sub {
+:global(html.dark) .qz-remote-auth-sub,
+:global(.dark) .qz-remote-auth-sub,
+:global(body.dark) .qz-wizard-sub,
+:global(html.dark) .qz-wizard-sub,
+:global(.dark) .qz-wizard-sub,
+:global(body.dark) .qz-choice-text span,
+:global(html.dark) .qz-choice-text span,
+:global(.dark) .qz-choice-text span,
+:global(body.dark) .qz-cloud-ready-text span,
+:global(html.dark) .qz-cloud-ready-text span,
+:global(.dark) .qz-cloud-ready-text span,
+:global(body.dark) .qz-qr-hint,
+:global(html.dark) .qz-qr-hint,
+:global(.dark) .qz-qr-hint,
+:global(body.dark) .qz-field-label,
+:global(html.dark) .qz-field-label,
+:global(.dark) .qz-field-label {
   color: #b2b0c7;
 }
 
-:global(body.dark) .qz-wizard-sub,
-:global(html.dark) .qz-wizard-sub,
-:global(body.dark) .qz-choice-text span,
-:global(html.dark) .qz-choice-text span,
-:global(body.dark) .qz-field-label,
-:global(html.dark) .qz-field-label {
-  color: #b2b0c7;
+@media (prefers-color-scheme: dark) {
+  :global(body:not(.light)) .qz-panel-page,
+  :global(body:not(.light)) .qz-panel-content {
+    background-color: #17132c;
+    --background: #17132c;
+  }
+  :global(body:not(.light)) .qz-wizard-card,
+  :global(body:not(.light)) .qz-step-dot,
+  :global(body:not(.light)) .qz-btn-ghost {
+    background: #241d42;
+    border-color: rgba(255, 255, 255, 0.16);
+    color: #f7f7fd;
+  }
+  :global(body:not(.light)) .qz-btn-secondary {
+    background: #2b2350;
+    border-color: rgba(140, 126, 248, 0.45);
+    color: #e4e0ff;
+  }
+  :global(body:not(.light)) .qz-choice-card,
+  :global(body:not(.light)) .qz-target-pill,
+  :global(body:not(.light)) .qz-input,
+  :global(body:not(.light)) .qz-summary-box,
+  :global(body:not(.light)) .qz-qr-box,
+  :global(body:not(.light)) .qz-manual-box,
+  :global(body:not(.light)) .qz-cloud-ready-box {
+    background: #1d1738;
+    border-color: rgba(255, 255, 255, 0.14);
+    color: #f7f7fd;
+  }
+  :global(body:not(.light)) .qz-target-pill.is-active {
+    background: #6a5ae0;
+    border-color: #8c7ef8;
+    color: #ffffff;
+  }
+  :global(body:not(.light)) .qz-step-dot.is-done {
+    background: rgba(22, 163, 74, 0.22);
+    border-color: #22c55e;
+    color: #86efac;
+  }
 }
 </style>
