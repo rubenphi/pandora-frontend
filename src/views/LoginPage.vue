@@ -115,7 +115,7 @@ import {
 } from "../globalService";
 import { resetDemoLock } from "../utils/demoLicense";
 import { syncNameOrder } from "../utils/nameFormat";
-import { saveSyncConfig, startCloudAccountRestore } from "../services/syncService";
+import { saveSyncConfig, startCloudAccountRestore, syncState } from "../services/syncService";
 import {
   alertController,
   IonPage,
@@ -220,6 +220,25 @@ export default {
         if (response.data.userLoged.restoredFromCloud) {
           saveSyncConfig({ mode: "cloud" });
           void startCloudAccountRestore();
+        } else if (
+          !localStorage.getItem("pandora_cloud_token") &&
+          typeof navigator !== "undefined" &&
+          navigator.onLine !== false &&
+          syncState.cloudServerUrl
+        ) {
+          void axios
+            .post(
+              `${syncState.cloudServerUrl}/auth/login`,
+              { code: login.value.code, password: login.value.password },
+              { timeout: 4500 },
+            )
+            .then((cloudRes) => {
+              const token = cloudRes?.data?.userLoged?.accessToken;
+              if (token) {
+                localStorage.setItem("pandora_cloud_token", token);
+              }
+            })
+            .catch(() => null);
         }
 
         // Verificar si es profesor, director o administrador para cargar asignaciones

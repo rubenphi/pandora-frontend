@@ -1,7 +1,8 @@
 import { reactive, computed } from "vue";
 import axios from "axios";
 import { App } from "@capacitor/app";
-import { tokenHeader } from "../globalService";
+import { tokenHeader, usuarioGet } from "../globalService";
+import { syncNameOrder } from "../utils/nameFormat";
 
 const DEFAULT_CLOUD_SYNC_URL = (
   process.env.VUE_APP_CLOUD_SYNC_URL ||
@@ -55,6 +56,90 @@ export function dismissRestoreBanner() {
   restoreBanner.message = "";
 }
 
+async function refreshSessionCachesAfterRestore() {
+  try {
+    const user = usuarioGet();
+    if (!user?.id) return;
+
+    const authHeaders = tokenHeader();
+    try {
+      const profRes = await axios.get("/auth/profile", authHeaders);
+      const freshUser = profRes?.data?.user;
+      if (freshUser?.id) {
+        const currentStored = JSON.parse(
+          localStorage.getItem("usuario") || "{}",
+        );
+        localStorage.setItem(
+          "usuario",
+          JSON.stringify({ ...currentStored, ...freshUser }),
+        );
+        syncNameOrder();
+      }
+    } catch (_) {
+      // Continuar con los demás cachés
+    }
+
+    const userRole = user.rol;
+    if (
+      userRole === "teacher" ||
+      userRole === "admin" ||
+      userRole === "director" ||
+      userRole === "coordinator"
+    ) {
+      try {
+        const taRes = await axios.get(
+          `/courses/teacher-assignments/${user.id}`,
+          authHeaders,
+        );
+        localStorage.setItem(
+          "teacherAssignments",
+          JSON.stringify(taRes.data || []),
+        );
+      } catch (_) {
+        // Ignorar si no tiene asignaciones
+      }
+    }
+
+    try {
+      const coursesRes = await axios.get(
+        `/users/${user.id}/courses`,
+        authHeaders,
+      );
+      const cursosUsuario = (coursesRes.data || [])
+        .filter((a) => a && a.course)
+        .map((a) => ({
+          name: a.course.name,
+          id: a.course.id,
+          year: a.year,
+          active: a.active,
+          rol: a.rol,
+        }));
+      localStorage.setItem("cursosUsuario", JSON.stringify(cursosUsuario));
+    } catch (_) {
+      // Ignorar si falla lectura de cursos
+    }
+
+    const instId = usuarioGet()?.institute?.id;
+    if (instId) {
+      try {
+        const perRes = await axios.get(
+          `/periods?instituteId=${instId}`,
+          authHeaders,
+        );
+        const periodos = (perRes.data || []).map((p) => ({
+          name: p.name,
+          id: p.id,
+        }));
+        localStorage.setItem("periodos", JSON.stringify(periodos));
+      } catch (_) {
+        // Ignorar si falla lectura de periodos
+      }
+    }
+  } catch (_) {
+    // No bloquear el cierre del flujo de restauración
+  }
+}
+
 export async function startCloudAccountRestore() {
   restoreBanner.active = true;
   restoreBanner.phase = "syncing";
@@ -68,6 +153,7 @@ export async function startCloudAccountRestore() {
       includeFiles: false,
       silent: false,
     });
+    await refreshSessionCachesAfterRestore();
     restoreBanner.active = true;
     restoreBanner.phase = "done";
     restoreBanner.title = "Base de datos sincronizada";
