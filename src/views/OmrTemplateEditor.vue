@@ -67,14 +67,15 @@
               Puedes abrir y editar esta misma plantilla conectando tu computador a la misma red Wi-Fi e ingresando desde el navegador a:
             </p>
             <div class="url-box" @click="copyUrl">
-              <span class="url-text">{{ networkAccessUrl }}</span>
+              <div class="url-text">{{ networkAccessUrl }}</div>
               <button
                 type="button"
                 class="copy-url-btn"
                 :title="copied ? 'Copiado al portapapeles' : 'Copiar URL'"
+                @click.stop="copyUrl"
               >
                 <ion-icon :icon="copied ? checkmarkOutline : copyOutline"></ion-icon>
-                <span>{{ copied ? 'Copiado' : 'Copiar' }}</span>
+                <span>{{ copied ? 'Copiado' : 'Copiar URL' }}</span>
               </button>
             </div>
           </div>
@@ -163,6 +164,8 @@ import {
 } from "ionicons/icons";
 import { ref, computed, onMounted, onUnmounted, nextTick } from "vue";
 import { useRouter, useRoute } from "vue-router";
+import axios from "axios";
+import { Capacitor } from "@capacitor/core";
 
 import EditorToolbar from "@/components/omr/editor/EditorToolbar.vue";
 import SheetConfigCard from "@/components/omr/editor/SheetConfigCard.vue";
@@ -239,23 +242,99 @@ export default {
     });
 
     const copied = ref(false);
+    const serverIp = ref("");
+
+    const fetchServerIp = async () => {
+      try {
+        const { data } = await axios.get("/api/network/info", { timeout: 2500 });
+        if (data?.ip && data.ip !== "127.0.0.1") {
+          serverIp.value = data.ip;
+          return;
+        }
+      } catch (err) {
+        console.debug("No se pudo obtener /api/network/info:", err?.message);
+      }
+
+      try {
+        const { data } = await axios.get("/auth/server-ip", { timeout: 2500 });
+        if (data?.ip && data.ip !== "127.0.0.1") {
+          serverIp.value = data.ip;
+          return;
+        }
+      } catch (err) {
+        console.debug("No se pudo obtener /auth/server-ip:", err?.message);
+      }
+
+      if (!Capacitor.isNativePlatform()) {
+        serverIp.value = window.location.hostname || "127.0.0.1";
+      } else {
+        serverIp.value = "127.0.0.1";
+      }
+    };
 
     // URL accesible desde otro equipo en la misma red local
     const networkAccessUrl = computed(() => {
       if (typeof window === "undefined") return "";
       const currentPath = route.fullPath || "/admin/plantillas-encuestas";
+      const host = window.location.hostname;
+      const isLocalHost = host === "localhost" || host === "127.0.0.1";
+
+      if (
+        serverIp.value &&
+        serverIp.value !== "127.0.0.1" &&
+        (Capacitor.isNativePlatform() || isLocalHost)
+      ) {
+        return `http://${serverIp.value}:3000${currentPath}`;
+      }
+
       return `${window.location.origin}${currentPath}`;
     });
 
     const copyUrl = async () => {
-      try {
-        await navigator.clipboard.writeText(networkAccessUrl.value);
+      const url = networkAccessUrl.value;
+      if (!url) return;
+
+      let exitoso = false;
+
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(url);
+          exitoso = true;
+        } catch (err) {
+          console.warn(
+            "Clipboard API falló, intentando método alternativo:",
+            err
+          );
+        }
+      }
+
+      if (!exitoso) {
+        const textarea = document.createElement("textarea");
+        textarea.value = url;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        textarea.style.left = "0";
+        textarea.style.top = "0";
+        document.body.appendChild(textarea);
+        textarea.focus();
+        textarea.select();
+        textarea.setSelectionRange(0, url.length);
+
+        try {
+          exitoso = document.execCommand("copy");
+        } catch (err) {
+          console.warn("No se pudo copiar automáticamente:", err);
+        } finally {
+          document.body.removeChild(textarea);
+        }
+      }
+
+      if (exitoso) {
         copied.value = true;
         setTimeout(() => {
           copied.value = false;
         }, 2500);
-      } catch (err) {
-        console.warn("No se pudo copiar automáticamente:", err);
       }
     };
 
@@ -307,6 +386,7 @@ export default {
       document.addEventListener("fullscreenchange", checkScreenSize);
       document.addEventListener("webkitfullscreenchange", checkScreenSize);
       checkScreenSize();
+      void fetchServerIp();
 
       await nextTick();
       const tplId = route.params.templateId;
@@ -443,40 +523,47 @@ export default {
 
 .url-box {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: stretch;
   background: #ffffff;
   border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  padding: 7px 10px;
-  gap: 8px;
+  border-radius: 10px;
+  padding: 10px 12px;
+  gap: 10px;
   cursor: pointer;
   transition: border-color 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.url-box:hover {
+.url-box:hover,
+.url-box:active {
   border-color: #6a5ae0;
 }
 
 .url-text {
   font-family: monospace;
-  font-size: 12px;
+  font-size: 12.5px;
+  line-height: 1.45;
   color: #1e293b;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  word-break: break-all;
+  white-space: normal;
+  text-align: left;
+  user-select: all;
+  -webkit-user-select: all;
 }
 
 .copy-url-btn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
   background: #6a5ae0;
   color: #ffffff;
   border: none;
-  border-radius: 6px;
-  padding: 5px 10px;
-  font-size: 11.5px;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;

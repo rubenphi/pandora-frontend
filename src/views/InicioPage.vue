@@ -279,7 +279,14 @@ export default {
       }
     });
 
+    const blurActiveElement = () => {
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
+    };
+
     const confirmarSalida = async () => {
+      blurActiveElement();
       const alert = await alertController.create({
         header: "Cerrar sesión",
         message: "¿Deseas cerrar tu sesión en Teke?",
@@ -301,6 +308,7 @@ export default {
     };
 
     const salir = () => {
+      blurActiveElement();
       const periodoSelected = JSON.parse(
         localStorage.getItem("periodoSelected"),
       );

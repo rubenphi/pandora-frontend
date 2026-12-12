@@ -221,12 +221,16 @@ export const syncStatusSummary = computed(() => {
       color: "medium",
     };
   }
-  const totalPending =
-    (syncState.pendingOutboxCount || 0) + (syncState.pendingFilesCount || 0);
+  const pendingData = syncState.pendingOutboxCount || 0;
+  const pendingFiles = syncState.pendingFilesCount || 0;
+  const totalPending = pendingData + pendingFiles;
   if (totalPending > 0) {
+    const parts = [];
+    if (pendingData > 0) parts.push(`${pendingData.toLocaleString()} registros`);
+    if (pendingFiles > 0) parts.push(`${pendingFiles.toLocaleString()} archivos`);
     return {
       code: "pending",
-      label: `Offline (${totalPending} pendientes)`,
+      label: `Pendientes: ${parts.join(" · ")}`,
       color: "warning",
     };
   }

@@ -20,83 +20,54 @@
     ======================================================================
   -->
   <div :class="['app-logo', `app-logo--${variant}`, `app-logo--${size}`, `app-logo--${theme}`]">
-    <!-- Isotipo: Caja de Pandora estilizada en Squircle Queezy -->
+    <!-- Isotipo: Caja de herramientas docente TEKE en Squircle Queezy (Opción 24) -->
     <div class="app-logo__badge" :style="{ width: badgeSize + 'px', height: badgeSize + 'px' }">
       <svg
         :width="iconSize"
         :height="iconSize"
-        viewBox="0 0 100 100"
+        viewBox="10 10 80 80"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         class="app-logo__icon"
       >
         <defs>
-          <!-- Degradado de la cara frontal izquierda -->
-          <linearGradient id="pandoraLeftGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <linearGradient id="tekeSquircleGrad" x1="12" y1="12" x2="88" y2="88" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stop-color="#7C72E5" />
             <stop offset="100%" stop-color="#5A33D6" />
           </linearGradient>
-
-          <!-- Degradado de la cara frontal derecha -->
-          <linearGradient id="pandoraRightGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#6A5AE0" />
-            <stop offset="100%" stop-color="#4638B8" />
-          </linearGradient>
-
-          <!-- Degradado de la tapa superior abierta -->
-          <linearGradient id="pandoraTopGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" dest-color="#B8B2F6" stop-color="#9087E5" />
-            <stop offset="100%" stop-color="#6A5AE0" />
-          </linearGradient>
-
-          <!-- Brillo / Energía dorada emergiendo de la caja (curiosidad/conocimiento) -->
-          <radialGradient id="energyGlow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stop-color="#FFAE33" stop-opacity="1" />
-            <stop offset="60%" stop-color="#FF8FA2" stop-opacity="0.8" />
-            <stop offset="100%" stop-color="#6A5AE0" stop-opacity="0" />
-          </radialGradient>
         </defs>
 
-        <!-- Destellos mágicos Queezy saliendo de la Caja -->
-        <circle cx="50" cy="30" r="14" fill="url(#energyGlow)" opacity="0.85" />
-        <circle cx="50" cy="24" r="3.5" fill="#FFAE33" />
-        <circle cx="36" cy="20" r="2.2" fill="#FF8FA2" />
-        <circle cx="64" cy="22" r="2.8" fill="#70D6F5" />
+        <!-- Squircle de marca Queezy -->
+        <rect x="12" y="12" width="76" height="76" rx="22" fill="url(#tekeSquircleGrad)" />
 
-        <!-- Base Isométrica de la Caja de Pandora -->
-        <!-- Cara Izquierda -->
+        <!-- Cubo geométrico abierto (caja de herramientas TEKE) -->
         <path
-          d="M20 44 L50 60 V88 L20 72 Z"
-          fill="url(#pandoraLeftGrad)"
-        />
-        <!-- Cara Derecha -->
-        <path
-          d="M50 60 L80 44 V72 L50 88 Z"
-          fill="url(#pandoraRightGrad)"
-        />
-
-        <!-- Interior iluminado / contenido de la caja -->
-        <path
-          d="M50 35 L76 47 L50 59 L24 47 Z"
-          fill="#432CB8"
-        />
-        <path
-          d="M50 38 L72 48 L50 56 L28 48 Z"
-          fill="url(#energyGlow)"
-          opacity="0.9"
-        />
-
-        <!-- Tapa de la caja (abierta hacia arriba/atrás estilo isométrico) -->
-        <path
-          d="M50 16 L76 28 L50 40 L24 28 Z"
-          fill="url(#pandoraTopGrad)"
-          stroke="#EFEEFC"
-          stroke-width="1.5"
+          d="M35 39L28 43V67L50 79L72 67V43L65 39"
+          stroke="#FFFFFF"
+          stroke-width="5.5"
+          stroke-linecap="round"
           stroke-linejoin="round"
         />
+        <path
+          d="M28 43L50 55L72 43"
+          stroke="#FFFFFF"
+          stroke-width="5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+        <path
+          d="M50 55V79"
+          stroke="#FFFFFF"
+          stroke-width="5"
+          stroke-linecap="round"
+        />
 
-        <!-- Detalle de cerradura / insignia central en coral -->
-        <circle cx="50" cy="62" r="3" fill="#FF8FA2" />
+        <!-- Lápiz geométrico emergiendo de la caja (herramienta docente) -->
+        <g transform="rotate(45 50 32)">
+          <rect x="44" y="18" width="12" height="22" rx="2.5" fill="#FFAE33" />
+          <path d="M44 18H56V14.5C56 12.8 54.7 11.5 53 11.5H47C45.3 11.5 44 12.8 44 14.5V18Z" fill="#FF8FA2" />
+          <path d="M44 40L50 48L56 40H44Z" fill="#FFFFFF" />
+        </g>
       </svg>
     </div>
 
@@ -162,7 +133,7 @@ export default {
       }
     },
     iconSize() {
-      return Math.round(this.badgeSize * 0.76);
+      return Math.round(this.badgeSize * 0.84);
     },
   },
 };

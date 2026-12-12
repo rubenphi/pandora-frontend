@@ -45,6 +45,31 @@
               </button>
             </div>
 
+            <div
+              v-if="
+                !shareMode &&
+                (syncState.pendingOutboxCount > 0 ||
+                  syncState.pendingFilesCount > 0)
+              "
+              class="qz-pending-strip"
+            >
+              <span>Pendientes por subir:</span>
+              <div class="qz-pending-pills">
+                <span
+                  v-if="syncState.pendingOutboxCount > 0"
+                  class="qz-pending-pill"
+                >
+                  {{ syncState.pendingOutboxCount.toLocaleString() }} registros
+                </span>
+                <span
+                  v-if="syncState.pendingFilesCount > 0"
+                  class="qz-pending-pill"
+                >
+                  {{ syncState.pendingFilesCount.toLocaleString() }} archivos
+                </span>
+              </div>
+            </div>
+
             <!-- MODO COMPARTIR POR QR (RECEPTOR CERCANO) -->
             <section v-if="shareMode" class="qz-wizard-card">
               <div class="qz-wizard-header">
@@ -1658,6 +1683,34 @@ export default {
   margin-bottom: 2px;
 }
 
+.qz-pending-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #92400e;
+}
+
+.qz-pending-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.qz-pending-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.18);
+  font-weight: 700;
+}
+
 .qz-step-dot {
   width: 32px;
   height: 32px;
@@ -2977,6 +3030,14 @@ export default {
     background: rgba(124, 110, 242, 0.14);
     color: #c9c6e0;
   }
+  .qz-pending-strip {
+    background: rgba(245, 158, 11, 0.16);
+    border-color: rgba(251, 191, 36, 0.32);
+    color: #fde68a;
+  }
+  .qz-pending-pill {
+    background: rgba(251, 191, 36, 0.2);
+  }
 }
 </style>
 
@@ -3162,6 +3223,22 @@ html.dark .qz-sync-page .qz-result-hint,
 .dark .qz-sync-page .qz-result-hint {
   background: rgba(124, 110, 242, 0.14);
   color: #c9c6e0;
+}
+
+:root[data-theme="dark"] .qz-sync-page .qz-pending-strip,
+body.dark .qz-sync-page .qz-pending-strip,
+html.dark .qz-sync-page .qz-pending-strip,
+.dark .qz-sync-page .qz-pending-strip {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(251, 191, 36, 0.32);
+  color: #fde68a;
+}
+
+:root[data-theme="dark"] .qz-sync-page .qz-pending-pill,
+body.dark .qz-sync-page .qz-pending-pill,
+html.dark .qz-sync-page .qz-pending-pill,
+.dark .qz-sync-page .qz-pending-pill {
+  background: rgba(251, 191, 36, 0.2);
 }
 
 :root[data-theme="dark"] .qz-sync-page .qz-result-hint,
