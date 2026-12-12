@@ -124,7 +124,12 @@
     </div>
 
     <!-- Área de Edición de Contenido -->
-    <editor-content class="tiptap-content" :editor="editor" />
+    <div class="tiptap-content-wrap">
+      <div v-if="placeholder && isEmpty" class="tiptap-placeholder">
+        {{ placeholder }}
+      </div>
+      <editor-content class="tiptap-content" :editor="editor" />
+    </div>
   </div>
 </template>
 
@@ -135,6 +140,7 @@ import {
   onBeforeUnmount,
   watch,
   shallowRef,
+  ref,
 } from "vue";
 import { Editor, EditorContent } from "@tiptap/vue-3";
 import StarterKit from "@tiptap/starter-kit";
@@ -159,10 +165,20 @@ export default defineComponent({
       type: Boolean,
       default: true,
     },
+    placeholder: {
+      type: String,
+      default: "",
+    },
   },
   emits: ["update:modelValue"],
   setup(props, { emit }) {
     const editor = shallowRef(null);
+    const isEmpty = ref(true);
+
+    const syncIsEmpty = () => {
+      if (!editor.value) return;
+      isEmpty.value = editor.value.isEmpty;
+    };
 
     // Transform pasted text if it contains markdown code or markdown table syntax
     const parseMarkdown = (text) => {
@@ -259,7 +275,11 @@ export default defineComponent({
             return parseMarkdown(text);
           },
         },
+        onCreate: () => {
+          syncIsEmpty();
+        },
         onUpdate: () => {
+          syncIsEmpty();
           emit("update:modelValue", editor.value.getHTML());
         },
       });
@@ -281,6 +301,7 @@ export default defineComponent({
         if (editor.value && editor.value.getHTML() !== value) {
           editor.value.commands.setContent(value, false);
         }
+        syncIsEmpty();
       }
     );
 
@@ -301,6 +322,7 @@ export default defineComponent({
 
     return {
       editor,
+      isEmpty,
       insertTable,
     };
   },
@@ -447,6 +469,26 @@ export default defineComponent({
 /* ==========================================================================
    3. ÁREA DE CONTENIDO TIPTAP
    ========================================================================== */
+.tiptap-content-wrap {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.tiptap-placeholder {
+  position: absolute;
+  top: 16px;
+  left: 20px;
+  right: 20px;
+  pointer-events: none;
+  color: #a9a7b8;
+  font-family: var(--qz-font-family, "Rubik", sans-serif);
+  font-size: 15px;
+  line-height: 1.55;
+  user-select: none;
+}
+
 .tiptap-content {
   flex: 1;
   min-height: 140px;

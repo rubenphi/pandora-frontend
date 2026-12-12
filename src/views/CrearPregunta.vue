@@ -204,7 +204,10 @@
 
             <!-- Tiptap Editor Wrapper -->
             <div class="qz-editor-container">
-              <tiptap-editor v-model="pregunta.sentence" />
+              <tiptap-editor
+                v-model="pregunta.sentence"
+                placeholder="Escribe aquí el enunciado de la pregunta..."
+              />
             </div>
 
             <!-- Zona de Imagen Ilustrativa -->
@@ -549,8 +552,7 @@ export default {
 
         pregunta.value = {
           title: getOrdinalTitle(nextQuestionIndex),
-          sentence:
-            "<h6><strong>Crea tu pregunta</strong></h6><p>En esta sección puedes redactar el enunciado de la pregunta.</p>",
+          sentence: "",
           quizId: parseInt(cuestionario, 10),
           instituteId: usuarioGet().institute?.id,
           points: "",
@@ -730,12 +732,12 @@ export default {
       delete pregunta.value.updatedAt;
 
       const rawSentence = pregunta.value.sentence || "";
+      const plainSentence = rawSentence.replace(/<[^>]*>/g, "").trim();
       if (
         pregunta.value.points === "" ||
         pregunta.value.points === null ||
         pregunta.value.points === undefined ||
-        rawSentence ===
-          "<h6><strong>Crea tu pregunta</strong></h6><p>En esta sección puedes redactar el enunciado de la pregunta.</p>"
+        !plainSentence
       ) {
         error.value.estatus = 1;
         error.value.data = "Debe añadir un enunciado y el valor en puntos.";
