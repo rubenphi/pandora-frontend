@@ -195,26 +195,26 @@
                 <span>Generando tarjeta...</span>
               </div>
             </div>
+          </div>
 
-            <!-- Acciones del modal -->
-            <div class="qz-modal-actions">
-              <button
-                type="button"
-                class="qz-modal-btn qz-btn--secondary"
-                @click="printAllQrsForStudent(selectedStudent)"
-              >
-                <ion-icon :icon="printOutline"></ion-icon>
-                <span>Imprimir Opciones</span>
-              </button>
-              <button
-                type="button"
-                class="qz-modal-btn qz-btn--primary"
-                @click="printQrItem(selectedStudent)"
-              >
-                <ion-icon :icon="downloadOutline"></ion-icon>
-                <span>Descargar Tarjeta</span>
-              </button>
-            </div>
+          <!-- Acciones del modal (footer fijo) -->
+          <div class="qz-modal-actions" v-if="selectedStudent">
+            <button
+              type="button"
+              class="qz-modal-btn qz-btn--secondary"
+              @click="printAllQrsForStudent(selectedStudent)"
+            >
+              <ion-icon :icon="printOutline"></ion-icon>
+              <span>Imprimir Opciones</span>
+            </button>
+            <button
+              type="button"
+              class="qz-modal-btn qz-btn--primary"
+              @click="printQrItem(selectedStudent)"
+            >
+              <ion-icon :icon="downloadOutline"></ion-icon>
+              <span>Descargar Tarjeta</span>
+            </button>
           </div>
         </div>
       </ion-modal>
@@ -296,13 +296,16 @@ export default {
       router.push("/admin/papeleria");
     };
 
+    const getStudentMarkerId = (student) =>
+      Number(student?.markerCode ?? student?.id);
+
     const openSingleStudentQr = async (student) => {
       selectedStudent.value = student;
       singleMarkerPreviewUrl.value = "";
       isStudentModalOpen.value = true;
       try {
         singleMarkerPreviewUrl.value = await drawMarkerToDataURL(
-          student.id,
+          getStudentMarkerId(student),
           optionRange.value,
           `Nombre: ${formatPersonName(student)}`,
           180
@@ -402,7 +405,7 @@ export default {
         }
 
         const dataUrl = await drawMarkerToDataURL(
-          student.id,
+          getStudentMarkerId(student),
           range,
           `Nombre: ${formatPersonName(student)}`,
           cellPx
@@ -566,7 +569,7 @@ export default {
       try {
         const labelText = `Nombre: ${formatPersonName(student)}`;
         const dataUrl = await drawMarkerToDataURL(
-          student.id,
+          getStudentMarkerId(student),
           optionRange.value,
           labelText,
           220
@@ -1054,6 +1057,8 @@ export default {
 .qz-marker-modal {
   --border-radius: 24px;
   --max-width: 520px;
+  --height: auto;
+  --max-height: 90vh;
 }
 
 .qz-modal-wrap {
@@ -1062,10 +1067,12 @@ export default {
   background: #ffffff;
   border-radius: 24px;
   overflow: hidden;
+  height: 100%;
   max-height: 90vh;
 }
 
 .qz-modal-header {
+  flex-shrink: 0;
   background: linear-gradient(135deg, #6a5ae0 0%, #7c6ef2 100%);
   padding: 18px 20px;
   color: #ffffff;
@@ -1110,6 +1117,8 @@ export default {
 }
 
 .qz-modal-body {
+  flex: 1;
+  min-height: 0;
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -1156,8 +1165,9 @@ export default {
 
 /* CAJA DE VISTA PREVIA */
 .qz-marker-preview-box {
-  width: 250px;
-  height: 280px;
+  width: min(250px, 100%);
+  height: clamp(180px, 34vh, 260px);
+  flex-shrink: 0;
   background: #ffffff;
   border: 1.5px solid rgba(106, 90, 224, 0.16);
   border-radius: 18px;
@@ -1192,10 +1202,28 @@ export default {
 
 /* BOTONES DE ACCIÓN DEL MODAL */
 .qz-modal-actions {
+  flex-shrink: 0;
   display: flex;
   gap: 10px;
   width: 100%;
-  margin-top: 4px;
+  padding: 12px 20px 20px;
+  box-sizing: border-box;
+  border-top: 1px solid rgba(106, 90, 224, 0.1);
+}
+
+@media (max-height: 700px) {
+  .qz-modal-header {
+    padding: 14px 16px;
+  }
+
+  .qz-modal-body {
+    padding: 14px 16px;
+    gap: 12px;
+  }
+
+  .qz-modal-actions {
+    padding: 10px 16px 16px;
+  }
 }
 
 .qz-modal-btn {
@@ -1312,6 +1340,10 @@ export default {
   body:not(.light) .qz-marker-preview-box {
     background: #ffffff; /* El marcador siempre debe tener fondo blanco para contraste */
     border-color: rgba(181, 169, 255, 0.2);
+  }
+
+  body:not(.light) .qz-modal-actions {
+    border-top-color: rgba(181, 169, 255, 0.14);
   }
 }
 
@@ -1477,5 +1509,12 @@ export default {
 :global(:root[data-theme="dark"]) .qz-marker-preview-box {
   background: #ffffff;
   border-color: rgba(181, 169, 255, 0.2);
+}
+
+:global(body.dark) .qz-modal-actions,
+:global(html.dark) .qz-modal-actions,
+:global(.dark) .qz-modal-actions,
+:global(:root[data-theme="dark"]) .qz-modal-actions {
+  border-top-color: rgba(181, 169, 255, 0.14);
 }
 </style>

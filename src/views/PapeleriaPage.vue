@@ -318,6 +318,7 @@ export default {
             // Sanitizar cada estudiante a datos planos y ligeros (evita proxies y objetos circulares de TypeORM)
             const students = rawStudents.map((u) => ({
               id: u.id,
+              markerCode: u.markerCode ?? null,
               code: u.code ? String(u.code) : "",
               name: u.name ? String(u.name) : "",
               lastName: u.lastName ? String(u.lastName) : "",

@@ -624,6 +624,18 @@ export default {
           entries.set(String(student.code), String(student.id));
         }
       }
+      // Prioridad al markerCode local por institución frente a id/code históricos
+      for (const entry of props.students || []) {
+        const student = entry?.user || entry;
+        if (
+          student?.id !== null &&
+          student?.id !== undefined &&
+          student?.markerCode !== null &&
+          student?.markerCode !== undefined
+        ) {
+          entries.set(String(student.markerCode), String(student.id));
+        }
+      }
       return entries;
     });
 
