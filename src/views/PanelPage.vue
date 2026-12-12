@@ -186,18 +186,18 @@
               </div>
             </div>
 
-            <!-- Tarjeta 7: Encuestas y Test OMR -->
+            <!-- Tarjeta 7: Encuestas Imprimibles OMR -->
             <div
               v-if="puede('encuestas', 'ver')"
               class="qz-panel-card"
-              @click="navigateTo('/encuestas-test')"
+              @click="navigateTo('/admin/plantillas-encuestas')"
             >
               <div class="qz-card-icon-squircle qz-icon--lilac">
                 <ion-icon :icon="scanOutline"></ion-icon>
               </div>
               <div class="qz-card-text">
-                <h3 class="qz-card-name">Encuestas & OMR</h3>
-                <p class="qz-card-sub">Escáner y pruebas</p>
+                <h3 class="qz-card-name">Encuestas Imprimibles</h3>
+                <p class="qz-card-sub">Plantillas y escáner OMR</p>
               </div>
             </div>
 

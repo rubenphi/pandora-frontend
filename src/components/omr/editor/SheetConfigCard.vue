@@ -1,18 +1,55 @@
 <!-- eslint-disable vue/no-mutating-props -->
 <template>
   <div>
-    <!-- Sheet config -->
+    <!-- Información de la encuesta -->
     <div class="panel-card">
-      <div class="panel-card-title">Hoja y Modo de Diseño</div>
+      <div class="panel-card-title">Información de la encuesta</div>
       <ion-item lines="none">
-        <ion-label position="stacked">Nombre de Plantilla</ion-label>
+        <ion-label position="stacked">Nombre de la encuesta</ion-label>
         <ion-input
           v-model="config.name"
           placeholder="Ej: Encuesta 2026"
         ></ion-input>
       </ion-item>
 
-      <ion-item lines="none" class="preset-selector-item ion-margin-top">
+      <ion-item lines="none" class="ion-margin-top">
+        <ion-label position="stacked">Alcance / Visibilidad</ion-label>
+        <ion-select
+          v-model="config.visibility"
+          interface="popover"
+        >
+          <ion-select-option value="private">
+            Privada (Solo yo y Admin)
+          </ion-select-option>
+          <ion-select-option value="teachers">
+            Docentes y Directivos (Imprimir / Aplicar)
+          </ion-select-option>
+          <ion-select-option value="institutional">
+            Institucional
+          </ion-select-option>
+        </ion-select>
+      </ion-item>
+
+      <ion-item
+        v-if="config.visibility && config.visibility !== 'private'"
+        lines="none"
+        class="ion-margin-top"
+      >
+        <ion-label class="ion-text-wrap">
+          Permitir que otros docentes modifiquen esta plantilla
+        </ion-label>
+        <ion-toggle
+          v-model="config.allowCollaboratorsEdit"
+          slot="end"
+        ></ion-toggle>
+      </ion-item>
+    </div>
+
+    <!-- Sheet config -->
+    <div class="panel-card">
+      <div class="panel-card-title">Hoja y Modo de Diseño</div>
+
+      <ion-item lines="none" class="preset-selector-item">
         <ion-label position="stacked">Cargar Modelo Oficial Base</ion-label>
         <ion-select
           placeholder="Seleccionar plantilla predefinida..."
@@ -307,6 +344,7 @@ import {
   IonRange,
   IonSelect,
   IonSelectOption,
+  IonToggle,
   IonIcon,
   IonProgressBar,
   IonSpinner,
@@ -328,6 +366,7 @@ export default {
     IonRange,
     IonSelect,
     IonSelectOption,
+    IonToggle,
     IonIcon,
     IonProgressBar,
     IonSpinner,

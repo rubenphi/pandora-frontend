@@ -54,6 +54,8 @@ export function useOmrEditorState() {
 
   const config = ref({
     name: "Modelo Encuesta a Padres (A4)",
+    visibility: "private",
+    allowCollaboratorsEdit: false,
     markerSize: 40,
     renderMode: "full", // "full" o "bubbles_only" (para diseñadores externos)
     margins: {
@@ -957,6 +959,8 @@ export function useOmrEditorState() {
           img.src = resolved;
         }
       }
+      config.value.visibility = tpl.visibility || "private";
+      config.value.allowCollaboratorsEdit = Boolean(tpl.allowCollaboratorsEdit);
       await drawPreview();
     } catch (err) {
       console.error("Error al cargar plantilla:", err);
@@ -1050,10 +1054,18 @@ export function useOmrEditorState() {
         },
       };
 
+      const visibility = config.value.visibility || "private";
+      const allowCollaboratorsEdit =
+        visibility === "private"
+          ? false
+          : Boolean(config.value.allowCollaboratorsEdit);
+
       if (templateId.value) {
         // Actualizar
         const payload = {
           name: config.value.name,
+          visibility,
+          allowCollaboratorsEdit,
           questionsConfig,
         };
         await axios.patch(`/surveys/templates/${templateId.value}`, payload);
@@ -1070,6 +1082,8 @@ export function useOmrEditorState() {
             ? `${config.value.name} (Personalizada)`
             : config.value.name,
           slug,
+          visibility,
+          allowCollaboratorsEdit,
           questionsConfig,
         };
         const res = await axios.post("/surveys/templates", payload);

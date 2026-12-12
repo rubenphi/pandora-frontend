@@ -638,64 +638,117 @@ export default {
 }
 
 /* Dark mode */
-body.dark .unsupported-screen-wrapper,
-html.dark .unsupported-screen-wrapper,
-.dark .unsupported-screen-wrapper {
+:global(body.dark) .unsupported-screen-wrapper,
+:global(html.dark) .unsupported-screen-wrapper,
+:global(.dark) .unsupported-screen-wrapper,
+:global(:root[data-theme="dark"]) .unsupported-screen-wrapper {
   background: #110d26;
 }
 
-body.dark .unsupported-screen-card,
-html.dark .unsupported-screen-card,
-.dark .unsupported-screen-card {
-  background: #1c1739;
+:global(body.dark) .unsupported-screen-card,
+:global(html.dark) .unsupported-screen-card,
+:global(.dark) .unsupported-screen-card,
+:global(:root[data-theme="dark"]) .unsupported-screen-card {
+  background: #1d1838;
   border-color: rgba(255, 255, 255, 0.08);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
 }
 
-body.dark .unsupported-title,
-html.dark .unsupported-title,
-.dark .unsupported-title {
-  color: #f1f0fb;
+:global(body.dark) .unsupported-title,
+:global(html.dark) .unsupported-title,
+:global(.dark) .unsupported-title,
+:global(:root[data-theme="dark"]) .unsupported-title {
+  color: #f7f7fd;
 }
 
-body.dark .unsupported-desc,
-html.dark .unsupported-desc,
-.dark .unsupported-desc {
-  color: #94a3b8;
+:global(body.dark) .unsupported-desc,
+:global(html.dark) .unsupported-desc,
+:global(.dark) .unsupported-desc,
+:global(:root[data-theme="dark"]) .unsupported-desc {
+  color: #9e9bb8;
 }
 
-body.dark .network-access-card,
-html.dark .network-access-card,
-.dark .network-access-card {
-  background: rgba(106, 90, 224, 0.12);
-  border-color: rgba(106, 90, 224, 0.25);
+:global(body.dark) .network-access-card,
+:global(html.dark) .network-access-card,
+:global(.dark) .network-access-card,
+:global(:root[data-theme="dark"]) .network-access-card {
+  background: rgba(106, 90, 224, 0.14);
+  border-color: rgba(106, 90, 224, 0.28);
 }
 
-body.dark .network-text,
-html.dark .network-text,
-.dark .network-text {
+:global(body.dark) .network-text,
+:global(html.dark) .network-text,
+:global(.dark) .network-text,
+:global(:root[data-theme="dark"]) .network-text {
   color: #cbd5e1;
 }
 
-body.dark .url-box,
-html.dark .url-box,
-.dark .url-box {
+:global(body.dark) .url-box,
+:global(html.dark) .url-box,
+:global(.dark) .url-box,
+:global(:root[data-theme="dark"]) .url-box {
   background: #110d26;
   border-color: rgba(255, 255, 255, 0.12);
 }
 
-body.dark .url-text,
-html.dark .url-text,
-.dark .url-text {
+:global(body.dark) .url-text,
+:global(html.dark) .url-text,
+:global(.dark) .url-text,
+:global(:root[data-theme="dark"]) .url-text {
   color: #e2e8f0;
 }
 
-body.dark .rotate-hint-box,
-html.dark .rotate-hint-box,
-.dark .rotate-hint-box {
+:global(body.dark) .rotate-hint-box,
+:global(html.dark) .rotate-hint-box,
+:global(.dark) .rotate-hint-box,
+:global(:root[data-theme="dark"]) .rotate-hint-box {
   background: rgba(106, 90, 224, 0.15);
   border-color: rgba(106, 90, 224, 0.35);
   color: #a39bf0;
+}
+
+@media (prefers-color-scheme: dark) {
+  .unsupported-screen-wrapper {
+    background: #110d26;
+  }
+
+  .unsupported-screen-card {
+    background: #1d1838;
+    border-color: rgba(255, 255, 255, 0.08);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  }
+
+  .unsupported-title {
+    color: #f7f7fd;
+  }
+
+  .unsupported-desc {
+    color: #9e9bb8;
+  }
+
+  .network-access-card {
+    background: rgba(106, 90, 224, 0.14);
+    border-color: rgba(106, 90, 224, 0.28);
+  }
+
+  .network-text {
+    color: #cbd5e1;
+  }
+
+  .url-box {
+    background: #110d26;
+    border-color: rgba(255, 255, 255, 0.12);
+  }
+
+  .url-text {
+    color: #e2e8f0;
+  }
+
+  .rotate-hint-box {
+    background: rgba(106, 90, 224, 0.15);
+    border-color: rgba(106, 90, 224, 0.35);
+    color: #a39bf0;
+  }
 }
 .loading-overlay {
   display: flex;

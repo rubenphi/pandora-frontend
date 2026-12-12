@@ -29,11 +29,12 @@
 
       <div class="qz-hero-titles">
         <div class="qz-hero-badge-row">
-          <span class="qz-hero-tag">SISTEMA DE EVALUACIÓN OMR</span>
+          <span class="qz-hero-tag">ENCUESTAS IMPRIMIBLES (OMR)</span>
         </div>
-        <h1 class="qz-hero-title">Plantillas de Encuestas</h1>
+        <h1 class="qz-hero-title">Plantillas de Encuestas Imprimibles</h1>
         <p class="qz-hero-subtitle">
-          Gestión, diseño visual y configuración de formatos y hojas de respuesta OMR.
+          Diseña hojas imprimibles para aplicar en papel y escanear respuestas
+          con cámara OMR (uso presencial, no encuestas digitales).
         </p>
       </div>
     </header>
@@ -52,7 +53,38 @@
             </div>
             <div class="qz-quick-btn__text">
               <span class="qz-quick-btn__title">Diseñar en Editor Visual</span>
-              <span class="qz-quick-btn__sub">Crear nueva plantilla personalizada desde cero</span>
+              <span class="qz-quick-btn__sub"
+                >Crear nueva plantilla imprimible en papel desde cero</span
+              >
+            </div>
+          </button>
+
+          <button
+            type="button"
+            class="qz-quick-btn qz-quick-btn--secondary"
+            :class="{ 'is-active': showTrash }"
+            @click="showTrash = !showTrash"
+          >
+            <div class="qz-quick-btn__icon">
+              <ion-icon
+                :icon="showTrash ? arrowBackOutline : archiveOutline"
+              ></ion-icon>
+            </div>
+            <div class="qz-quick-btn__text">
+              <span class="qz-quick-btn__title">
+                {{
+                  showTrash
+                    ? "Ver plantillas activas"
+                    : `Papelera (${archivedTemplates.length})`
+                }}
+              </span>
+              <span class="qz-quick-btn__sub">
+                {{
+                  showTrash
+                    ? "Volver a las plantillas disponibles para usar"
+                    : "Encuestas archivadas"
+                }}
+              </span>
             </div>
           </button>
         </div>
@@ -62,17 +94,20 @@
           <p class="qz-empty-desc">Cargando plantillas...</p>
         </div>
 
-        <div v-else-if="templates.length === 0" class="qz-empty-card">
+        <div v-else-if="displayedTemplates.length === 0" class="qz-empty-card">
           <p class="qz-empty-desc">
-            No hay plantillas de encuesta registradas. Diseña una nueva para
-            comenzar.
+            {{
+              showTrash
+                ? "La papelera está vacía."
+                : "No hay plantillas de encuesta activas. Diseña una nueva para comenzar."
+            }}
           </p>
         </div>
 
         <!-- Lista de Tarjetas de Plantillas -->
         <div v-else class="qz-templates-grid">
           <div
-            v-for="tpl in templates"
+            v-for="tpl in displayedTemplates"
             :key="tpl.id"
             class="qz-card qz-template-card"
           >
@@ -84,19 +119,30 @@
                     class="qz-tag qz-tag--warning"
                     >Sistema / Oficial</span
                   >
-                  <span
-                    v-else
-                    class="qz-tag"
-                    :class="tpl.active ? 'qz-tag--success' : 'qz-tag--neutral'"
+                  <span v-if="showTrash" class="qz-tag qz-tag--neutral"
+                    >En papelera</span
                   >
-                    {{ tpl.active ? "Activa" : "Inactiva" }}
-                  </span>
                   <span class="qz-tag qz-tag--purple">v{{ tpl.version }}</span>
+                  <span
+                    class="qz-tag"
+                    :class="visibilityBadgeClass(tpl.visibility)"
+                  >
+                    {{ visibilityLabel(tpl.visibility) }}
+                  </span>
+                  <span
+                    v-if="!isSystemTemplate(tpl) && tpl.canEdit === false"
+                    class="qz-tag qz-tag--neutral"
+                  >
+                    Solo impresión / lectura
+                  </span>
                 </div>
                 <h3 class="qz-card-title">{{ tpl.name }}</h3>
                 <span class="qz-card-subtitle">
                   Plantilla ID #{{ tpl.id }} &bull;
                   {{ sectionCount(tpl.questionsConfig) }} secciones
+                  <template v-if="tpl.createdByName">
+                    &bull; Por {{ tpl.createdByName }}
+                  </template>
                 </span>
               </div>
             </div>
@@ -105,6 +151,7 @@
               <div class="qz-btn-group">
                 <!-- Editor Visual -->
                 <qz-button
+                  v-if="tpl.canEdit !== false && !isSystemTemplate(tpl)"
                   size="sm"
                   pill
                   variant="primary"
@@ -115,29 +162,46 @@
                   <span>Editor Visual</span>
                 </qz-button>
 
-                <!-- Sesiones / Escanear -->
+                <!-- Sesiones / Imprimir / Escanear -->
                 <qz-button
                   size="sm"
                   pill
                   variant="ghost"
                   @click="openSessions(tpl)"
-                  title="Ver sesiones y escanear"
+                  title="Imprimir hojas, gestionar sesiones y escanear"
                 >
                   <ion-icon :icon="scanOutline"></ion-icon>
-                  <span>Sesiones / Escanear</span>
+                  <span>Imprimir / Escanear</span>
                 </qz-button>
 
-                <!-- Eliminar -->
+                <!-- Archivar en papelera -->
                 <qz-button
-                  v-if="!isSystemTemplate(tpl)"
+                  v-if="
+                    !showTrash &&
+                    !isSystemTemplate(tpl) &&
+                    tpl.canDelete !== false
+                  "
                   size="sm"
                   pill
                   variant="danger"
                   @click="confirmDelete(tpl)"
-                  title="Eliminar plantilla"
+                  title="Enviar plantilla a la papelera"
                 >
-                  <ion-icon :icon="trashOutline"></ion-icon>
-                  <span>Eliminar</span>
+                  <ion-icon :icon="archiveOutline"></ion-icon>
+                  <span>Archivar</span>
+                </qz-button>
+
+                <!-- Restaurar desde papelera -->
+                <qz-button
+                  v-if="showTrash && tpl.canDelete !== false"
+                  size="sm"
+                  pill
+                  variant="primary"
+                  @click="restoreTemplate(tpl)"
+                  title="Restaurar plantilla de la papelera"
+                >
+                  <ion-icon :icon="refreshOutline"></ion-icon>
+                  <span>Restaurar</span>
                 </qz-button>
               </div>
             </div>
@@ -145,128 +209,28 @@
         </div>
       </div>
     </ion-content>
-
-    <ion-modal :is-open="showModal" @did-dismiss="closeModal">
-      <ion-header>
-        <ion-toolbar>
-          <ion-title>{{
-            editingTemplate
-              ? isSystemTemplate(editingTemplate)
-                ? "Ver plantilla del sistema"
-                : "Editar plantilla"
-              : "Nueva plantilla"
-          }}</ion-title>
-          <ion-buttons slot="end">
-            <ion-button @click="closeModal">
-              <ion-icon :icon="closeOutline"></ion-icon>
-            </ion-button>
-          </ion-buttons>
-        </ion-toolbar>
-      </ion-header>
-      <ion-content class="ion-padding">
-        <div
-          v-if="editingTemplate && isSystemTemplate(editingTemplate)"
-          class="system-warning ion-padding ion-margin-bottom"
-        >
-          <strong>Atención:</strong> Esta es una plantilla base protegida
-          requerida por la evaluación docente oficial. Sus propiedades están en
-          modo solo lectura.
-        </div>
-
-        <ion-list>
-          <ion-item>
-            <ion-label position="stacked">Nombre</ion-label>
-            <ion-input
-              v-model="form.name"
-              :readonly="editingTemplate && isSystemTemplate(editingTemplate)"
-              placeholder="Ej: Encuesta a Padres"
-            ></ion-input>
-          </ion-item>
-          <ion-item>
-            <ion-label position="stacked">Slug (identificador único)</ion-label>
-            <ion-input
-              v-model="form.slug"
-              :readonly="Boolean(editingTemplate)"
-              placeholder="Ej: parent-survey"
-            ></ion-input>
-          </ion-item>
-          <ion-item>
-            <ion-label>Activo</ion-label>
-            <ion-toggle
-              v-model="form.active"
-              :disabled="editingTemplate && isSystemTemplate(editingTemplate)"
-              slot="end"
-            ></ion-toggle>
-          </ion-item>
-        </ion-list>
-
-        <ion-item lines="none" class="ion-margin-top">
-          <ion-label class="section-title">
-            <strong>Configuración de preguntas (JSON)</strong>
-          </ion-label>
-        </ion-item>
-        <p class="ion-padding-start ion-text-small ion-margin-bottom">
-          Define la estructura de secciones, tipos de pregunta y opciones.
-        </p>
-        <ion-textarea
-          v-model="form.questionsConfigRaw"
-          :auto-grow="true"
-          :readonly="editingTemplate && isSystemTemplate(editingTemplate)"
-          rows="12"
-          class="json-editor"
-          placeholder='{"sections": [...]}'
-        ></ion-textarea>
-
-        <ion-button
-          v-if="!editingTemplate || !isSystemTemplate(editingTemplate)"
-          expand="block"
-          color="primary"
-          @click="saveTemplate"
-          :disabled="!form.name || !form.slug"
-          class="ion-margin-top"
-        >
-          <ion-icon :icon="saveOutline" slot="start"></ion-icon>
-          {{ editingTemplate ? "Actualizar" : "Crear" }}
-        </ion-button>
-      </ion-content>
-    </ion-modal>
   </ion-page>
 </template>
 
 <script>
 import {
   IonPage,
-  IonHeader,
-  IonToolbar,
-  IonTitle,
   IonContent,
-  IonButtons,
-  IonButton,
   IonIcon,
-  IonList,
-  IonItem,
-  IonLabel,
-  IonInput,
-  IonToggle,
-  IonTextarea,
   IonSpinner,
   alertController,
-  IonModal,
   onIonViewWillEnter,
 } from "@ionic/vue";
-import { ref, onMounted } from "vue";
+import { ref, computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import axios from "axios";
 import { tokenHeader } from "../globalService";
 import {
   arrowBackOutline,
   addOutline,
-  createOutline,
-  trashOutline,
-  closeOutline,
-  saveOutline,
+  archiveOutline,
+  refreshOutline,
   colorPaletteOutline,
-  codeOutline,
   scanOutline,
 } from "ionicons/icons";
 import { SYSTEM_RESERVED_SLUGS } from "@/components/omr/editor/composables/useOmrEditorState.js";
@@ -275,53 +239,43 @@ export default {
   name: "SurveyTemplateManager",
   components: {
     IonPage,
-    IonHeader,
-    IonToolbar,
-    IonTitle,
     IonContent,
-    IonButtons,
-    IonButton,
     IonIcon,
-    IonList,
-    IonItem,
-    IonLabel,
-    IonInput,
-    IonToggle,
-    IonTextarea,
     IonSpinner,
-    IonModal,
   },
   setup() {
     const router = useRouter();
     const templates = ref([]);
     const loading = ref(true);
-    const showModal = ref(false);
-    const editingTemplate = ref(null);
+    const showTrash = ref(false);
 
-    const form = ref({
-      name: "",
-      slug: "",
-      active: true,
-      questionsConfigRaw: JSON.stringify(
-        {
-          sections: [
-            {
-              id: "seccion1",
-              title: "Sección 1",
-              type: "likert",
-              options: ["Nunca", "Algunas veces", "Casi siempre", "Siempre"],
-              count: 5,
-            },
-          ],
-        },
-        null,
-        2,
-      ),
-    });
+    const activeTemplates = computed(() =>
+      templates.value.filter((tpl) => tpl.active !== false),
+    );
+
+    const archivedTemplates = computed(() =>
+      templates.value.filter((tpl) => tpl.active === false),
+    );
+
+    const displayedTemplates = computed(() =>
+      showTrash.value ? archivedTemplates.value : activeTemplates.value,
+    );
 
     const isSystemTemplate = (tpl) => {
       if (!tpl || !tpl.slug) return false;
       return SYSTEM_RESERVED_SLUGS.includes(tpl.slug);
+    };
+
+    const visibilityLabel = (visibility) => {
+      if (visibility === "teachers") return "Docentes";
+      if (visibility === "institutional") return "Institucional";
+      return "Privada";
+    };
+
+    const visibilityBadgeClass = (visibility) => {
+      if (visibility === "teachers") return "qz-tag--success";
+      if (visibility === "institutional") return "qz-tag--purple";
+      return "qz-tag--warning";
     };
 
     const goBack = () => router.back();
@@ -356,129 +310,12 @@ export default {
       return config.sections.length;
     };
 
-    const openCreateModal = () => {
-      editingTemplate.value = null;
-      form.value = {
-        name: "",
-        slug: "",
-        active: true,
-        questionsConfigRaw: JSON.stringify(
-          {
-            sections: [
-              {
-                id: "seccion1",
-                title: "Sección 1",
-                type: "likert",
-                options: ["Nunca", "Algunas veces", "Casi siempre", "Siempre"],
-                count: 5,
-              },
-            ],
-          },
-          null,
-          2,
-        ),
-      };
-      showModal.value = true;
-    };
-
-    const openEditModal = (tpl) => {
-      editingTemplate.value = tpl;
-      form.value = {
-        name: tpl.name,
-        slug: tpl.slug,
-        active: tpl.active,
-        questionsConfigRaw: JSON.stringify(tpl.questionsConfig, null, 2),
-      };
-      showModal.value = true;
-    };
-
-    const closeModal = () => {
-      showModal.value = false;
-      editingTemplate.value = null;
-    };
-
-    const saveTemplate = async () => {
-      if (editingTemplate.value && isSystemTemplate(editingTemplate.value)) {
-        const alert = await alertController.create({
-          header: "Acción no permitida",
-          message:
-            "Las plantillas del sistema están protegidas y no pueden modificarse.",
-          buttons: ["OK"],
-        });
-        await alert.present();
-        return;
-      }
-
-      if (
-        SYSTEM_RESERVED_SLUGS.includes(form.value.slug) &&
-        (!editingTemplate.value ||
-          editingTemplate.value.slug !== form.value.slug)
-      ) {
-        const alert = await alertController.create({
-          header: "Slug Reservado",
-          message: `El slug '${form.value.slug}' está reservado para las encuestas del sistema.`,
-          buttons: ["OK"],
-        });
-        await alert.present();
-        return;
-      }
-
-      let questionsConfig;
-      try {
-        questionsConfig = JSON.parse(form.value.questionsConfigRaw);
-      } catch {
-        const alert = await alertController.create({
-          header: "Error",
-          message: "El JSON de configuración no es válido. Revise la sintaxis.",
-          buttons: ["OK"],
-        });
-        await alert.present();
-        return;
-      }
-
-      const payload = {
-        name: form.value.name,
-        slug: form.value.slug,
-        questionsConfig,
-      };
-      if (editingTemplate.value) {
-        payload.active = form.value.active;
-      }
-
-      try {
-        tokenHeader();
-        if (editingTemplate.value) {
-          await axios.patch(
-            `/surveys/templates/${editingTemplate.value.id}`,
-            payload,
-          );
-        } else {
-          await axios.post("/surveys/templates", payload);
-        }
-        closeModal();
-        await fetchTemplates();
-      } catch (error) {
-        let msg = "Error al guardar la plantilla.";
-        if (error.response?.status === 409) {
-          msg = "Ya existe una plantilla con ese slug.";
-        } else if (error.response?.data?.message) {
-          msg = error.response.data.message;
-        }
-        const alert = await alertController.create({
-          header: "Error",
-          message: msg,
-          buttons: ["OK"],
-        });
-        await alert.present();
-      }
-    };
-
     const confirmDelete = async (tpl) => {
       if (isSystemTemplate(tpl)) {
         const alert = await alertController.create({
           header: "Acción no permitida",
           message:
-            "Las plantillas del sistema están protegidas por ley y no pueden eliminarse.",
+            "Las plantillas del sistema están protegidas por ley y no pueden archivarse.",
           buttons: ["OK"],
         });
         await alert.present();
@@ -486,12 +323,12 @@ export default {
       }
 
       const alert = await alertController.create({
-        header: "Eliminar plantilla",
-        message: `¿Está seguro de eliminar "${tpl.name}"? Las respuestas asociadas también se eliminarán.`,
+        header: "Enviar a la papelera",
+        message: `¿Deseas archivar "${tpl.name}"? Sus sesiones y resultados se conservarán y podrás restaurarla cuando quieras.`,
         buttons: [
           { text: "Cancelar", role: "cancel" },
           {
-            text: "Eliminar",
+            text: "Archivar",
             role: "destructive",
             handler: async () => {
               try {
@@ -501,7 +338,7 @@ export default {
               } catch {
                 const errAlert = await alertController.create({
                   header: "Error",
-                  message: "No se pudo eliminar la plantilla.",
+                  message: "No se pudo archivar la plantilla.",
                   buttons: ["OK"],
                 });
                 await errAlert.present();
@@ -511,6 +348,21 @@ export default {
         ],
       });
       await alert.present();
+    };
+
+    const restoreTemplate = async (tpl) => {
+      try {
+        tokenHeader();
+        await axios.patch(`/surveys/templates/${tpl.id}`, { active: true });
+        await fetchTemplates();
+      } catch {
+        const errAlert = await alertController.create({
+          header: "Error",
+          message: "No se pudo restaurar la plantilla.",
+          buttons: ["OK"],
+        });
+        await errAlert.present();
+      }
     };
 
     onMounted(() => {
@@ -523,30 +375,27 @@ export default {
 
     return {
       templates,
+      activeTemplates,
+      archivedTemplates,
+      displayedTemplates,
+      showTrash,
       loading,
-      showModal,
-      editingTemplate,
-      form,
       isSystemTemplate,
+      visibilityLabel,
+      visibilityBadgeClass,
       goToVisualCreator,
       openVisualEditor,
       openSessions,
       goBack,
       fetchTemplates,
       sectionCount,
-      openCreateModal,
-      openEditModal,
-      closeModal,
-      saveTemplate,
       confirmDelete,
+      restoreTemplate,
       arrowBackOutline,
       addOutline,
-      createOutline,
-      trashOutline,
-      closeOutline,
-      saveOutline,
+      archiveOutline,
+      refreshOutline,
       colorPaletteOutline,
-      codeOutline,
       scanOutline,
     };
   },
@@ -664,6 +513,56 @@ export default {
   box-shadow: 0 6px 18px rgba(106, 90, 224, 0.3);
 }
 
+.qz-quick-btn--secondary {
+  background: var(--qz-color-card-bg, #ffffff);
+  color: #1e1b3a;
+  border: 1.5px solid rgba(106, 90, 224, 0.18);
+  box-shadow: 0 4px 14px rgba(17, 13, 38, 0.06);
+}
+
+.qz-quick-btn--secondary .qz-quick-btn__icon {
+  background: rgba(106, 90, 224, 0.12);
+  color: #6a5ae0;
+}
+
+.qz-quick-btn--secondary.is-active {
+  border-color: #6a5ae0;
+  background: rgba(106, 90, 224, 0.08);
+}
+
+:global(body.dark) .qz-quick-btn--secondary,
+:global(html.dark) .qz-quick-btn--secondary,
+:global(.dark) .qz-quick-btn--secondary,
+:global(:root[data-theme="dark"]) .qz-quick-btn--secondary {
+  background: #1d1838;
+  color: #f7f7fd;
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+:global(body.dark) .qz-quick-btn--secondary .qz-quick-btn__icon,
+:global(html.dark) .qz-quick-btn--secondary .qz-quick-btn__icon,
+:global(.dark) .qz-quick-btn--secondary .qz-quick-btn__icon,
+:global(:root[data-theme="dark"]) .qz-quick-btn--secondary .qz-quick-btn__icon {
+  background: #2a2353;
+  color: #c0b7ff;
+}
+
+:global(body.dark) .qz-quick-btn--secondary .qz-quick-btn__sub,
+:global(html.dark) .qz-quick-btn--secondary .qz-quick-btn__sub,
+:global(.dark) .qz-quick-btn--secondary .qz-quick-btn__sub,
+:global(:root[data-theme="dark"]) .qz-quick-btn--secondary .qz-quick-btn__sub {
+  color: #9e9bb8;
+}
+
+:global(body.dark) .qz-quick-btn--secondary.is-active,
+:global(html.dark) .qz-quick-btn--secondary.is-active,
+:global(.dark) .qz-quick-btn--secondary.is-active,
+:global(:root[data-theme="dark"]) .qz-quick-btn--secondary.is-active {
+  background: #252048;
+  border-color: #8374f2;
+}
+
 .qz-quick-btn__icon {
   width: 44px;
   height: 44px;
@@ -739,13 +638,6 @@ export default {
 .qz-hero-text {
   flex: 1;
   min-width: 250px;
-}
-
-.qz-hero-title {
-  margin: 0 0 6px 0;
-  font-size: 18px;
-  font-weight: 800;
-  color: #1e293b;
 }
 
 .qz-hero-desc {
@@ -1007,7 +899,12 @@ body.dark .qz-hero-header,
 html.dark .qz-hero-header,
 .dark .qz-hero-header,
 :root[data-theme="dark"] .qz-hero-header {
-  background: linear-gradient(180deg, #6a5ae0 0%, #7668e3 85%, #110d26 100%) !important;
+  background: linear-gradient(
+    180deg,
+    #6a5ae0 0%,
+    #7668e3 85%,
+    #110d26 100%
+  ) !important;
 }
 
 body.dark .qz-card,
@@ -1136,7 +1033,12 @@ html.dark .json-editor,
   }
 
   .qz-hero-header {
-    background: linear-gradient(180deg, #6a5ae0 0%, #7668e3 85%, #110d26 100%) !important;
+    background: linear-gradient(
+      180deg,
+      #6a5ae0 0%,
+      #7668e3 85%,
+      #110d26 100%
+    ) !important;
   }
 
   .qz-card,
@@ -1145,6 +1047,27 @@ html.dark .json-editor,
     background: #1d1838;
     border-color: rgba(255, 255, 255, 0.08);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+
+  .qz-quick-btn--secondary {
+    background: #1d1838;
+    color: #f7f7fd;
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+
+  .qz-quick-btn--secondary .qz-quick-btn__icon {
+    background: #2a2353;
+    color: #c0b7ff;
+  }
+
+  .qz-quick-btn--secondary .qz-quick-btn__sub {
+    color: #9e9bb8;
+  }
+
+  .qz-quick-btn--secondary.is-active {
+    background: #252048;
+    border-color: #8374f2;
   }
 
   .qz-card-title,

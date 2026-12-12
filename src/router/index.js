@@ -61,14 +61,6 @@ const routes = [
         component: () => import("@/views/OmrRead.vue"),
       },
       {
-        path: "omr-test",
-        component: () => import("@/views/OmrTest.vue"),
-      },
-      {
-        path: "encuestas-test",
-        component: () => import("@/views/OmrMenuPage.vue"),
-      },
-      {
         path: "omr-editor",
         component: () => import("@/views/OmrTemplateEditor.vue"),
       },
@@ -76,23 +68,7 @@ const routes = [
         path: "omr-editor/:templateId",
         component: () => import("@/views/OmrTemplateEditor.vue"),
       },
-      {
-        path: "omr-encuesta/estudiantes",
-        component: () => import("@/views/OmrStudentSurveyLauncher.vue"),
-      },
-      {
-        path: "omr-encuesta/estudiantes/:sessionId",
-        component: () => import("@/views/OmrSurveyReader.vue"),
-      },
-      {
-        path: "omr-encuesta/padres",
-        component: () => import("@/views/OmrParentSurveyLauncher.vue"),
-      },
-      {
-        path: "omr-encuesta/padres/:sessionId",
-        component: () => import("@/views/OmrParentSurveyReader.vue"),
-      },
-      // Encuestas Personalizadas OMR
+      // Encuestas Personalizadas OMR (Imprimibles)
       {
         path: "omr-encuesta/sesiones/:templateId",
         component: () => import("@/views/OmrSurveySessionLauncher.vue"),
@@ -166,7 +142,7 @@ const routes = [
         path: "admin/plantillas-encuestas",
         component: () => import("@/views/SurveyTemplateManager.vue"),
         beforeEnter: (to, from, next) => {
-          if (puede("encuestas", "crear")) next();
+          if (puede("encuestas", "ver")) next();
           else next({ path: "/inicio" });
         },
       },
