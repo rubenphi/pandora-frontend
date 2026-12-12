@@ -425,6 +425,17 @@ export default {
         );
         localStorage.setItem("cursosUsuario", JSON.stringify(mappedCourses));
         localStorage.removeItem("teacherAssignments");
+        localStorage.removeItem("courseSelected");
+
+        const mappedPeriods = (Array.isArray(data?.periods) ? data.periods : []).map(
+          (p) => ({ id: p.id, name: p.name }),
+        );
+        localStorage.setItem("periodos", JSON.stringify(mappedPeriods));
+        if (mappedPeriods.length > 0) {
+          localStorage.setItem("periodoSelected", JSON.stringify(mappedPeriods[0].id));
+        } else {
+          localStorage.removeItem("periodoSelected");
+        }
 
         if (!inst || data?.isDefaultInstitute) {
           localStorage.removeItem("superadmin_institute_id");

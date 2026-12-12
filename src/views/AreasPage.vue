@@ -427,9 +427,23 @@ export default {
     onIonViewWillEnter(async () => {
       adminOProfesor.value = adminOprofesor();
       periodos.value = periodosGet();
-      periodoSelected.value = JSON.parse(
+      const storedPeriod = JSON.parse(
         localStorage.getItem("periodoSelected"),
       );
+      const periodExists = (periodos.value || []).some(
+        (p) => Number(p.id) === Number(storedPeriod),
+      );
+      if (periodExists) {
+        periodoSelected.value = storedPeriod;
+      } else if (periodos.value && periodos.value.length > 0) {
+        periodoSelected.value = periodos.value[0].id;
+        localStorage.setItem(
+          "periodoSelected",
+          JSON.stringify(periodoSelected.value),
+        );
+      } else {
+        periodoSelected.value = null;
+      }
       const curServerYear = currentServerYear();
       years.value = new Array(10).fill(0).map((_, i) => curServerYear - i);
 
