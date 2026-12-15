@@ -34,6 +34,24 @@
         <!-- 2. CUERPO PRINCIPAL -->
         <main class="qz-main-body">
           <div class="qz-container">
+            <!-- Aviso si es cuestionario grupal y ningún estudiante tiene grupo -->
+            <div
+              v-if="
+                lessonQuizType === 'group' &&
+                studentGroupsLoaded &&
+                students.length > 0 &&
+                Object.keys(studentGroupsMap).length === 0
+              "
+              class="qz-card qz-warning-card"
+            >
+              <strong>Cuestionario grupal sin grupos asignados</strong>
+              <p>
+                Ningún estudiante del curso pertenece a un grupo activo. Para
+                registrar respuestas, marque el cuestionario como individual o
+                asigne a los estudiantes a un grupo en concreto.
+              </p>
+            </div>
+
             <!-- Resumen -->
             <div class="qz-card qz-info-card">
               <div class="qz-info-row">
@@ -141,6 +159,9 @@
       <matrix-scanner
         :students="students"
         :options="scannerOptions"
+        :quiz-type="lessonQuizType"
+        :student-groups="studentGroupsMap"
+        :student-groups-loaded="studentGroupsLoaded"
         @scan-complete="onMultiScanComplete"
         @scan-submit="onMultiScanSubmit"
         @scan-cancelled="isShowingScanner = false"
@@ -202,6 +223,8 @@ export default {
       lessonQuizType: "individual",
       questionCourseId: null,
       students: [],
+      studentGroupsMap: {},
+      studentGroupsLoaded: false,
     };
   },
   computed: {
@@ -304,8 +327,43 @@ export default {
               u.user?.rol === "user"
           )
           .map((u) => u.user || u);
+
+        if (this.lessonQuizType === "group") {
+          await this.fetchCourseGroups(courseId, year);
+        }
       } catch (e) {
         console.error("Error fetching grade roster:", e);
+      }
+    },
+
+    async fetchCourseGroups(courseId, year) {
+      try {
+        tokenHeader();
+        const gruposResp = await axios.get(
+          `/courses/${courseId}/groups?year=${year}&active=true`
+        );
+        const rawGrupos = (gruposResp.data || []).filter(
+          (g) =>
+            Number(g.year) === parseInt(year, 10) &&
+            Boolean(g.active) &&
+            g.exist !== false
+        );
+        const map = {};
+        for (const grupo of rawGrupos) {
+          for (const utg of grupo.usersToGroup || []) {
+            if (utg.active && utg.user?.id !== undefined && utg.user?.id !== null) {
+              map[String(utg.user.id)] = {
+                id: grupo.id,
+                name: grupo.name || `Grupo ${grupo.id}`,
+              };
+            }
+          }
+        }
+        this.studentGroupsMap = map;
+        this.studentGroupsLoaded = true;
+      } catch (e) {
+        console.error("Error fetching course groups:", e);
+        this.studentGroupsLoaded = false;
       }
     },
 
@@ -317,6 +375,7 @@ export default {
     async processScanCodes(rawCodes) {
       const errors = [];
       let processed = 0;
+      let hasMissingGroupError = false;
       const uniqueCodes = [];
       const seenStudents = new Set();
 
@@ -327,7 +386,9 @@ export default {
         uniqueCodes.push(raw);
       }
 
-      if (uniqueCodes.length === 0) return { errors, processed };
+      if (uniqueCodes.length === 0) {
+        return { errors, processed, hasMissingGroupError };
+      }
 
       if (!this.questionCourseId) {
         await this.fetchAndCacheQuestionCourseId();
@@ -361,12 +422,28 @@ export default {
         }
         if (result.error) {
           errors.push(result.error);
+          if (result.missingGroup) hasMissingGroupError = true;
         } else if (!result.duplicate) {
           processed += 1;
         }
       }
 
-      return { errors, processed };
+      return { errors, processed, hasMissingGroupError };
+    },
+
+    async presentScanErrorsAlert(result) {
+      const header = result.hasMissingGroupError
+        ? "Estudiante(s) sin grupo asignado"
+        : `${result.errors.length} código(s) no procesado(s)`;
+      const guidance = result.hasMissingGroupError
+        ? "\n\nEste cuestionario es grupal. Marque el cuestionario como individual o asigne a los estudiantes sin grupo a un grupo en concreto."
+        : "";
+      const alert = await alertController.create({
+        header,
+        message: result.errors.join("\n") + guidance,
+        buttons: ["OK"],
+      });
+      await alert.present();
     },
 
     // Called by MatrixScanner when the user presses "Capturar"
@@ -376,7 +453,7 @@ export default {
       if (!rawCodes || rawCodes.length === 0) return;
 
       this.isScanning = true;
-      let result = { errors: [], processed: 0 };
+      let result = { errors: [], processed: 0, hasMissingGroupError: false };
       try {
         result = await this.processScanCodes(rawCodes);
       } catch (error) {
@@ -386,12 +463,7 @@ export default {
       }
 
       if (result.errors.length > 0) {
-        const alert = await alertController.create({
-          header:  `${result.errors.length} código(s) no procesado(s)`,
-          message: result.errors.join("\n"),
-          buttons: ["OK"],
-        });
-        await alert.present();
+        await this.presentScanErrorsAlert(result);
       } else if (result.processed > 0) {
         this.toastMessage = `✓ ${result.processed} código(s) procesado(s)`;
         this.toastColor   = "success";
@@ -407,12 +479,7 @@ export default {
       try {
         const result = await this.processScanCodes(rawCodes);
         if (result.errors.length > 0) {
-          const alert = await alertController.create({
-            header:  `${result.errors.length} código(s) no procesado(s)`,
-            message: result.errors.join("\n"),
-            buttons: ["OK"],
-          });
-          await alert.present();
+          await this.presentScanErrorsAlert(result);
           return;
         }
 
@@ -490,12 +557,26 @@ export default {
         // Resolve active group (if group quiz)
         let activeGroup = { id: null, name: "" };
         if (this.lessonQuizType === "group") {
-          const groupsRes = await axios.get(
-            `/users/${student.id}/groups?active=true`
-          );
-          const activeUserToGroup = groupsRes.data.find((g) => g.active);
-          if (activeUserToGroup) {
-            activeGroup = activeUserToGroup.group;
+          if (this.studentGroupsLoaded) {
+            const mappedGroup = this.studentGroupsMap[String(student.id)];
+            if (mappedGroup?.id) {
+              activeGroup = mappedGroup;
+            }
+          } else {
+            const groupsRes = await axios.get(
+              `/users/${student.id}/groups?active=true`
+            );
+            const activeUserToGroup = groupsRes.data.find((g) => g.active);
+            if (activeUserToGroup?.group?.id) {
+              activeGroup = activeUserToGroup.group;
+            }
+          }
+
+          if (!activeGroup?.id) {
+            return {
+              error: `La respuesta a nombre de ${formatPersonName(student)} no tiene grupo asignado y por tanto no se puede enviar.`,
+              missingGroup: true,
+            };
           }
         }
 
@@ -570,6 +651,24 @@ export default {
         });
         await alert.present();
         return false;
+      }
+
+      if (this.lessonQuizType === "group") {
+        const withoutGroup = this.scannedCodes.filter((item) => !item.group?.id);
+        if (withoutGroup.length > 0) {
+          const names = withoutGroup
+            .map((item) => formatPersonName(item.user))
+            .join(", ");
+          const alert = await alertController.create({
+            header: "Estudiante(s) sin grupo asignado",
+            message:
+              `La respuesta a nombre de ${names} no tiene grupo asignado y por tanto no se puede enviar.\n\n` +
+              "Marque el cuestionario como individual o asigne a los estudiantes sin grupo a un grupo en concreto.",
+            buttons: ["OK"],
+          });
+          await alert.present();
+          return false;
+        }
       }
 
       this.isSubmitting = true;
@@ -770,6 +869,26 @@ export default {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.qz-warning-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: #fff4e5;
+  border: 1px solid #ffb74d;
+  color: #663c00;
+}
+
+.qz-warning-card strong {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.qz-warning-card p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
 }
 
 .qz-info-title {

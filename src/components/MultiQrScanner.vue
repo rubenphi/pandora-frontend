@@ -23,6 +23,34 @@
     </div>
 
     <div v-show="!isLoading" class="scanner-wrapper">
+      <!-- Warning banner for students without an assigned group in group quizzes -->
+      <div
+        v-if="missingGroupItems.length > 0"
+        class="missing-group-banner"
+        role="alert"
+      >
+        <div class="missing-group-banner-text">
+          <strong>
+            {{
+              missingGroupItems.length === 1
+                ? `La respuesta a nombre de ${formatPersonName(missingGroupItems[0])} no tiene grupo asignado y no se puede enviar.`
+                : `${missingGroupItems.length} respuestas (${missingGroupNamesSummary}) no tienen grupo asignado y no se pueden enviar.`
+            }}
+          </strong>
+          <span>
+            Marque el cuestionario como individual o asigne a los estudiantes sin grupo a un grupo en concreto.
+          </span>
+        </div>
+        <button
+          type="button"
+          class="missing-group-banner-dismiss"
+          title="Ocultar aviso"
+          @click="clearMissingGroupItems"
+        >
+          ✕
+        </button>
+      </div>
+
       <video
         ref="video"
         playsinline
@@ -119,12 +147,14 @@
 
             <!-- Expanded state: scrollable list (scanned + pending) -->
             <div v-else class="sidebar-list">
-              <div
-                v-if="
-                  scannedListItems.length === 0 && missingStudents.length === 0
-                "
-                class="sidebar-empty"
-              >
+                <div
+                  v-if="
+                    scannedListItems.length === 0 &&
+                    missingStudents.length === 0 &&
+                    missingGroupItems.length === 0
+                  "
+                  class="sidebar-empty"
+                >
                 <p>No hay marcadores escaneados.</p>
               </div>
 
@@ -142,6 +172,35 @@
                   >
                     Faltan: {{ missingStudents.length }}
                   </span>
+                  <span
+                    v-if="missingGroupItems.length > 0"
+                    class="sidebar-summary-item sidebar-summary-item--no-group"
+                  >
+                    Sin grupo: {{ missingGroupItems.length }}
+                  </span>
+                </div>
+
+                <!-- Scanned students without group (cannot be sent) -->
+                <div
+                  v-for="item in missingGroupItems"
+                  :key="'nogroup-' + item.studentId"
+                  class="sidebar-item sidebar-item--no-group"
+                >
+                  <div class="sidebar-item-main">
+                    <span class="sidebar-item-name"
+                      >{{ formatPersonName(item) }}</span
+                    >
+                    <span class="sidebar-item-option sidebar-item-option--no-group"
+                      >{{ item.option }} · Sin grupo</span
+                    >
+                  </div>
+                  <button
+                    class="sidebar-item-remove"
+                    title="Quitar aviso"
+                    @click="removeMissingGroupItem(item.studentId)"
+                  >
+                    ✕
+                  </button>
                 </div>
 
                 <!-- Scanned students (removable) -->
@@ -558,6 +617,9 @@ export default {
     students: { type: Array, default: () => [] },
     options: { type: Array, default: () => ["A", "B", "C", "D"] },
     submitLabel: { type: String, default: "Enviar respuestas" },
+    quizType: { type: String, default: "individual" },
+    studentGroups: { type: Object, default: () => ({}) },
+    studentGroupsLoaded: { type: Boolean, default: false },
   },
   setup(props, { emit, expose }) {
     const video = ref(null);
@@ -599,6 +661,8 @@ export default {
 
     const accumulatedCodes = new Set();
     const accumulatedStudents = new Map();
+    const missingGroupMap = new Map();
+    const missingGroupCount = ref(0);
     const candidateStreaks = new Map();
     const studentCache = reactive({});
     const optionIdentifiers = computed(() => {
@@ -727,6 +791,32 @@ export default {
       }
     };
 
+    const resolveStudentName = (studentCodeOrId) => {
+      const cached = studentCache[studentCodeOrId];
+      let name = cached ? cached.name : null;
+      let lastName = cached ? cached.lastName : null;
+
+      if (!name || !lastName) {
+        const match = (props.students || []).find((entry) => {
+          const u = entry?.user || entry;
+          return (
+            String(u?.id) === studentCodeOrId ||
+            (u?.code && String(u.code) === studentCodeOrId)
+          );
+        });
+        if (match) {
+          const u = match?.user || match;
+          name = name || u.name;
+          lastName = lastName || u.lastName;
+        }
+      }
+
+      return {
+        name: name || "Estudiante",
+        lastName: lastName || `${studentCodeOrId}`,
+      };
+    };
+
     // Reactive computed list for chips & preview modal
     // Note: referencing detectedCount.value ensures Vue tracks changes when Set updates!
     const scannedListItems = computed(() => {
@@ -738,34 +828,52 @@ export default {
         const parts = rawCode.split(":");
         const studentCodeOrId = parts[0] || "";
         const option = parts[1] || "";
-        const cached = studentCache[studentCodeOrId];
-        let name = cached ? cached.name : null;
-        let lastName = cached ? cached.lastName : null;
-
-        if (!name || !lastName) {
-          const match = (props.students || []).find((entry) => {
-            const u = entry?.user || entry;
-            return (
-              String(u?.id) === studentCodeOrId ||
-              (u?.code && String(u.code) === studentCodeOrId)
-            );
-          });
-          if (match) {
-            const u = match?.user || match;
-            name = name || u.name;
-            lastName = lastName || u.lastName;
-          }
-        }
+        const { name, lastName } = resolveStudentName(studentCodeOrId);
 
         return {
           rawCode,
           studentCodeOrId,
           option,
-          name: name || "Estudiante",
-          lastName: lastName || `${studentCodeOrId}`,
+          name,
+          lastName,
         };
       });
     });
+
+    const isMissingGroupForQuiz = (studentCodeOrId) => {
+      if (props.quizType !== "group" || !props.studentGroupsLoaded) {
+        return false;
+      }
+      const resolvedId =
+        rosterByMarker.value.get(String(studentCodeOrId)) ||
+        String(studentCodeOrId);
+      const group = props.studentGroups?.[resolvedId];
+      return !group || !group.id;
+    };
+
+    const missingGroupItems = computed(() => {
+      const _trigger = missingGroupCount.value;
+      if (_trigger < 0) return [];
+
+      return Array.from(missingGroupMap.entries()).map(([studentId, rawCode]) => {
+        const parts = rawCode.split(":");
+        const studentCodeOrId = parts[0] || studentId;
+        const option = parts[1] || "";
+        const { name, lastName } = resolveStudentName(studentCodeOrId);
+
+        return {
+          studentId,
+          rawCode,
+          option,
+          name,
+          lastName,
+        };
+      });
+    });
+
+    const missingGroupNamesSummary = computed(() =>
+      missingGroupItems.value.map((item) => formatPersonName(item)).join(", "),
+    );
 
     // ─── Pending (not yet scanned) students from the grade roster ─────
     // The QR encodes either the student id or a string "code"; match by both.
@@ -1226,6 +1334,30 @@ export default {
 
           observed.forEach((detection, code) => {
             const studentId = code.split(":")[0];
+            if (isMissingGroupForQuiz(studentId)) {
+              const previous = candidateStreaks.get(code);
+              const count =
+                previous?.frame === detectCounter - 1 ? previous.count + 1 : 1;
+              candidateStreaks.set(code, { frame: detectCounter, count });
+
+              if (count >= 2 && missingGroupMap.get(studentId) !== code) {
+                missingGroupMap.set(studentId, code);
+                missingGroupCount.value = missingGroupMap.size;
+                if (studentId && !studentCache[studentId]) {
+                  fetchStudentDetail(studentId);
+                }
+              }
+
+              drawDetectedMarker(
+                ctx,
+                detection.quad,
+                "#ff5252",
+                "rgba(255,82,82,0.25)",
+                `${code} (Sin grupo)`,
+              );
+              return;
+            }
+
             const existingCode = accumulatedStudents.get(studentId);
             if (existingCode !== undefined && existingCode !== code) return;
 
@@ -1416,9 +1548,24 @@ export default {
       emit("scan-submit", Array.from(accumulatedCodes));
     };
 
+    const removeMissingGroupItem = (studentId) => {
+      missingGroupMap.delete(studentId);
+      missingGroupCount.value = missingGroupMap.size;
+      for (const code of candidateStreaks.keys()) {
+        if (code.split(":")[0] === studentId) candidateStreaks.delete(code);
+      }
+    };
+
+    const clearMissingGroupItems = () => {
+      missingGroupMap.clear();
+      missingGroupCount.value = 0;
+    };
+
     const clearAccumulated = () => {
       accumulatedCodes.clear();
       accumulatedStudents.clear();
+      missingGroupMap.clear();
+      missingGroupCount.value = 0;
       candidateStreaks.clear();
       detectedCount.value = 0;
       isPreviewModalOpen.value = false;
@@ -1476,6 +1623,10 @@ export default {
       selectedCamera,
       scannedListItems,
       missingStudents,
+      missingGroupItems,
+      missingGroupNamesSummary,
+      removeMissingGroupItem,
+      clearMissingGroupItems,
       currentZoom,
       zoomLevel,
       zoomMax,
@@ -1893,6 +2044,61 @@ export default {
 
 .sidebar-summary-item--missing {
   color: #ff9800;
+}
+
+.sidebar-summary-item--no-group {
+  color: #ff5252;
+}
+
+.missing-group-banner {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  background: rgba(183, 28, 28, 0.94);
+  border-bottom: 1px solid rgba(255, 138, 128, 0.4);
+  color: #ffffff;
+  font-size: 13px;
+  line-height: 1.35;
+  flex-shrink: 0;
+}
+
+.missing-group-banner-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.missing-group-banner-text span {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.missing-group-banner-dismiss {
+  appearance: none;
+  border: none;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  cursor: pointer;
+  flex-shrink: 0;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sidebar-item--no-group {
+  background: rgba(255, 82, 82, 0.12);
+  border-left: 3px solid #ff5252;
+}
+
+.sidebar-item-option--no-group {
+  color: #ff8a80;
+  font-weight: 600;
 }
 
 .sidebar-item {

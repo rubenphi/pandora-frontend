@@ -256,6 +256,14 @@
             </div>
           </div>
         </div>
+
+        <!-- Estado neutro cuando hay participantes pero nadie superó 0 puntos -->
+        <div
+          v-else-if="respuestas && respuestas.length > 0"
+          class="qz-no-winners-banner"
+        >
+          <span>Sin ganadores aún — ningún participante superó 0 puntos</span>
+        </div>
       </div>
 
       <!-- 2. HOJA INFERIOR: CLASIFICACIÓN GENERAL Y DETALLES DE RESPUESTAS -->
@@ -1192,7 +1200,8 @@ export default {
     const topTiers = computed(() => {
       if (!respuestas.value || respuestas.value.length === 0) return [];
       const valid = respuestas.value.filter(
-        (r) => typeof r.points === "number" && !isNaN(r.points),
+        (r) =>
+          typeof r.points === "number" && !isNaN(r.points) && r.points > 0,
       );
       if (valid.length === 0) return [];
 
@@ -2101,6 +2110,19 @@ export default {
 
 .qz-pts-pending {
   color: #d48806;
+}
+
+.qz-no-winners-banner {
+  max-width: 380px;
+  margin: 12px auto 0;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-align: center;
 }
 
 /* PODIO 3D QUEEZY (Estilo image27_1_2_375x812.png) */
