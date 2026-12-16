@@ -28,6 +28,12 @@
         </div>
 
         <div class="qz-panel-body">
+          <StorageQuotaBar
+            v-if="subscriptionEntitlements"
+            :entitlements="subscriptionEntitlements"
+            @open-plans="showPlansModal = true"
+            @cleanup-years="step = 4"
+          />
           <div class="qz-wizard-container">
             <!-- INDICADOR DE PASOS -->
             <div v-if="!shareMode" class="qz-stepper">
@@ -864,6 +870,11 @@
         position="top"
         @did-dismiss="toast.open = false"
       ></ion-toast>
+      <SubscriptionPlansModal
+        :visible="showPlansModal"
+        :currentPlanCode="subscriptionEntitlements?.planCode || ''"
+        @close="showPlansModal = false"
+      />
     </ion-content>
   </ion-page>
 </template>
@@ -924,6 +935,10 @@ import {
   cleanupCloudOrphanFiles,
 } from "../services/syncService";
 
+import StorageQuotaBar from "../components/StorageQuotaBar.vue";
+import SubscriptionPlansModal from "../components/SubscriptionPlansModal.vue";
+import { getSubscriptionEntitlements } from "../services/subscriptionService";
+
 export default {
   name: "SyncSettingsPage",
   components: {
@@ -934,6 +949,8 @@ export default {
     IonSelect,
     IonSelectOption,
     IonToast,
+    StorageQuotaBar,
+    SubscriptionPlansModal,
   },
   setup() {
     const router = useRouter();
@@ -945,6 +962,13 @@ export default {
     const currentYear = new Date().getFullYear();
     const availableYears = ref([currentYear, currentYear - 1, currentYear - 2]);
     const toast = reactive({ open: false, message: "", color: "primary" });
+    const subscriptionEntitlements = ref(null);
+    const showPlansModal = ref(false);
+    getSubscriptionEntitlements()
+      .then((data) => {
+        subscriptionEntitlements.value = data;
+      })
+      .catch(() => {});
 
     const currentUserRole = computed(() =>
       String(usuarioGet()?.rol || "").toLowerCase(),
@@ -1516,6 +1540,8 @@ export default {
       cloudReachable,
       isCheckingCloud,
       toast,
+      subscriptionEntitlements,
+      showPlansModal,
       canManageCloudStorage,
       storageModal,
       storagePreview,

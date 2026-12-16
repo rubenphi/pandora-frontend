@@ -1,5 +1,5 @@
 {
-	"appId": "io.ionic.starter",
+	"appId": "com.teke.educacion",
 	"appName": "Teke",
 	"webDir": "dist",
 	"bundledWebRuntime": false,

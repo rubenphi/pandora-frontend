@@ -52,3 +52,8 @@ public/nodejs/data/*.sqlite
 # Compiled backend and SPA in nodejs
 public/nodejs/www/
 public/nodejs/index.js
+
+# Android signing (NUNCA subir)
+*.jks
+*.keystore
+android/keystore.properties

@@ -120,8 +120,8 @@
               <ul class="qz-mismatch-list">
                 <li v-for="m in periodReportMismatchDetails" :key="m.studentId">
                   <strong>{{ m.studentName }}</strong>
-                  · notas: {{ m.currentAverage == null ? '-' : Number(m.currentAverage).toFixed(1) }}
-                  · planilla: {{ m.reportedAverage == null ? '-' : Number(m.reportedAverage).toFixed(1) }}
+                  · notas: {{ m.currentAverage == null ? '-' : Number(m.currentAverage).toFixed(2) }}
+                  · planilla: {{ m.reportedAverage == null ? '-' : Number(m.reportedAverage).toFixed(2) }}
                   <span v-if="m.editedByCoordinator"> · editado por coordinación</span>
                 </li>
               </ul>
@@ -1967,7 +1967,7 @@ export default {
 
       const formatGrade = (grade) => {
         if (grade === null || isNaN(grade)) return null;
-        return Math.floor(grade * 10) / 10;
+        return Math.round(grade * 100) / 100;
       };
 
       return studentList.map((estudiante) => {
@@ -2117,7 +2117,7 @@ export default {
             name: `Saber (${weights.saber}%)`,
             rawName: "Saber",
             weight: weights.saber,
-            promedio: formatGrade(promSaberRegular)?.toFixed(1),
+            promedio: formatGrade(promSaberRegular)?.toFixed(2),
             notas: mapToDisplayParamsWithMasterList(
               getGradesByLessonType(studentGrades, LessonType.STANDARD),
               masterKnowledge.filter(
@@ -2131,7 +2131,7 @@ export default {
             name: `Hacer (${weights.hacer}%)`,
             rawName: "Hacer",
             weight: weights.hacer,
-            promedio: formatGrade(promHacerRegular)?.toFixed(1),
+            promedio: formatGrade(promHacerRegular)?.toFixed(2),
             notas: mapToDisplayParamsWithMasterList(
               getGradesByLessonType(studentGrades, LessonType.STANDARD),
               masterExecution.filter(
@@ -2145,7 +2145,7 @@ export default {
             name: `Ser (${weights.ser}%)`,
             rawName: "Ser",
             weight: weights.ser,
-            promedio: formatGrade(promSerRegular)?.toFixed(1),
+            promedio: formatGrade(promSerRegular)?.toFixed(2),
             notas: mapToDisplayParamsWithMasterList(
               getGradesByLessonType(studentGrades, LessonType.STANDARD),
               masterBehavior.filter(
@@ -2167,7 +2167,7 @@ export default {
             name: `Saber (${weights.saber}%)`,
             rawName: "Saber",
             weight: weights.saber,
-            promedio: formatGrade(promSaberReinf)?.toFixed(1),
+            promedio: formatGrade(promSaberReinf)?.toFixed(2),
             notas: mapToDisplayParamsWithMasterList(
               getGradesByLessonType(studentGrades, LessonType.REINFORCEMENT),
               masterKnowledge.filter(
@@ -2182,7 +2182,7 @@ export default {
             name: `Hacer (${weights.hacer}%)`,
             rawName: "Hacer",
             weight: weights.hacer,
-            promedio: formatGrade(promHacerReinf)?.toFixed(1),
+            promedio: formatGrade(promHacerReinf)?.toFixed(2),
             notas: mapToDisplayParamsWithMasterList(
               getGradesByLessonType(studentGrades, LessonType.REINFORCEMENT),
               masterExecution.filter(
@@ -2197,7 +2197,7 @@ export default {
             name: `Ser (${weights.ser}%)`,
             rawName: "Ser",
             weight: weights.ser,
-            promedio: formatGrade(promSerReinf)?.toFixed(1),
+            promedio: formatGrade(promSerReinf)?.toFixed(2),
             notas: mapToDisplayParamsWithMasterList(
               getGradesByLessonType(studentGrades, LessonType.REINFORCEMENT),
               masterBehavior.filter(
@@ -2215,7 +2215,7 @@ export default {
             name: `Saber (${weights.saber}%)`,
             rawName: "Saber",
             weight: weights.saber,
-            promedio: formatGrade(promSaberRemedial)?.toFixed(1),
+            promedio: formatGrade(promSaberRemedial)?.toFixed(2),
             notas: mapToDisplayParamsWithMasterList(
               getGradesByLessonType(studentGrades, LessonType.REMEDIAL),
               masterKnowledge.filter(
@@ -2230,7 +2230,7 @@ export default {
             name: `Hacer (${weights.hacer}%)`,
             rawName: "Hacer",
             weight: weights.hacer,
-            promedio: formatGrade(promHacerRemedial)?.toFixed(1),
+            promedio: formatGrade(promHacerRemedial)?.toFixed(2),
             notas: mapToDisplayParamsWithMasterList(
               getGradesByLessonType(studentGrades, LessonType.REMEDIAL),
               masterExecution.filter(
@@ -2245,7 +2245,7 @@ export default {
             name: `Ser (${weights.ser}%)`,
             rawName: "Ser",
             weight: weights.ser,
-            promedio: formatGrade(promSerRemedial)?.toFixed(1),
+            promedio: formatGrade(promSerRemedial)?.toFixed(2),
             notas: mapToDisplayParamsWithMasterList(
               getGradesByLessonType(studentGrades, LessonType.REMEDIAL),
               masterBehavior.filter(
@@ -2259,17 +2259,17 @@ export default {
 
         return {
           ...estudiante,
-          promedio: formatGrade(finalPromedio)?.toFixed(1), // Keep for main chip color
+          promedio: formatGrade(finalPromedio)?.toFixed(2), // Keep for main chip color
           hasReinforcement: hasReinforcement,
           hasRemedial: hasRemedial,
           promedioRegular: formatGrade(
             Math.max(promedioFinalRegular, 1.0),
-          )?.toFixed(1),
+          )?.toFixed(2),
           promedioRefuerzo: hasReinforcement
-            ? formatGrade(Math.max(promedioFinalReinf, 1.0))?.toFixed(1)
+            ? formatGrade(Math.max(promedioFinalReinf, 1.0))?.toFixed(2)
             : 0,
           promedioNivelacion: hasRemedial
-            ? formatGrade(Math.max(promedioFinalRemedial, 1.0))?.toFixed(1)
+            ? formatGrade(Math.max(promedioFinalRemedial, 1.0))?.toFixed(2)
             : 0,
           dimensionesRegular,
           dimensionesReinforcement,
@@ -3338,7 +3338,10 @@ export default {
             reportedAverage !== null &&
             Number.isFinite(reportedAverage);
           const mismatch = comparable
-            ? Math.abs(currentAverage - reportedAverage) > 0.05
+            ? Math.abs(
+                Number(currentAverage.toFixed(2)) -
+                  Number(reportedAverage.toFixed(2)),
+              ) > 0.005
             : false;
           return {
             studentId: row.studentId,

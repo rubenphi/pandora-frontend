@@ -553,7 +553,15 @@
                                   row.studentId,
                                   $event.target.value === ''
                                     ? null
-                                    : Number($event.target.value),
+                                    : $event.target.value,
+                                )
+                              "
+                              @change="
+                                commitGradeValue(
+                                  selectedSheet.id,
+                                  row.studentId,
+                                  $event.target.value,
+                                  false,
                                 )
                               "
                               @focus="activeRow = idx"
@@ -584,7 +592,15 @@
                                   row.studentId,
                                   $event.target.value === ''
                                     ? null
-                                    : Number($event.target.value),
+                                    : $event.target.value,
+                                )
+                              "
+                              @change="
+                                commitGradeValue(
+                                  selectedSheet.id,
+                                  row.studentId,
+                                  $event.target.value,
+                                  true,
                                 )
                               "
                               @focus="activeRow = idx"
@@ -1633,6 +1649,7 @@ import {
   usuarioGet,
   selectedYear,
   getPerformanceLevel,
+  getAcademicConfigForYear,
 } from "../globalService";
 import { formatPersonName, syncNameOrder } from "../utils/nameFormat";
 import QzDatePicker from "../components/common/QzDatePicker.vue";
@@ -1817,6 +1834,37 @@ export default {
         ...remedialEdits.value,
         [cellKey(sheetId, studentId)]: value,
       };
+    };
+    const commitGradeValue = async (
+      sheetId,
+      studentId,
+      rawValue,
+      isRemedial = false,
+    ) => {
+      const setter = isRemedial ? setRemedialValue : setCellValue;
+      if (rawValue === "" || rawValue === null || rawValue === undefined) {
+        setter(sheetId, studentId, null);
+        return;
+      }
+      const academicConfig = getAcademicConfigForYear(null, year.value);
+      const minGrade = Number(academicConfig?.gradingScale?.min ?? 1);
+      const maxGrade = Number(academicConfig?.gradingScale?.max ?? 5);
+      const num = Number(rawValue);
+      if (!Number.isFinite(num) || num < minGrade || num > maxGrade) {
+        const k = cellKey(sheetId, studentId);
+        const fallback = isRemedial
+          ? (originalRemedialEdits.value[k] ?? null)
+          : (originalEdits.value[k] ?? null);
+        setter(sheetId, studentId, fallback);
+        const a = await alertController.create({
+          header: "Nota fuera de rango",
+          message: `La nota debe estar entre ${minGrade.toFixed(2)} y ${maxGrade.toFixed(2)}.`,
+          buttons: ["OK"],
+        });
+        await a.present();
+        return;
+      }
+      setter(sheetId, studentId, Number(num.toFixed(2)));
     };
     const isRemedialDirty = (sheetId, studentId) => {
       const k = cellKey(sheetId, studentId);
@@ -2167,7 +2215,10 @@ export default {
         for (const sheet of status.value.sheets || []) {
           for (const st of sheet.students || []) {
             const k = cellKey(sheet.id, st.studentId);
-            edits[k] = st.reportedAverage;
+            edits[k] =
+              st.reportedAverage != null && st.reportedAverage !== ""
+                ? Number(Number(st.reportedAverage).toFixed(2))
+                : st.reportedAverage;
             rEdits[k] = st.remedialGrade ?? null;
             cEdits[k] = st.judgmentCode ?? null;
             c2Edits[k] = st.judgmentCode2 ?? null;
@@ -3027,6 +3078,7 @@ export default {
       setCellValue,
       getRemedialValue,
       setRemedialValue,
+      commitGradeValue,
       isDirty,
       formatGrade,
       formatDateTime,

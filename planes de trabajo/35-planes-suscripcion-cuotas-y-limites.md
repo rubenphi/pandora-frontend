@@ -1,6 +1,6 @@
 # Plan 35 — Planes de Suscripción, Cuotas de Almacenamiento y Límites por Módulo
 
-- **Estado**: `Por implementar`
+- **Estado**: `Implementado (Fase base + ajustes FREE_TRIAL)`
 - **Prioridad**: `Alta`
 - **Origen**: Requerimiento interno de modelo de negocio, rentabilidad en la nube y control de capacidades por tipo de cuenta (Docente Local, Docente Nube, Institución LAN, Institución Nube).
 - **Conexión con Pandora**:
@@ -143,3 +143,30 @@ Cumpliendo `00-INDICE.md`:
 - [ ] Un usuario en `CLOUD_TEACHER_*` o `CLOUD_SCHOOL_*` ve su barra de almacenamiento real en GB y es bloqueado al intentar subir archivos que excedan su cuota, sin perder sincronización de BD ni datos locales.
 - [ ] En `CLOUD_SCHOOL_*` se verifica que la limpieza por año (Plan 32) libera cuota en `sync_file_manifest` inmediatamente y actualiza la barra.
 - [ ] Revisión visual completa en temas **light**, **dark** y viewport móvil de **360 px**.
+
+---
+
+## 7. Estado de Implementación y Decisiones Aplicadas
+
+### Backend (`pandora-nest`)
+- **Módulo `SubscriptionsModule` (`@Global()`):**
+  - `src/modules/subscriptions/entities/institute-subscription.entity.ts`: Entidad `institute_subscriptions`.
+  - `src/modules/subscriptions/plan-catalog.ts`: Catálogo oficial de planes. **Decisión aplicada:** `FREE_TRIAL` (6 meses) permite **hasta 50 docentes**, **Servidor LAN** (`allowLanServer: true`) y **sync de BD en la nube** (`allowCloudDbSync: true`), pero **bloquea subida de archivos a la nube** (`allowCloudFileSync: false`, código `PLAN_CLOUD_FILES_DISABLED`) para dar experiencia real a rectores con costo cercano a \$0.
+  - `src/modules/subscriptions/subscriptions.service.ts`: Cálculo de `getEntitlements(instituteId)` desde `sync_file_manifest`, validaciones `assertCanAddTeacher`, `assertCloudSyncAllowed`, `assertLanServerAllowed` y `assertStorageQuotaForFile`.
+  - `src/modules/subscriptions/subscriptions.controller.ts`: `GET /api/subscriptions/catalog`, `GET /api/subscriptions/current` y `PATCH /api/subscriptions/:instituteId/plan`.
+  - Registrado en `src/app.module.ts` y `src/database/entities.ts`.
+- **Integraciones:**
+  - `users.service.ts` (`createUser` / `createBulkUsers`) e `invitations.service.ts` (`create`): validan `TEACHER_LIMIT_REACHED`.
+  - `network.controller.ts`: valida `PLAN_LAN_SERVER_DISABLED` al activar `nodeRole = 'lan_server'`.
+  - `sync.service.ts`: valida `CLOUD_STORAGE_QUOTA_EXCEEDED` en `saveUploadedFile`.
+
+### Frontend (`pandora-frontend`)
+- `src/services/subscriptionService.js`: Cliente de `/api/subscriptions/current` y `/api/subscriptions/catalog`.
+- `src/components/StorageQuotaBar.vue`: Barra de cuota semántica (verde/ámbar/rojo) con alertas al 80%/95%.
+- `src/components/SubscriptionPlansModal.vue`: Modal comparativo de planes.
+- `src/views/SyncSettingsPage.vue`: Integra `StorageQuotaBar` y `SubscriptionPlansModal`.
+
+### Pendientes para próximas iteraciones
+- Integrar `StorageQuotaBar` en `PanelPage.vue` y banner de cupo de docentes en `AutorizacionesPage.vue`.
+- Validar `maxInstitutesPerOwner` en `auth.service.ts` y verificar campo `sede` en `RegistroWizardPage.vue`.
+- Ampliar vista SuperAdmin (`Plan 34`) para gestión manual de planes y add-ons.
