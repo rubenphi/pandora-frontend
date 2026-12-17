@@ -35,6 +35,22 @@
         <!-- 2. CUERPO: CUADRÍCULA DE TARJETAS QUEEZY (Estilo image9_1_2_375x812.png) -->
         <div class="qz-panel-body">
           <div class="qz-grid-container">
+            <!-- Tarjeta 0: Mi Perfil (disponible para todos los usuarios autenticados) -->
+            <div
+              class="qz-panel-card"
+              @click="navigateTo('/mi-perfil')"
+            >
+              <div class="qz-card-icon-squircle qz-icon--purple">
+                <ion-icon :icon="personCircleOutline"></ion-icon>
+              </div>
+              <div class="qz-card-text">
+                <h3 class="qz-card-name">Mi perfil</h3>
+                <p class="qz-card-sub">
+                  {{ esEstudiante ? "Cambiar contraseña" : "Mis datos y contraseña" }}
+                </p>
+              </div>
+            </div>
+
             <!-- Tarjeta 1: Lecciones y Cuestionarios -->
             <div
               v-if="admin || esProfesor || esEstudiante"
@@ -427,6 +443,7 @@ import {
   helpCircleOutline,
   peopleCircleOutline,
   personAddOutline,
+  personCircleOutline,
   settingsOutline,
   scanOutline,
   schoolOutline,
@@ -550,6 +567,7 @@ export default {
       helpCircleOutline,
       settingsOutline,
       personAddOutline,
+      personCircleOutline,
       peopleCircleOutline,
       scanOutline,
       schoolOutline,

@@ -44,7 +44,10 @@
             <div class="qz-year-pill-container">
               <span class="qz-year-label">AÑO LECTIVO:</span>
               <div class="qz-select-wrapper">
-                <ion-icon :icon="calendarOutline" class="qz-field-icon"></ion-icon>
+                <ion-icon
+                  :icon="calendarOutline"
+                  class="qz-field-icon"
+                ></ion-icon>
                 <ion-select
                   v-model="selectedYear"
                   interface="popover"
@@ -52,7 +55,11 @@
                   class="qz-compact-select"
                   @ionChange="onYearChange"
                 >
-                  <ion-select-option v-for="year in years" :key="year" :value="year">
+                  <ion-select-option
+                    v-for="year in years"
+                    :key="year"
+                    :value="year"
+                  >
                     {{ year }}
                   </ion-select-option>
                 </ion-select>
@@ -213,7 +220,9 @@
                             :key="opt.value"
                             type="button"
                             class="qz-mini-pill"
-                            :class="{ 'is-active': courseStatusFilter === opt.value }"
+                            :class="{
+                              'is-active': courseStatusFilter === opt.value,
+                            }"
                             @click="courseStatusFilter = opt.value"
                           >
                             {{ opt.label }}
@@ -231,78 +240,84 @@
                       </div>
 
                       <div class="qz-user-cards-grid">
-                      <div
-                        v-for="(user, idx) in filteredCourseUsers"
-                        :key="user.id"
-                        class="qz-user-row-card"
-                      >
-                        <div class="qz-user-avatar-squircle">
-                          {{ getInitials(user) }}
-                        </div>
+                        <div
+                          v-for="(user, idx) in filteredCourseUsers"
+                          :key="user.id"
+                          class="qz-user-row-card"
+                        >
+                          <div class="qz-user-avatar-squircle">
+                            {{ getInitials(user) }}
+                          </div>
 
-                        <div class="qz-user-info-col">
-                          <h4 class="qz-user-fullname">
-                            {{ idx + 1 }}. {{ formatPersonName(user) }}
-                          </h4>
-                          <div class="qz-user-meta-tags">
-                            <span
-                              class="qz-user-role-badge"
-                              :class="getRoleBadgeClass(user)"
+                          <div class="qz-user-info-col">
+                            <h4 class="qz-user-fullname">
+                              {{ idx + 1 }}. {{ formatPersonName(user) }}
+                            </h4>
+                            <div class="qz-user-meta-tags">
+                              <span
+                                class="qz-user-role-badge"
+                                :class="getRoleBadgeClass(user)"
+                              >
+                                {{ getRoleLabel(user) }}
+                              </span>
+                              <span class="qz-user-code" v-if="user.code">
+                                Cód: {{ user.code }}
+                              </span>
+                              <span class="qz-user-code" v-if="user.document">
+                                {{ documentTypeLabel(user.documentType) }}:
+                                {{ user.document }}
+                              </span>
+                            </div>
+                          </div>
+
+                          <!-- Acciones del Usuario -->
+                          <div class="qz-user-actions-row">
+                            <button
+                              v-if="
+                                canManage(user) &&
+                                (user.rol === 'student' || user.rol === 'user')
+                              "
+                              class="qz-user-icon-btn qz-btn--guardians"
+                              title="Gestionar acudientes"
+                              @click="openGuardiansModal(user)"
                             >
-                              {{ getRoleLabel(user) }}
-                            </span>
-                            <span class="qz-user-code" v-if="user.code">
-                              Cód: {{ user.code }}
-                            </span>
-                            <span class="qz-user-code" v-if="user.document">
-                              {{ documentTypeLabel(user.documentType) }}: {{ user.document }}
-                            </span>
+                              <ion-icon :icon="peopleOutline"></ion-icon>
+                            </button>
+
+                            <button
+                              v-if="canManage(user)"
+                              class="qz-user-icon-btn qz-btn--reassign"
+                              title="Cambiar de curso / grupo"
+                              @click="openModal(user)"
+                            >
+                              <ion-icon
+                                :icon="swapHorizontalOutline"
+                              ></ion-icon>
+                            </button>
+
+                            <button
+                              v-if="canManage(user)"
+                              class="qz-user-icon-btn qz-btn--edit"
+                              title="Editar datos del usuario"
+                              @click="
+                                router.push(
+                                  `/admin/actualizar/usuarios/${user.id}`,
+                                )
+                              "
+                            >
+                              <ion-icon :icon="createOutline"></ion-icon>
+                            </button>
+
+                            <button
+                              v-if="canManage(user)"
+                              class="qz-user-icon-btn qz-btn--delete"
+                              title="Desvincular de este curso"
+                              @click="deactivateUser(user)"
+                            >
+                              <ion-icon :icon="trashOutline"></ion-icon>
+                            </button>
                           </div>
                         </div>
-
-                        <!-- Acciones del Usuario -->
-                        <div class="qz-user-actions-row">
-                          <button
-                            v-if="canManage(user) && (user.rol === 'student' || user.rol === 'user')"
-                            class="qz-user-icon-btn qz-btn--guardians"
-                            title="Gestionar acudientes"
-                            @click="openGuardiansModal(user)"
-                          >
-                            <ion-icon :icon="peopleOutline"></ion-icon>
-                          </button>
-
-                          <button
-                            v-if="canManage(user)"
-                            class="qz-user-icon-btn qz-btn--reassign"
-                            title="Cambiar de curso / grupo"
-                            @click="openModal(user)"
-                          >
-                            <ion-icon :icon="swapHorizontalOutline"></ion-icon>
-                          </button>
-
-                          <button
-                            v-if="canManage(user)"
-                            class="qz-user-icon-btn qz-btn--edit"
-                            title="Editar datos del usuario"
-                            @click="
-                              router.push(
-                                `/admin/actualizar/usuarios/${user.id}`,
-                              )
-                            "
-                          >
-                            <ion-icon :icon="createOutline"></ion-icon>
-                          </button>
-
-                          <button
-                            v-if="canManage(user)"
-                            class="qz-user-icon-btn qz-btn--delete"
-                            title="Desvincular de este curso"
-                            @click="deactivateUser(user)"
-                          >
-                            <ion-icon :icon="trashOutline"></ion-icon>
-                          </button>
-                        </div>
-                      </div>
                       </div>
                     </div>
                   </div>
@@ -353,7 +368,8 @@
                       >Cód: {{ teacher.code }}</span
                     >
                     <span class="qz-teacher-code" v-if="teacher.document"
-                      >{{ documentTypeLabel(teacher.documentType) }}: {{ teacher.document }}</span
+                      >{{ documentTypeLabel(teacher.documentType) }}:
+                      {{ teacher.document }}</span
                     >
                     <span class="qz-teacher-role-tag">{{
                       getRoleLabel(teacher)
@@ -454,15 +470,28 @@
                       >Cód: {{ user.code }}</span
                     >
                     <span class="qz-user-code" v-if="user.document"
-                      >{{ documentTypeLabel(user.documentType) }}: {{ user.document }}</span
+                      >{{ documentTypeLabel(user.documentType) }}:
+                      {{ user.document }}</span
                     >
                   </div>
                 </div>
 
-                <button class="qz-assign-course-btn" @click="openModal(user)">
-                  <ion-icon :icon="schoolOutline"></ion-icon>
-                  <span>Matricular</span>
-                </button>
+                <div class="qz-unassigned-actions">
+                  <button
+                    v-if="canManage(user)"
+                    class="qz-user-icon-btn qz-btn--edit"
+                    title="Editar datos del usuario"
+                    @click="
+                      router.push(`/admin/actualizar/usuarios/${user.id}`)
+                    "
+                  >
+                    <ion-icon :icon="createOutline"></ion-icon>
+                  </button>
+                  <button class="qz-assign-course-btn" @click="openModal(user)">
+                    <ion-icon :icon="schoolOutline"></ion-icon>
+                    <span>Matricular</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -599,7 +628,9 @@
                       !selectedCourseId || gruposCursoDestino.length === 0
                     "
                   >
-                    <ion-select-option :value="null">Sin grupo asignado</ion-select-option>
+                    <ion-select-option :value="null"
+                      >Sin grupo asignado</ion-select-option
+                    >
                     <ion-select-option
                       v-for="grupo in gruposCursoDestino"
                       :key="grupo.id"
@@ -695,7 +726,10 @@
             >
               <div v-if="selectedCourseId !== 'UNLINK'" class="qz-field-group">
                 <label class="qz-field-label qz-field-label--icon">
-                  <ion-icon :icon="calendarOutline" class="qz-label-icon"></ion-icon>
+                  <ion-icon
+                    :icon="calendarOutline"
+                    class="qz-label-icon"
+                  ></ion-icon>
                   <span>Año Destino</span>
                 </label>
                 <div class="qz-bulk-select-box">
@@ -719,7 +753,10 @@
 
               <div class="qz-field-group">
                 <label class="qz-field-label qz-field-label--icon">
-                  <ion-icon :icon="schoolOutline" class="qz-label-icon"></ion-icon>
+                  <ion-icon
+                    :icon="schoolOutline"
+                    class="qz-label-icon"
+                  ></ion-icon>
                   <span>Curso Destino o Acción</span>
                 </label>
                 <div class="qz-bulk-select-box">
@@ -749,9 +786,7 @@
                   <ion-icon :icon="schoolOutline"></ion-icon>
                 </div>
                 <div class="qz-unlink-text">
-                  <h4 class="qz-unlink-title">
-                    Desvinculación de Estudiantes
-                  </h4>
+                  <h4 class="qz-unlink-title">Desvinculación de Estudiantes</h4>
                   <p class="qz-unlink-desc">
                     Los estudiantes seleccionados serán desvinculados de
                     <strong>{{ sourceCourseForBulk?.name }}</strong> y quedarán
@@ -771,7 +806,10 @@
                     :key="motivo.value"
                     type="button"
                     class="qz-reason-card"
-                    :class="{ 'qz-reason-card--active': bulkUnlinkReason === motivo.value }"
+                    :class="{
+                      'qz-reason-card--active':
+                        bulkUnlinkReason === motivo.value,
+                    }"
                     @click="bulkUnlinkReason = motivo.value"
                   >
                     <span class="qz-reason-title">{{ motivo.label }}</span>
@@ -835,7 +873,8 @@
                       Cód: {{ student.code }}
                     </span>
                     <span class="qz-user-code" v-if="student.document">
-                      {{ documentTypeLabel(student.documentType) }}: {{ student.document }}
+                      {{ documentTypeLabel(student.documentType) }}:
+                      {{ student.document }}
                     </span>
                   </div>
                 </div>
@@ -894,13 +933,16 @@
               <span class="qz-modal-tag qz-tag--warning">DESVINCULACIÓN</span>
               <h3 class="qz-modal-title">Desvincular del curso</h3>
             </div>
-            <button class="qz-modal-close-btn" @click="closeUnlinkModal">✕</button>
+            <button class="qz-modal-close-btn" @click="closeUnlinkModal">
+              ✕
+            </button>
           </div>
           <div class="qz-modal-body" v-if="unlinkTargetUser">
             <p class="qz-unlink-modal-intro">
               ¿Por qué se va a desvincular a
-              <strong>{{ formatPersonName(unlinkTargetUser) }}</strong> de su curso actual?
-              El usuario no será eliminado y quedará en <strong>Sin Asignar</strong>.
+              <strong>{{ formatPersonName(unlinkTargetUser) }}</strong> de su
+              curso actual? El usuario no será eliminado y quedará en
+              <strong>Sin Asignar</strong>.
             </p>
             <div class="qz-unlink-reasons-grid">
               <button
@@ -908,7 +950,9 @@
                 :key="motivo.value"
                 type="button"
                 class="qz-reason-card"
-                :class="{ 'qz-reason-card--active': unlinkReason === motivo.value }"
+                :class="{
+                  'qz-reason-card--active': unlinkReason === motivo.value,
+                }"
                 @click="unlinkReason = motivo.value"
               >
                 <span class="qz-reason-title">{{ motivo.label }}</span>
@@ -916,7 +960,10 @@
               </button>
             </div>
             <div class="qz-modal-footer" style="margin-top: 20px">
-              <button class="qz-modal-btn qz-btn--cancel" @click="closeUnlinkModal">
+              <button
+                class="qz-modal-btn qz-btn--cancel"
+                @click="closeUnlinkModal"
+              >
                 Cancelar
               </button>
               <button
@@ -943,9 +990,13 @@
           <div class="qz-modal-header">
             <div>
               <span class="qz-modal-tag">VÍNCULOS FAMILIARES</span>
-              <h3 class="qz-modal-title">Acudientes de {{ formatPersonName(guardianTargetStudent) }}</h3>
+              <h3 class="qz-modal-title">
+                Acudientes de {{ formatPersonName(guardianTargetStudent) }}
+              </h3>
             </div>
-            <button class="qz-modal-close-btn" @click="closeGuardiansModal">✕</button>
+            <button class="qz-modal-close-btn" @click="closeGuardiansModal">
+              ✕
+            </button>
           </div>
           <div class="qz-modal-body" v-if="guardianTargetStudent">
             <div v-if="loadingGuardians" class="qz-loading-box">
@@ -968,7 +1019,9 @@
                       <strong>{{ formatPersonName(link.guardian) }}</strong>
                       <span>
                         {{ link.relationship || "Acudiente" }}
-                        <template v-if="link.guardian?.document"> · Doc: {{ link.guardian.document }}</template>
+                        <template v-if="link.guardian?.document">
+                          · Doc: {{ link.guardian.document }}</template
+                        >
                       </span>
                     </div>
                     <button
@@ -986,7 +1039,8 @@
               <div class="qz-guardian-add-box">
                 <label class="qz-field-label">Vincular nuevo acudiente</label>
                 <p v-if="!selectableGuardians.length" class="qz-guardian-empty">
-                  No hay más usuarios con rol Acudiente disponibles en la institución.
+                  No hay más usuarios con rol Acudiente disponibles en la
+                  institución.
                 </p>
                 <template v-else>
                   <div class="qz-bulk-select-box" style="margin-bottom: 10px">
@@ -1002,7 +1056,8 @@
                         :key="g.id"
                         :value="g.id"
                       >
-                        {{ formatPersonName(g) }}{{ g.document ? ` (${g.document})` : "" }}
+                        {{ formatPersonName(g)
+                        }}{{ g.document ? ` (${g.document})` : "" }}
                       </ion-select-option>
                     </ion-select>
                   </div>
@@ -1013,7 +1068,9 @@
                       :interface-options="{ cssClass: 'qz-popover-filter' }"
                       class="qz-bulk-ion-select"
                     >
-                      <ion-select-option value="Acudiente">Acudiente</ion-select-option>
+                      <ion-select-option value="Acudiente"
+                        >Acudiente</ion-select-option
+                      >
                       <ion-select-option value="Madre">Madre</ion-select-option>
                       <ion-select-option value="Padre">Padre</ion-select-option>
                       <ion-select-option value="Tutor">Tutor</ion-select-option>
@@ -1033,7 +1090,10 @@
             </template>
           </div>
           <div class="qz-modal-footer qz-modal-footer--pinned">
-            <button class="qz-modal-btn qz-btn--cancel" @click="closeGuardiansModal">
+            <button
+              class="qz-modal-btn qz-btn--cancel"
+              @click="closeGuardiansModal"
+            >
               Cerrar
             </button>
           </div>
@@ -1213,7 +1273,12 @@ export default {
     // Permisos
     const isPrivilegedUser = computed(() => {
       if (!usuario.value) return false;
-      const privilegedRoles = ["superadmin", "admin", "director", "coordinator"];
+      const privilegedRoles = [
+        "superadmin",
+        "admin",
+        "director",
+        "coordinator",
+      ];
       return privilegedRoles.includes(usuario.value.rol);
     });
 
@@ -1417,7 +1482,11 @@ export default {
     };
 
     const MOTIVOS_DESVINCULACION = [
-      { value: "RETIRADO", label: "Retirado", desc: "Retiro voluntario o traslado" },
+      {
+        value: "RETIRADO",
+        label: "Retirado",
+        desc: "Retiro voluntario o traslado",
+      },
       { value: "DESERTOR", label: "Desertor", desc: "Abandono escolar" },
       { value: "EGRESADO", label: "Egresado", desc: "Culminación / graduado" },
     ];
@@ -1445,10 +1514,7 @@ export default {
         await axios.patch(
           `/users/${unlinkTargetUser.value.id}/deactivate-assignments`,
           {
-            assignmentTypes: [
-              AssignmentType.COURSE,
-              AssignmentType.GROUP,
-            ],
+            assignmentTypes: [AssignmentType.COURSE, AssignmentType.GROUP],
             enrollmentStatus: unlinkReason.value || "RETIRADO",
           },
           tokenHeader(),
@@ -1456,10 +1522,7 @@ export default {
         closeUnlinkModal();
 
         if (courseSelected.value?.id) {
-          await getUsuarios(
-            courseSelected.value.id,
-            selectedYear.value,
-          );
+          await getUsuarios(courseSelected.value.id, selectedYear.value);
         } else {
           await getUsuariosSinCurso();
         }
@@ -1712,7 +1775,9 @@ export default {
       }
 
       const isUnlink = selectedCourseId.value === "UNLINK";
-      const enrollmentStatus = isUnlink ? bulkUnlinkReason.value || "RETIRADO" : null;
+      const enrollmentStatus = isUnlink
+        ? bulkUnlinkReason.value || "RETIRADO"
+        : null;
 
       const loader = await loadingController.create({
         message: isUnlink
@@ -1753,8 +1818,8 @@ export default {
 
         const courseName = sourceCourseForBulk.value?.name || "";
         const etiquetaMotivo =
-          MOTIVOS_DESVINCULACION.find((m) => m.value === enrollmentStatus)?.label ||
-          "Retirado";
+          MOTIVOS_DESVINCULACION.find((m) => m.value === enrollmentStatus)
+            ?.label || "Retirado";
         const successAlert = await alertController.create({
           header: isUnlink ? "Desvinculación Exitosa" : "Traslado Exitoso",
           message: isUnlink
@@ -1803,16 +1868,28 @@ export default {
       const q = courseSearchQuery.value.trim().toLowerCase();
       return usersCourse.value.filter((u) => {
         if (courseStatusFilter.value === "active") {
-          if (u.enrollmentStatus === "RETIRADO" || u.enrollmentStatus === "DESERTOR" || u.active === false) {
+          if (
+            u.enrollmentStatus === "RETIRADO" ||
+            u.enrollmentStatus === "DESERTOR" ||
+            u.active === false
+          ) {
             return false;
           }
-        } else if (courseStatusFilter.value === "RETIRADO" && u.enrollmentStatus !== "RETIRADO") {
+        } else if (
+          courseStatusFilter.value === "RETIRADO" &&
+          u.enrollmentStatus !== "RETIRADO"
+        ) {
           return false;
-        } else if (courseStatusFilter.value === "DESERTOR" && u.enrollmentStatus !== "DESERTOR") {
+        } else if (
+          courseStatusFilter.value === "DESERTOR" &&
+          u.enrollmentStatus !== "DESERTOR"
+        ) {
           return false;
         }
         if (!q) return true;
-        const full = `${formatPersonName(u)} ${u.code || ""} ${u.document || ""}`.toLowerCase();
+        const full = `${formatPersonName(u)} ${u.code || ""} ${
+          u.document || ""
+        }`.toLowerCase();
         return full.includes(q);
       });
     });
@@ -1822,17 +1899,24 @@ export default {
       const rows = filteredCourseUsers.value.map((u, idx) => ({
         "#": idx + 1,
         Nombre: formatPersonName(u),
-        Documento: u.document ? `${documentTypeLabel(u.documentType)}: ${u.document}` : "",
+        Documento: u.document
+          ? `${documentTypeLabel(u.documentType)}: ${u.document}`
+          : "",
         Código: u.code || "",
         Rol: getRoleLabel(u),
-        Estado: u.enrollmentStatus || (u.active === false ? "RETIRADO" : "MATRICULADO"),
+        Estado:
+          u.enrollmentStatus ||
+          (u.active === false ? "RETIRADO" : "MATRICULADO"),
         Correo: u.email || "",
         Teléfono: u.phone || "",
       }));
       const ws = XLSX.utils.json_to_sheet(rows);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Listado");
-      XLSX.writeFile(wb, `listado-${curso?.name || "curso"}-${selectedYear.value}.xlsx`);
+      XLSX.writeFile(
+        wb,
+        `listado-${curso?.name || "curso"}-${selectedYear.value}.xlsx`,
+      );
     };
 
     const filteredTeachers = computed(() => {
@@ -1850,7 +1934,9 @@ export default {
       const q = unassignedSearchQuery.value.trim().toLowerCase();
       if (!q) return unassignedUsers.value;
       return unassignedUsers.value.filter((u) => {
-        const full = `${formatPersonName(u)} ${u.code || ""} ${u.document || ""}`.toLowerCase();
+        const full = `${formatPersonName(u)} ${u.code || ""} ${
+          u.document || ""
+        }`.toLowerCase();
         return full.includes(q);
       });
     });
@@ -1926,7 +2012,6 @@ export default {
     };
 
     return {
-
       formatPersonName,
       router,
       navigateTo,
@@ -2556,7 +2641,8 @@ export default {
 }
 
 .qz-user-info-col {
-  flex-grow: 1;
+  flex: 1 1 0%;
+  min-width: 0;
 }
 
 .qz-user-fullname {
@@ -2564,12 +2650,14 @@ export default {
   font-size: 14px;
   font-weight: 700;
   color: #110d26;
+  word-break: break-word;
 }
 
 .qz-user-meta-tags {
   display: flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px 8px;
 }
 
 .qz-user-role-badge {
@@ -2604,6 +2692,7 @@ export default {
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-shrink: 0;
 }
 
 .qz-user-icon-btn {
@@ -2861,7 +2950,31 @@ export default {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   border: 1.5px solid rgba(106, 90, 224, 0.1);
+}
+
+.qz-unassigned-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .qz-user-row-card,
+  .qz-unassigned-card {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .qz-user-actions-row,
+  .qz-unassigned-actions {
+    width: 100%;
+    justify-content: flex-end;
+    padding-top: 8px;
+    border-top: 1px solid rgba(106, 90, 224, 0.08);
+  }
 }
 
 .qz-assign-course-btn {
@@ -3364,8 +3477,7 @@ export default {
   gap: 6px;
 }
 
-@media (max-width: 600px) {
-  .qz-btn--guardians {
+.qz-btn--guardians {
   background: rgba(16, 185, 129, 0.12);
   color: #059669;
 }
@@ -3425,7 +3537,8 @@ export default {
   border-top: 1px solid #f1f5f9;
 }
 
-.qz-modal-container {
+@media (max-width: 600px) {
+  .qz-modal-container {
     padding: 18px 16px;
   }
   .qz-unlink-reasons-grid {
@@ -3639,7 +3752,7 @@ export default {
   border-top: 1px solid #f1f5f9;
 }
 
-.qz-modal-container {
+  .qz-modal-container {
     background: #1d1838;
     border-color: rgba(255, 255, 255, 0.08);
   }
@@ -3888,6 +4001,35 @@ export default {
   .qz-tag--warning {
     background: rgba(245, 158, 11, 0.2) !important;
     color: #fbbf24 !important;
+  }
+  .qz-unlink-reason-label,
+  .qz-unlink-modal-intro {
+    color: #cbd5e1;
+  }
+  .qz-reason-card {
+    background: #241d42;
+    border-color: rgba(255, 255, 255, 0.12);
+  }
+  .qz-reason-card:hover {
+    background: #2c2450;
+    border-color: #f59e0b;
+  }
+  .qz-reason-card--active {
+    background: rgba(245, 158, 11, 0.18);
+    border-color: #f59e0b;
+    box-shadow: 0 4px 12px rgba(245, 158, 11, 0.18);
+  }
+  .qz-reason-title {
+    color: #f7f7fd;
+  }
+  .qz-reason-desc {
+    color: #a49fc4;
+  }
+  .qz-reason-card--active .qz-reason-title {
+    color: #fef08a;
+  }
+  .qz-reason-card--active .qz-reason-desc {
+    color: #fed7aa;
   }
 }
 
@@ -4500,6 +4642,61 @@ export default {
 :global(.dark) .qz-tag--warning {
   background: rgba(245, 158, 11, 0.2) !important;
   color: #fbbf24 !important;
+}
+
+:global(body.dark) .qz-unlink-reason-label,
+:global(html.dark) .qz-unlink-reason-label,
+:global(.dark) .qz-unlink-reason-label,
+:global(body.dark) .qz-unlink-modal-intro,
+:global(html.dark) .qz-unlink-modal-intro,
+:global(.dark) .qz-unlink-modal-intro {
+  color: #cbd5e1;
+}
+
+:global(body.dark) .qz-reason-card,
+:global(html.dark) .qz-reason-card,
+:global(.dark) .qz-reason-card {
+  background: #241d42;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+:global(body.dark) .qz-reason-card:hover,
+:global(html.dark) .qz-reason-card:hover,
+:global(.dark) .qz-reason-card:hover {
+  background: #2c2450;
+  border-color: #f59e0b;
+}
+
+:global(body.dark) .qz-reason-card--active,
+:global(html.dark) .qz-reason-card--active,
+:global(.dark) .qz-reason-card--active {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: #f59e0b;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.18);
+}
+
+:global(body.dark) .qz-reason-title,
+:global(html.dark) .qz-reason-title,
+:global(.dark) .qz-reason-title {
+  color: #f7f7fd;
+}
+
+:global(body.dark) .qz-reason-desc,
+:global(html.dark) .qz-reason-desc,
+:global(.dark) .qz-reason-desc {
+  color: #a49fc4;
+}
+
+:global(body.dark) .qz-reason-card--active .qz-reason-title,
+:global(html.dark) .qz-reason-card--active .qz-reason-title,
+:global(.dark) .qz-reason-card--active .qz-reason-title {
+  color: #fef08a;
+}
+
+:global(body.dark) .qz-reason-card--active .qz-reason-desc,
+:global(html.dark) .qz-reason-card--active .qz-reason-desc,
+:global(.dark) .qz-reason-card--active .qz-reason-desc {
+  color: #fed7aa;
 }
 .qz-course-list-toolbar {
   display: flex;

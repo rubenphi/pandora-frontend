@@ -49,6 +49,10 @@ const routes = [
         component: () => import("@/views/PerfilGrupoPage.vue"),
       },
       {
+        path: "mi-perfil",
+        component: () => import("@/views/MiPerfilPage.vue"),
+      },
+      {
         path: "inicio",
         component: () => import("@/views/InicioPage.vue"),
       },

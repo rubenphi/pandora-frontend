@@ -148,12 +148,18 @@
               <div class="qz-field-group">
                 <label class="qz-field-label">Tipo de documento</label>
                 <div class="qz-select-box">
-                  <select id="iTDoc" v-model="formData.documentType" class="qz-native-input">
-                    <option value="">Selecciona ...</option>
-                    <option v-for="tipo in documentTypes" :key="tipo.value" :value="tipo.value">
+                  <ion-select
+                    id="iTDoc"
+                    v-model="formData.documentType"
+                    interface="popover"
+                    placeholder="Selecciona ..."
+                    class="qz-ion-select"
+                  >
+                    <ion-select-option value="">Selecciona ...</ion-select-option>
+                    <ion-select-option v-for="tipo in documentTypes" :key="tipo.value" :value="tipo.value">
                       {{ tipo.label }}
-                    </option>
-                  </select>
+                    </ion-select-option>
+                  </ion-select>
                 </div>
               </div>
             </div>
@@ -199,10 +205,31 @@
             <!-- Campos para administradores y directivos -->
             <template v-if="esAdmin">
               <div class="qz-admin-section">
-                <span class="qz-admin-section-title">Asignación Académica</span>
+                <span class="qz-admin-section-title">Rol y Asignación Académica</span>
 
                 <div class="qz-form-grid">
                   <div class="qz-field-group">
+                    <label class="qz-field-label">Rol del usuario <span class="qz-required">*</span></label>
+                    <div class="qz-select-box">
+                      <ion-select
+                        v-model="selectedRol"
+                        interface="popover"
+                        placeholder="Seleccione el rol"
+                        class="qz-ion-select"
+                        @ionChange="onRoleChange"
+                      >
+                        <ion-select-option
+                          v-for="rol in availableRoles"
+                          :key="rol.rol"
+                          :value="rol.rol"
+                        >
+                          {{ rol.titulo }}
+                        </ion-select-option>
+                      </ion-select>
+                    </div>
+                  </div>
+
+                  <div v-if="roleSupportsCourse" class="qz-field-group">
                     <label class="qz-field-label">Año Lectivo</label>
                     <div class="qz-select-box">
                       <ion-select
@@ -222,31 +249,11 @@
                       </ion-select>
                     </div>
                   </div>
-
-                  <div class="qz-field-group">
-                    <label class="qz-field-label">Rol del usuario</label>
-                    <div class="qz-select-box">
-                      <ion-select
-                        v-model="selectedRol"
-                        interface="popover"
-                        placeholder="Seleccione el rol"
-                        class="qz-ion-select"
-                      >
-                        <ion-select-option
-                          v-for="rol in roles"
-                          :key="rol.rol"
-                          :value="rol.rol"
-                        >
-                          {{ rol.titulo }}
-                        </ion-select-option>
-                      </ion-select>
-                    </div>
-                  </div>
                 </div>
 
-                <div class="qz-form-grid">
+                <div v-if="roleSupportsCourse" class="qz-form-grid">
                   <div class="qz-field-group">
-                    <label class="qz-field-label">Curso</label>
+                    <label class="qz-field-label">Curso (opcional)</label>
                     <div class="qz-select-box">
                       <ion-select
                         v-model="selectedCourseId"
@@ -360,9 +367,16 @@ import {
   eyeOutline,
   eyeOffOutline,
 } from "ionicons/icons";
-import { ref } from "vue";
+import { ref, computed } from "vue";
 import { useRouter } from "vue-router";
-import { adminOdirectivo, tokenHeader, selectedYear as selectedYearService, currentServerYear } from "../globalService";
+import {
+  adminOdirectivo,
+  esSuperAdmin,
+  esPlataformaSuperAdmin,
+  tokenHeader,
+  selectedYear as selectedYearService,
+  currentServerYear,
+} from "../globalService";
 import { DOCUMENT_TYPES, DEFAULT_DOCUMENT_TYPE } from "../utils/documentTypes";
 
 export default {
@@ -404,14 +418,34 @@ export default {
     const cursosInstituto = ref([]);
     const gruposCursoDestino = ref([]);
 
-    const roles = ref([
-      { titulo: "Estudiante", rol: "student" },
-      { titulo: "Acudiente", rol: "guardian" },
-      { titulo: "Profesor", rol: "teacher" },
-      { titulo: "Coordinador", rol: "coordinator" },
-      { titulo: "Rector", rol: "director" },
-      { titulo: "Administrador", rol: "admin" },
-    ]);
+    const availableRoles = computed(() => {
+      const base = [
+        { titulo: "Estudiante", rol: "student" },
+        { titulo: "Acudiente", rol: "guardian" },
+        { titulo: "Profesor", rol: "teacher" },
+        { titulo: "Coordinador", rol: "coordinator" },
+        { titulo: "Rector", rol: "director" },
+      ];
+      if (esSuperAdmin()) {
+        base.push({ titulo: "Administrador", rol: "admin" });
+      }
+      if (esPlataformaSuperAdmin()) {
+        base.push({ titulo: "SuperAdmin", rol: "superadmin" });
+      }
+      return base;
+    });
+
+    const roleSupportsCourse = computed(() =>
+      ["student", "teacher", "director"].includes(selectedRol.value)
+    );
+
+    const onRoleChange = () => {
+      if (!roleSupportsCourse.value) {
+        selectedCourseId.value = null;
+        selectedGroupId.value = null;
+        gruposCursoDestino.value = [];
+      }
+    };
 
     const setSuccessToastOpen = (state) => {
       isSuccessToastOpen.value = state;
@@ -510,7 +544,9 @@ export default {
       selectedYear,
       years,
       selectedRol,
-      roles,
+      availableRoles,
+      roleSupportsCourse,
+      onRoleChange,
       selectedCourseId,
       selectedGroupId,
       cursosInstituto,
@@ -645,7 +681,7 @@ export default {
         });
 
         // Si es admin y hay curso seleccionado, asignar el usuario
-        if (this.esAdmin && this.selectedCourseId) {
+        if (this.esAdmin && this.roleSupportsCourse && this.selectedCourseId) {
           await this.asignarUsuarioACurso(response.data.id);
         }
 
@@ -855,6 +891,8 @@ export default {
   width: 100%;
   --padding-start: 0;
   --padding-end: 0;
+  --background: transparent;
+  background: transparent;
   font-size: 14px;
   color: #0C092A;
 }
@@ -1004,8 +1042,8 @@ export default {
 :global(html.dark) .qz-select-box,
 :global(.dark) .qz-select-box,
 :global(:root[data-theme="dark"]) .qz-select-box {
-  background: #17132E;
-  border-color: rgba(255, 255, 255, 0.12);
+  background: #17132E !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
 }
 
@@ -1048,6 +1086,18 @@ export default {
 :global(.dark) .qz-ion-select,
 :global(:root[data-theme="dark"]) .qz-ion-select {
   color: #F7F7FD;
+  color-scheme: dark;
+  --placeholder-color: #6E6B8B;
+  --placeholder-opacity: 1;
+}
+
+:global(body.dark) .qz-native-input:-webkit-autofill,
+:global(html.dark) .qz-native-input:-webkit-autofill,
+:global(.dark) .qz-native-input:-webkit-autofill,
+:global(:root[data-theme="dark"]) .qz-native-input:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px #17132E inset !important;
+  -webkit-text-fill-color: #F7F7FD !important;
+  caret-color: #F7F7FD;
 }
 
 :global(body.dark) .qz-native-input::placeholder,
@@ -1133,8 +1183,8 @@ export default {
 
   :global(body:not(.light)) .qz-input-box,
   :global(body:not(.light)) .qz-select-box {
-    background: #17132E;
-    border-color: rgba(255, 255, 255, 0.12);
+    background: #17132E !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
   }
 
@@ -1156,6 +1206,15 @@ export default {
   :global(body:not(.light)) .qz-native-input,
   :global(body:not(.light)) .qz-ion-select {
     color: #F7F7FD;
+    color-scheme: dark;
+    --placeholder-color: #6E6B8B;
+    --placeholder-opacity: 1;
+  }
+
+  :global(body:not(.light)) .qz-native-input:-webkit-autofill {
+    -webkit-box-shadow: 0 0 0 1000px #17132E inset !important;
+    -webkit-text-fill-color: #F7F7FD !important;
+    caret-color: #F7F7FD;
   }
 
   :global(body:not(.light)) .qz-native-input::placeholder {

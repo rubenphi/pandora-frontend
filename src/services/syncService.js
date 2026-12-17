@@ -1,8 +1,13 @@
 import { reactive, computed } from "vue";
 import axios from "axios";
 import { App } from "@capacitor/app";
+import { Capacitor, registerPlugin } from "@capacitor/core";
 import { tokenHeader, usuarioGet } from "../globalService";
 import { syncNameOrder } from "../utils/nameFormat";
+
+const KeepAwake = Capacitor.isNativePlatform()
+  ? registerPlugin("KeepAwake")
+  : null;
 
 const DEFAULT_CLOUD_SYNC_URL = (
   process.env.VUE_APP_CLOUD_SYNC_URL ||
@@ -353,6 +358,13 @@ let screenWakeLock = null;
 
 async function acquireSyncWakeLock() {
   try {
+    if (KeepAwake) {
+      await KeepAwake.keepAwake();
+    }
+  } catch (_) {
+    // Continuar con fallback web
+  }
+  try {
     if (
       typeof navigator === "undefined" ||
       !navigator.wakeLock ||
@@ -371,6 +383,13 @@ async function acquireSyncWakeLock() {
 }
 
 async function releaseSyncWakeLock() {
+  try {
+    if (KeepAwake) {
+      await KeepAwake.allowSleep();
+    }
+  } catch (_) {
+    // Ignorar si ya fue liberado
+  }
   try {
     if (screenWakeLock) {
       await screenWakeLock.release();

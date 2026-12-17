@@ -197,20 +197,51 @@ export default {
             }))
             .sort((a, b) => parseInt(a.name) - parseInt(b.name));
         } else {
-          // Fetch only assigned courses
-          response = await axios.get(
-            `/users/${usuario.value.id}/courses?year=${year}&active=true`,
-            tokenHeader(),
+          // Fetch assigned courses (both academic load CourseAreaTeacher and UserToCourse)
+          const [userCoursesRes, teacherAssignRes] = await Promise.allSettled([
+            axios.get(
+              `/users/${usuario.value.id}/courses?year=${year}&active=true`,
+              tokenHeader(),
+            ),
+            axios.get(
+              `/courses/teacher-assignments/${usuario.value.id}?year=${year}`,
+              tokenHeader(),
+            ),
+          ]);
+
+          const byCourseId = new Map();
+
+          if (userCoursesRes.status === "fulfilled") {
+            for (const c of userCoursesRes.value?.data || []) {
+              if (!c || !c.course?.id) continue;
+              byCourseId.set(Number(c.course.id), {
+                id: c.course.id,
+                name: c.course.name,
+                year: c.year ?? year,
+                active: c.active,
+              });
+            }
+          }
+
+          if (teacherAssignRes.status === "fulfilled") {
+            for (const a of teacherAssignRes.value?.data || []) {
+              const isActive =
+                a?.active == 1 || a?.active === true || a?.active;
+              if (!isActive || !a?.course?.id) continue;
+              if (!byCourseId.has(Number(a.course.id))) {
+                byCourseId.set(Number(a.course.id), {
+                  id: a.course.id,
+                  name: a.course.name,
+                  year: a.year ?? year,
+                  active: true,
+                });
+              }
+            }
+          }
+
+          cursos.value = Array.from(byCourseId.values()).sort(
+            (a, b) => parseInt(a.name) - parseInt(b.name),
           );
-          cursos.value = (response.data || [])
-            .filter((c) => c && c.course)
-            .map((c) => ({
-              id: c.course.id,
-              name: c.course.name,
-              year: c.year,
-              active: c.active,
-            }))
-            .sort((a, b) => parseInt(a.name) - parseInt(b.name));
         }
       } catch (error) {
         console.error("Error fetching courses:", error);
