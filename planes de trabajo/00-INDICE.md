@@ -68,6 +68,7 @@ Estas reglas aplican a todos los planes listados y deben pegarse también en el 
 | 33 | [Estandarización total de almacenamiento por institución, año y módulo](33-estandarizacion-almacenamiento-institucion-anio.md) | Requerimiento interno; aislamiento total `inst_<id>/<año>/<módulo>/` y trazabilidad | Alta |
 | 34 | [SuperAdmin transversal y Plataforma Multi-Institución](34-superadmin-y-plataforma-multiinstitucion.md) | Requerimiento interno; desbloqueo de `SuperAdmin` en servicios y ampliación de `/admin/plataforma` | Alta |
 | 35 | [Planes de suscripción, cuotas de almacenamiento y límites](35-planes-suscripcion-cuotas-y-limites.md) | Requerimiento interno; monetización (Local/LAN/Nube), rentabilidad >= 30% y límites por módulo | Alta |
+| 37 | [Optimización de rendimiento del backend en la nube](37-optimizacion-rendimiento-backend-nube.md) | Requerimiento interno; reducción de latencia en Cloud Run + PostgreSQL (caché JWT/cursos, N+1, índices, compresión) | Alta |
 
 ## Convenciones usadas en cada plan
 
