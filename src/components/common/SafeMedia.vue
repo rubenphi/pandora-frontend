@@ -654,10 +654,27 @@ export default defineComponent({
 }
 
 /* ── Dark Mode Support ─────────────────────────────────────────── */
+:global(body.dark) .qz-sm-pdf,
+:global(html.dark) .qz-sm-pdf,
+:global(.dark) .qz-sm-pdf {
+  background: #191632;
+}
+
 :global(body.dark) .qz-sm-skeleton,
 :global(html.dark) .qz-sm-skeleton,
 :global(.dark) .qz-sm-skeleton {
   background: linear-gradient(135deg, #1e1b38 0%, #272348 100%);
+}
+
+:global(body.dark) .qz-sm-skeleton-shimmer,
+:global(html.dark) .qz-sm-skeleton-shimmer,
+:global(.dark) .qz-sm-skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.08) 50%,
+    transparent 100%
+  );
 }
 
 :global(body.dark) .qz-sm-skeleton-badge,
@@ -672,6 +689,18 @@ export default defineComponent({
 :global(.dark) .qz-sm-fallback {
   background: linear-gradient(145deg, #191632 0%, #221d42 60%, #1a1735 100%);
   border-color: rgba(165, 180, 252, 0.22);
+}
+
+:global(body.dark) .qz-sm-glow,
+:global(html.dark) .qz-sm-glow,
+:global(.dark) .qz-sm-glow {
+  background: radial-gradient(circle, rgba(129, 140, 248, 0.22) 0%, transparent 70%);
+}
+
+:global(body.dark) .qz-sm-pattern,
+:global(html.dark) .qz-sm-pattern,
+:global(.dark) .qz-sm-pattern {
+  background-image: radial-gradient(rgba(165, 180, 252, 0.1) 1px, transparent 1px);
 }
 
 :global(body.dark) .qz-sm-icon-ring,
@@ -719,5 +748,75 @@ export default defineComponent({
 :global(html.dark) .qz-sm-retry-btn:hover,
 :global(.dark) .qz-sm-retry-btn:hover {
   background: rgba(255, 255, 255, 0.14);
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(body:not(.light)) .qz-sm-pdf {
+    background: #191632;
+  }
+
+  :global(body:not(.light)) .qz-sm-skeleton {
+    background: linear-gradient(135deg, #1e1b38 0%, #272348 100%);
+  }
+
+  :global(body:not(.light)) .qz-sm-skeleton-shimmer {
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.08) 50%,
+      transparent 100%
+    );
+  }
+
+  :global(body:not(.light)) .qz-sm-skeleton-badge {
+    background: rgba(255, 255, 255, 0.08);
+    color: #a5b4fc;
+  }
+
+  :global(body:not(.light)) .qz-sm-fallback {
+    background: linear-gradient(145deg, #191632 0%, #221d42 60%, #1a1735 100%);
+    border-color: rgba(165, 180, 252, 0.22);
+  }
+
+  :global(body:not(.light)) .qz-sm-glow {
+    background: radial-gradient(circle, rgba(129, 140, 248, 0.22) 0%, transparent 70%);
+  }
+
+  :global(body:not(.light)) .qz-sm-pattern {
+    background-image: radial-gradient(rgba(165, 180, 252, 0.1) 1px, transparent 1px);
+  }
+
+  :global(body:not(.light)) .qz-sm-icon-ring {
+    background: rgba(255, 255, 255, 0.07);
+    box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(165, 180, 252, 0.16);
+    color: #a5b4fc;
+  }
+
+  :global(body:not(.light)) .qz-sm-status-pill {
+    border-color: #1d1838;
+  }
+
+  :global(body:not(.light)) .qz-sm-type-chip {
+    color: #c7d2fe;
+    background: rgba(129, 140, 248, 0.18);
+  }
+
+  :global(body:not(.light)) .qz-sm-title {
+    color: #f1f5f9;
+  }
+
+  :global(body:not(.light)) .qz-sm-desc {
+    color: #94a3b8;
+  }
+
+  :global(body:not(.light)) .qz-sm-retry-btn {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(165, 180, 252, 0.25);
+    color: #c7d2fe;
+  }
+
+  :global(body:not(.light)) .qz-sm-retry-btn:hover {
+    background: rgba(255, 255, 255, 0.14);
+  }
 }
 </style>
