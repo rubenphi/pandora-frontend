@@ -195,6 +195,10 @@ const routes = [
         component: () => import("@/views/SyncSettingsPage.vue"),
       },
       {
+        path: "admin/planes",
+        component: () => import("@/views/PlanSuscripcionPage.vue"),
+      },
+      {
         path: "admin/plataforma",
         component: () => import("@/views/PlatformAdminPage.vue"),
         beforeEnter: (to, from, next) => {

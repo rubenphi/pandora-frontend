@@ -40,7 +40,30 @@
             @open-plans="showPlansModal = true"
             @cleanup-years="step = 4"
           />
-          <div class="qz-wizard-container">
+          <div v-if="directCloudWeb" class="qz-wizard-container">
+            <section class="qz-wizard-card">
+              <div class="qz-wizard-header">
+                <div class="qz-card-icon-squircle qz-icon--purple">
+                  <ion-icon :icon="cloudOutline"></ion-icon>
+                </div>
+                <div>
+                  <h2 class="qz-wizard-title">Conectado directamente a Teke Nube</h2>
+                  <p class="qz-wizard-sub">
+                    En la versión web en línea tus datos y archivos ya se guardan en tiempo real en la nube, por lo que no necesitas ejecutar sincronizaciones.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                class="qz-btn qz-btn--primary qz-btn--md qz-btn--block qz-btn--pill"
+                @click="goToPlansPage"
+              >
+                <span>Ir a Plan y Nube</span>
+              </button>
+            </section>
+          </div>
+          <div v-else class="qz-wizard-container">
             <!-- INDICADOR DE PASOS -->
             <div v-if="!shareMode && step >= 1" class="qz-stepper">
               <button
@@ -996,6 +1019,7 @@ import {
 import { usuarioGet } from "../globalService";
 import {
   syncState,
+  isDirectCloudWeb,
   saveSyncConfig,
   refreshSyncStatus,
   fetchNetworkInfo,
@@ -1033,6 +1057,8 @@ export default {
   },
   setup() {
     const router = useRouter();
+    const directCloudWeb = isDirectCloudWeb();
+    const goToPlansPage = () => router.replace("/admin/planes");
     const step = ref(0);
     const shareMode = ref(false);
     const qrDataUrl = ref("");
@@ -1655,6 +1681,8 @@ export default {
 
     return {
       step,
+      directCloudWeb,
+      goToPlansPage,
       shareMode,
       wizard,
       syncState,

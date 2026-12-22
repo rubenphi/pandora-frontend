@@ -5,6 +5,13 @@ import { Capacitor, registerPlugin } from "@capacitor/core";
 import { tokenHeader, usuarioGet } from "../globalService";
 import { syncNameOrder } from "../utils/nameFormat";
 
+export function isDirectCloudWeb() {
+  return (
+    !Capacitor.isNativePlatform() &&
+    Boolean(process.env.VUE_APP_API_URL)
+  );
+}
+
 const KeepAwake = Capacitor.isNativePlatform()
   ? registerPlugin("KeepAwake")
   : null;
@@ -581,6 +588,12 @@ async function verifySyncConnectivity(target) {
 }
 
 export async function runFullSync(options = {}) {
+  if (isDirectCloudWeb()) {
+    if (options?.silent) return null;
+    throw new Error(
+      "En la versión web en la nube (tekeaula.com) tus datos ya se guardan en tiempo real; no necesitas sincronizar.",
+    );
+  }
   const {
     direction = "both",
     includeFiles = true,
@@ -682,6 +695,7 @@ let autoSyncInitialized = false;
 let lastAutoSyncAttemptAt = 0;
 
 export async function trySilentSync(options = {}) {
+  if (isDirectCloudWeb()) return null;
   const {
     direction = "both",
     minIntervalMs = 5 * 60 * 1000,

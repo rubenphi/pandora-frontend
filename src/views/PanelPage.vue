@@ -389,9 +389,9 @@
               </div>
             </div>
 
-            <!-- Tarjeta 14: Modos de operación y sincronización -->
+            <!-- Tarjeta 14: Modos de operación y sincronización (solo app local/Android/LAN) -->
             <div
-              v-if="admin || esProfesor"
+              v-if="!directCloudWeb && (admin || esProfesor)"
               class="qz-panel-card"
               @click="navigateTo('/admin/sincronizacion')"
             >
@@ -409,6 +409,21 @@
               <div class="qz-card-text">
                 <h3 class="qz-card-name">Sincronización</h3>
                 <p class="qz-card-sub">{{ syncStatusSummary.label }}</p>
+              </div>
+            </div>
+
+            <!-- Tarjeta: Administración de planes y cuotas -->
+            <div
+              v-if="admin || esProfesor"
+              class="qz-panel-card"
+              @click="navigateTo('/admin/planes')"
+            >
+              <div class="qz-card-icon-squircle qz-icon--purple">
+                <ion-icon :icon="layersOutline"></ion-icon>
+              </div>
+              <div class="qz-card-text">
+                <h3 class="qz-card-name">Plan y Nube</h3>
+                <p class="qz-card-sub">Suscripción, IA y espacio</p>
               </div>
             </div>
 
@@ -468,8 +483,13 @@ import {
   idCardOutline,
   syncOutline,
   businessOutline,
+  layersOutline,
 } from "ionicons/icons";
-import { syncStatusSummary, refreshSyncStatus } from "../services/syncService";
+import {
+  syncStatusSummary,
+  refreshSyncStatus,
+  isDirectCloudWeb,
+} from "../services/syncService";
 
 import { onIonViewWillEnter, IonPage, IonContent, IonIcon } from "@ionic/vue";
 
@@ -482,6 +502,7 @@ export default {
   },
   setup() {
     const router = useRouter();
+    const directCloudWeb = isDirectCloudWeb();
     const usuario = ref(usuarioGet() || {});
     const admin = ref(esAdmin());
     const isPlatformSuperAdmin = ref(esPlataformaSuperAdmin());
@@ -592,6 +613,8 @@ export default {
           idCardOutline,
           syncOutline,
           businessOutline,
+          layersOutline,
+          directCloudWeb,
           syncStatusSummary,
     };
   },
