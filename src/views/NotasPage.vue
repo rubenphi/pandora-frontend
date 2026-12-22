@@ -422,15 +422,22 @@
                             v-for="nota in dimension.notas"
                             :key="nota.id"
                             class="qz-grade-item-sliding"
+                            :disabled="notasBloqueadas"
                           >
                             <ion-item
                               class="qz-grade-item-row"
                               lines="none"
-                              button
+                              :button="!notasBloqueadas"
                               :detail="false"
-                              @click="editarNota(nota, estudiante.id)"
-                              :disabled="notasBloqueadas"
-                              title="Toca para editar calificación"
+                              @click="
+                                !notasBloqueadas &&
+                                  editarNota(nota, estudiante.id)
+                              "
+                              :title="
+                                notasBloqueadas
+                                  ? 'Notas bloqueadas por informe oficial'
+                                  : 'Toca para editar calificación'
+                              "
                             >
                               <div class="qz-grade-item-icon-wrap">
                                 <ion-icon :icon="easelOutline"></ion-icon>
@@ -557,15 +564,22 @@
                             v-for="nota in dimension.notas"
                             :key="nota.id"
                             class="qz-grade-item-sliding"
+                            :disabled="notasBloqueadas"
                           >
                             <ion-item
                               class="qz-grade-item-row"
                               lines="none"
-                              button
+                              :button="!notasBloqueadas"
                               :detail="false"
-                              @click="editarNota(nota, estudiante.id)"
-                              :disabled="notasBloqueadas"
-                              title="Toca para editar calificación"
+                              @click="
+                                !notasBloqueadas &&
+                                  editarNota(nota, estudiante.id)
+                              "
+                              :title="
+                                notasBloqueadas
+                                  ? 'Notas bloqueadas por informe oficial'
+                                  : 'Toca para editar calificación'
+                              "
                             >
                               <div class="qz-grade-item-icon-wrap">
                                 <ion-icon :icon="easelOutline"></ion-icon>
@@ -685,15 +699,22 @@
                             v-for="nota in dimension.notas"
                             :key="nota.id"
                             class="qz-grade-item-sliding"
+                            :disabled="notasBloqueadas"
                           >
                             <ion-item
                               class="qz-grade-item-row"
                               lines="none"
-                              button
+                              :button="!notasBloqueadas"
                               :detail="false"
-                              @click="editarNota(nota, estudiante.id)"
-                              :disabled="notasBloqueadas"
-                              title="Toca para editar calificación"
+                              @click="
+                                !notasBloqueadas &&
+                                  editarNota(nota, estudiante.id)
+                              "
+                              :title="
+                                notasBloqueadas
+                                  ? 'Notas bloqueadas por informe oficial'
+                                  : 'Toca para editar calificación'
+                              "
                             >
                               <div class="qz-grade-item-icon-wrap">
                                 <ion-icon :icon="easelOutline"></ion-icon>
@@ -1128,48 +1149,118 @@
       </div>
     </ion-modal>
 
-    <!-- Modal de Visualización de Reporte -->
-    <ion-modal :is-open="mostrarModalReporte" @didDismiss="cerrarModalReporte">
-      <ion-header>
-        <ion-toolbar>
-          <ion-buttons slot="start">
-            <ion-button @click="presentShareActionSheet">Compartir</ion-button>
-          </ion-buttons>
-          <ion-title class="ion-text-center">Reporte de Notas</ion-title>
-          <ion-buttons slot="end">
-            <ion-button @click="cerrarModalReporte">Cerrar</ion-button>
-          </ion-buttons>
-        </ion-toolbar>
-      </ion-header>
+    <!-- Modal de Visualización de Reporte (Estilo Queezy) -->
+    <ion-modal
+      :is-open="mostrarModalReporte"
+      @didDismiss="cerrarModalReporte"
+      class="qz-report-view-modal"
+    >
+      <div class="qz-report-view-header">
+        <div class="qz-report-header-titles">
+          <span class="qz-report-tag">INFORME ACADÉMICO</span>
+          <h2 class="qz-report-header-title">Reporte de Notas</h2>
+        </div>
+        <div class="qz-report-header-actions">
+          <button
+            type="button"
+            class="qz-report-header-btn"
+            @click="presentShareActionSheet"
+            title="Compartir reporte"
+          >
+            <ion-icon :icon="shareOutline"></ion-icon>
+            <span>Compartir</span>
+          </button>
+          <button
+            type="button"
+            class="qz-report-close-btn"
+            @click="cerrarModalReporte"
+            title="Cerrar modal"
+          >
+            <ion-icon :icon="closeOutline"></ion-icon>
+          </button>
+        </div>
+      </div>
 
-      <ion-content>
-        <div ref="reportContent" class="ion-padding">
-          <div class="report-header ion-padding">
-            <h3>Informe de Estudiantes</h3>
-            <h6>Grado: {{ cursoSelected.name }}</h6>
-            <h6>Área: {{ areaSelected.name }}</h6>
-            <p>
-              A continuación se listan los estudiantes con nota
-              {{ reportConditionText }} {{ reportConfig.value }}.
+      <ion-content class="qz-report-view-content">
+        <div ref="reportContent" class="qz-report-body">
+          <!-- Tarjeta Resumen del Reporte -->
+          <div class="qz-report-summary-card">
+            <div class="qz-report-summary-top">
+              <div class="qz-report-summary-icon">
+                <ion-icon :icon="documentTextOutline"></ion-icon>
+              </div>
+              <div class="qz-report-summary-heading">
+                <h3 class="qz-report-summary-title">Informe de Estudiantes</h3>
+                <p class="qz-report-summary-filter">
+                  Estudiantes con nota {{ reportConditionText }}
+                  <strong>{{ reportConfig.value }}</strong>
+                </p>
+              </div>
+            </div>
+
+            <div class="qz-report-meta-row">
+              <span class="qz-report-meta-pill" v-if="cursoSelected?.name">
+                <ion-icon :icon="schoolOutline"></ion-icon>
+                <span>{{ cursoSelected.name }}</span>
+              </span>
+              <span class="qz-report-meta-pill" v-if="areaSelected?.name">
+                <ion-icon :icon="bookOutline"></ion-icon>
+                <span>{{ areaSelected.name }}</span>
+              </span>
+              <span class="qz-report-meta-pill qz-report-meta-pill--count">
+                <ion-icon :icon="peopleOutline"></ion-icon>
+                <span
+                  >{{ estudiantesReporte.length }}
+                  {{
+                    estudiantesReporte.length === 1
+                      ? "estudiante"
+                      : "estudiantes"
+                  }}</span
+                >
+              </span>
+            </div>
+          </div>
+
+          <!-- Estado vacío -->
+          <div
+            v-if="estudiantesReporte.length === 0"
+            class="qz-report-empty-card"
+          >
+            <ion-icon
+              :icon="checkmarkCircleOutline"
+              class="qz-report-empty-icon"
+            ></ion-icon>
+            <p class="qz-report-empty-title">Sin resultados para este filtro</p>
+            <p class="qz-report-empty-desc">
+              No se encontraron estudiantes con nota {{ reportConditionText }}
+              {{ reportConfig.value }}.
             </p>
           </div>
 
           <!-- Tabla Corta -->
-          <div v-if="reportConfig.format === 'short'">
-            <table class="report-table">
+          <div
+            v-else-if="reportConfig.format === 'short'"
+            class="qz-report-card"
+          >
+            <table class="qz-report-table">
               <thead>
                 <tr>
                   <th>Apellido</th>
                   <th>Nombre</th>
-                  <th>Promedio</th>
+                  <th class="qz-th-grade">Promedio</th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="est in estudiantesReporte" :key="est.id">
-                  <td>{{ est.lastName }}</td>
-                  <td>{{ est.name }}</td>
-                  <td :class="getGradeColorClass(est.promedioRegular)">
-                    {{ est.promedioRegular }}
+                  <td class="qz-td-name">{{ est.lastName }}</td>
+                  <td class="qz-td-name">{{ est.name }}</td>
+                  <td class="qz-td-grade">
+                    <span
+                      class="qz-grade-badge"
+                      :class="getGradeColorClass(est.promedioRegular)"
+                    >
+                      {{ est.promedioRegular }}
+                    </span>
                   </td>
                 </tr>
               </tbody>
@@ -1177,32 +1268,37 @@
           </div>
 
           <!-- Tabla Detallada -->
-          <div v-else>
+          <div v-else class="qz-detailed-list">
             <div
               v-for="est in estudiantesReporte"
               :key="est.id"
-              class="detailed-student"
+              class="qz-detailed-student-card"
             >
-              <div class="student-info-header">
-                <strong>{{ formatPersonName(est) }}</strong>
-                <ion-chip :class="getGradeColorClass(est.promedioRegular)">
+              <div class="qz-detailed-student-header">
+                <strong class="qz-detailed-student-name">{{
+                  formatPersonName(est)
+                }}</strong>
+                <span
+                  class="qz-nc-pill"
+                  :class="getGradeColorClass(est.promedioRegular)"
+                >
                   NC: {{ est.promedioRegular }}
-                </ion-chip>
+                </span>
               </div>
-              <table class="report-table detailed">
+              <table class="qz-report-table qz-detailed">
                 <thead>
                   <tr>
-                    <th>Dimensión / Item</th>
-                    <th>Nota</th>
+                    <th>Dimensión / Actividad</th>
+                    <th class="qz-th-grade">Nota</th>
                   </tr>
                 </thead>
                 <tbody>
                   <template v-for="dim in est.dimensionesRegular" :key="dim.id">
-                    <tr class="dimension-row">
+                    <tr class="qz-dimension-row">
                       <td>
                         <strong>{{ dim.name }}</strong>
                       </td>
-                      <td>
+                      <td class="qz-td-grade">
                         <strong :class="getGradeColorClass(dim.promedio)">{{
                           dim.promedio
                         }}</strong>
@@ -1211,28 +1307,23 @@
                     <tr
                       v-for="nota in dim.notas"
                       :key="nota.id"
-                      class="item-row"
+                      class="qz-item-row"
                     >
-                      <td class="item-name">
+                      <td class="qz-item-name">
                         {{ nota.gradableItem?.title }}
                       </td>
-                      <td :class="getGradeColorClass(nota.grade)">
+                      <td
+                        class="qz-td-grade"
+                        :class="getGradeColorClass(nota.grade)"
+                      >
                         {{ nota.grade !== null ? nota.grade : "Pendiente" }}
                       </td>
                     </tr>
                     <tr
                       v-if="!dim.notas || dim.notas.length === 0"
-                      class="item-row"
+                      class="qz-item-row"
                     >
-                      <td
-                        colspan="2"
-                        style="
-                          font-style: italic;
-                          color: #8c96a5;
-                          font-size: 11px;
-                          padding: 6px 12px;
-                        "
-                      >
+                      <td colspan="2" class="qz-empty-dim-cell">
                         Sin actividades calificadas en esta dimensión
                       </td>
                     </tr>
@@ -1245,23 +1336,21 @@
           <!-- Warning: recently enrolled students -->
           <div
             v-if="estudiantesNuevos.length > 0"
-            class="new-students-warning ion-padding"
+            class="qz-new-students-warning"
           >
-            <p>
-              <strong
-                ><ion-icon
-                  :icon="warningOutline"
-                  class="qz-warning-icon"
-                ></ion-icon>
-                Aviso – Estudiantes de ingreso reciente</strong
-              >
+            <p class="qz-warning-title">
+              <ion-icon
+                :icon="warningOutline"
+                class="qz-warning-icon"
+              ></ion-icon>
+              <span>Aviso – Estudiantes de ingreso reciente</span>
             </p>
-            <p>
+            <p class="qz-warning-desc">
               Los siguientes estudiantes fueron asignados al curso hace menos de
               un mes. Su nota baja puede deberse a que no cuentan con las
               actividades anteriores a su llegada:
             </p>
-            <ul>
+            <ul class="qz-warning-list">
               <li v-for="est in estudiantesNuevos" :key="est.id">
                 {{ formatPersonName(est, { separator: ", " }) }}
                 <em>(ingresó el {{ est.enrolledAt }})</em>
@@ -1667,7 +1756,6 @@ import {
   IonItemOption,
   IonSegment,
   IonSegmentButton,
-  IonChip,
 } from "@ionic/vue";
 import { useRoute, useRouter } from "vue-router";
 import {
@@ -1733,7 +1821,6 @@ export default {
     IonItemOption,
     IonSegment,
     IonSegmentButton,
-    IonChip,
     GeneradorPlanilla,
   },
   setup() {
@@ -3288,24 +3375,54 @@ export default {
       await yieldThread(50);
 
       try {
-        const blob = await zip.generateAsync({
-          type: "blob",
-          compression: "DEFLATE",
-          compressionOptions: { level: 6 },
-        });
+        const safeCourseName = (cursoSelected.value?.name || "Curso").replace(
+          /[\\/:*?"<>|]/g,
+          "_",
+        );
+        const fileName = `Reportes_${safeCourseName}.zip`;
 
-        // Trigger download
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `Reportes_${cursoSelected.value?.name || "Curso"}.zip`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        window.URL.revokeObjectURL(url);
+        if (Capacitor.isNativePlatform()) {
+          const base64Data = await zip.generateAsync({
+            type: "base64",
+            compression: "DEFLATE",
+            compressionOptions: { level: 6 },
+          });
+          isGeneratingZip.value = false;
+          await FileSharer.share({
+            filename: fileName,
+            contentType: "application/zip",
+            base64Data,
+          });
+        } else {
+          const blob = await zip.generateAsync({
+            type: "blob",
+            compression: "DEFLATE",
+            compressionOptions: { level: 6 },
+          });
+
+          // Trigger download
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = fileName;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          window.URL.revokeObjectURL(url);
+        }
       } catch (e) {
-        console.error("Error comprimiendo ZIP", e);
-        alert("Ocurrió un error al generar el archivo ZIP.");
+        const msg = (e?.message || "").toLowerCase();
+        const isCancel =
+          msg.includes("cancelled") ||
+          msg.includes("user_cancelled") ||
+          msg.includes("dismiss") ||
+          msg.includes("user back") ||
+          msg.includes("back button") ||
+          msg.includes("share was suppressed");
+        if (!isCancel) {
+          console.error("Error comprimiendo/compartiendo ZIP", e);
+          alert("Ocurrió un error al generar o compartir el archivo ZIP.");
+        }
       } finally {
         isGeneratingZip.value = false;
       }
@@ -4474,15 +4591,18 @@ export default {
 
 .qz-grade-item-row {
   --background: #ffffff;
+  --background-hover: #f7f6fd;
+  --background-activated: #efeefc;
+  --background-focused: #f7f6fd;
+  --background-hover-opacity: 1;
+  --background-activated-opacity: 1;
+  --background-focused-opacity: 1;
+  --ripple-color: rgba(106, 90, 224, 0.16);
   --padding-start: 10px;
   --padding-end: 12px;
   --min-height: 54px;
   cursor: pointer;
   transition: all 0.2s ease;
-}
-
-.qz-grade-item-row:hover {
-  --background: #f7f6fd;
 }
 
 .qz-grade-item-icon-wrap {
@@ -4551,10 +4671,16 @@ export default {
   flex-shrink: 0;
 }
 
-.qz-grade-edit-btn-inline:hover {
+.qz-grade-edit-btn-inline:hover:not(:disabled) {
   background: #6a5ae0;
   color: #ffffff;
   transform: scale(1.05);
+}
+
+.qz-grade-edit-btn-inline:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+  pointer-events: none;
 }
 
 .qz-grade-edit-option {
@@ -5548,6 +5674,13 @@ export default {
   }
   .qz-grade-item-row {
     --background: #231d42;
+    --background-hover: #2a2350;
+    --background-activated: #2e2659;
+    --background-focused: #2a2350;
+    --background-hover-opacity: 1;
+    --background-activated-opacity: 1;
+    --background-focused-opacity: 1;
+    --ripple-color: rgba(163, 155, 240, 0.25);
     --color: #f7f7fd;
   }
   .qz-grade-item-icon-wrap {
@@ -6176,8 +6309,16 @@ export default {
 
 :global(body.dark) .qz-grade-item-row,
 :global(html.dark) .qz-grade-item-row,
-:global(.dark) .qz-grade-item-row {
+:global(.dark) .qz-grade-item-row,
+:global(:root[data-theme="dark"]) .qz-grade-item-row {
   --background: #231d42;
+  --background-hover: #2a2350;
+  --background-activated: #2e2659;
+  --background-focused: #2a2350;
+  --background-hover-opacity: 1;
+  --background-activated-opacity: 1;
+  --background-focused-opacity: 1;
+  --ripple-color: rgba(163, 155, 240, 0.25);
   --color: #f7f7fd;
 }
 
@@ -6208,7 +6349,8 @@ export default {
 
 :global(body.dark) .qz-grade-item-row:hover,
 :global(html.dark) .qz-grade-item-row:hover,
-:global(.dark) .qz-grade-item-row:hover {
+:global(.dark) .qz-grade-item-row:hover,
+:global(:root[data-theme="dark"]) .qz-grade-item-row:hover {
   --background: #2a2350;
 }
 
@@ -7238,4 +7380,1171 @@ export default {
 .qz-mismatch-text { margin:4px 0 0; font-size:12px; color: var(--qz-color-text-muted, #858494); }
 .qz-mismatch-list { margin:8px 0 0; padding-left:18px; font-size:12px; color: var(--qz-color-text-main, #0c092a); }
 .qz-mismatch-list li + li { margin-top:4px; }
+
+/* ==========================================================================
+   Modal de Visualización de Reporte de Notas (Estilo Queezy Light & Dark)
+   ========================================================================== */
+.qz-report-view-modal {
+  --width: 94%;
+  --max-width: 740px;
+  --height: 88vh;
+  --max-height: 880px;
+  --border-radius: 24px;
+  --background: var(--qz-color-purple-bg, #efeefc);
+  --box-shadow: 0 20px 48px -8px rgba(106, 90, 224, 0.28);
+}
+
+.qz-report-view-modal::part(content) {
+  border-radius: 24px;
+  overflow: hidden;
+  background: var(--qz-color-purple-bg, #efeefc);
+  box-shadow: 0 20px 48px -8px rgba(106, 90, 224, 0.28);
+  display: flex;
+  flex-direction: column;
+}
+
+.qz-report-view-header {
+  background: linear-gradient(180deg, #6a5ae0 0%, #7668e3 100%);
+  padding: 16px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+  box-shadow: 0 4px 16px rgba(106, 90, 224, 0.18);
+  font-family: var(--qz-font-family, "Rubik", sans-serif);
+}
+
+.qz-report-header-titles {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.qz-report-tag {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  color: rgba(255, 255, 255, 0.85);
+  text-transform: uppercase;
+}
+
+.qz-report-header-title {
+  margin: 2px 0 0 0;
+  font-family: var(--qz-font-family, "Rubik", sans-serif);
+  font-size: 19px;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -0.3px;
+}
+
+.qz-report-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.qz-report-header-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #ffffff;
+  font-family: var(--qz-font-family, "Rubik", sans-serif);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  outline: none;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.qz-report-header-btn:hover {
+  background: rgba(255, 255, 255, 0.32);
+}
+
+.qz-report-header-btn:active {
+  transform: scale(0.95);
+}
+
+.qz-report-close-btn {
+  background: rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #ffffff;
+  border-radius: 9999px;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  cursor: pointer;
+  outline: none;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.qz-report-close-btn:hover {
+  background: rgba(255, 255, 255, 0.32);
+}
+
+.qz-report-close-btn:active {
+  transform: scale(0.92);
+}
+
+.qz-report-view-content {
+  --background: var(--qz-color-purple-bg, #efeefc);
+  --ion-background-color: var(--qz-color-purple-bg, #efeefc);
+}
+
+.qz-report-body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-family: var(--qz-font-family, "Rubik", sans-serif);
+}
+
+.qz-report-summary-card {
+  background: var(--qz-color-card-bg, #ffffff);
+  border: 1px solid var(--qz-color-border, #eef0f6);
+  border-radius: 20px;
+  padding: 16px 18px;
+  box-shadow: 0 6px 20px -4px rgba(106, 90, 224, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.qz-report-summary-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.qz-report-summary-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #efeefc 0%, #e0defa 100%);
+  color: #6a5ae0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  flex-shrink: 0;
+}
+
+.qz-report-summary-heading {
+  min-width: 0;
+}
+
+.qz-report-summary-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: #1a1a2e;
+}
+
+.qz-report-summary-filter {
+  margin: 3px 0 0 0;
+  font-size: 13px;
+  color: #5b5a72;
+}
+
+.qz-report-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.qz-report-meta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 9999px;
+  background: #f4f3ff;
+  border: 1px solid #e2dffb;
+  color: #5b4cc4;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.qz-report-meta-pill--count {
+  background: #eafbf1;
+  border-color: #c7f2d9;
+  color: #0d7a47;
+}
+
+.qz-report-empty-card {
+  background: var(--qz-color-card-bg, #ffffff);
+  border: 1px solid var(--qz-color-border, #eef0f6);
+  border-radius: 20px;
+  padding: 32px 20px;
+  text-align: center;
+  box-shadow: 0 6px 20px -4px rgba(106, 90, 224, 0.08);
+}
+
+.qz-report-empty-icon {
+  font-size: 42px;
+  color: #6a5ae0;
+  margin-bottom: 8px;
+}
+
+.qz-report-empty-title {
+  margin: 0 0 4px 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: #1a1a2e;
+}
+
+.qz-report-empty-desc {
+  margin: 0;
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.qz-report-card {
+  background: var(--qz-color-card-bg, #ffffff);
+  border: 1px solid var(--qz-color-border, #eef0f6);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 6px 20px -4px rgba(106, 90, 224, 0.08);
+}
+
+.qz-report-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.qz-report-table thead th {
+  background: #f4f3ff;
+  color: #5b4cc4;
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 11px 14px;
+  text-align: left;
+  border-bottom: 1px solid #e6e4fa;
+}
+
+.qz-report-table tbody td {
+  padding: 11px 14px;
+  border-bottom: 1px solid #f1f2f7;
+  color: #1f2937;
+}
+
+.qz-report-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.qz-th-grade,
+.qz-td-grade {
+  text-align: right !important;
+  width: 90px;
+  white-space: nowrap;
+}
+
+.qz-td-name {
+  font-weight: 600;
+}
+
+.qz-grade-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 46px;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  background: #f4f5f8;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.qz-detailed-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.qz-detailed-student-card {
+  background: var(--qz-color-card-bg, #ffffff);
+  border: 1px solid var(--qz-color-border, #eef0f6);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 6px 20px -4px rgba(106, 90, 224, 0.08);
+}
+
+.qz-detailed-student-header {
+  padding: 12px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  background: linear-gradient(135deg, #f8f7ff 0%, #f1effe 100%);
+  border-bottom: 1px solid #e6e4fa;
+}
+
+.qz-detailed-student-name {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #1a1a2e;
+}
+
+.qz-nc-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 1px solid #e2dffb;
+  font-size: 12.5px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.qz-dimension-row td {
+  background: #faf9ff;
+  color: #1a1a2e;
+  font-size: 13px;
+  border-top: 1px solid #eceaf8;
+}
+
+.qz-item-row td {
+  font-size: 12.5px;
+  color: #4b5563;
+}
+
+.qz-item-name {
+  padding-left: 24px !important;
+}
+
+.qz-empty-dim-cell {
+  font-style: italic;
+  color: #8c96a5 !important;
+  font-size: 12px !important;
+  padding: 8px 14px 8px 24px !important;
+}
+
+.qz-new-students-warning {
+  border-radius: 18px;
+  padding: 14px 16px;
+  background: linear-gradient(135deg, #fffcf5 0%, #fff7e6 100%);
+  border: 1px solid rgba(255, 174, 51, 0.45);
+  color: #6b4400;
+  font-size: 13px;
+}
+
+.qz-warning-title {
+  margin: 0 0 6px 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 800;
+  font-size: 13.5px;
+}
+
+.qz-warning-desc {
+  margin: 0 0 6px 0;
+  line-height: 1.45;
+}
+
+.qz-warning-list {
+  margin: 6px 0 0 18px;
+  padding: 0;
+}
+
+.qz-warning-list li + li {
+  margin-top: 3px;
+}
+
+.qz-report-view-modal .light-green-grade {
+  color: #15803d;
+}
+
+.qz-report-view-modal .dark-green-grade {
+  color: #047857;
+}
+
+.qz-report-view-modal .orange-grade {
+  color: #d97706;
+}
+
+.qz-report-view-modal .red-grade {
+  color: #dc2626;
+}
+
+/* Modo Oscuro para Modal de Visualización de Reporte */
+:global(body.dark) .qz-report-view-modal,
+:global(html.dark) .qz-report-view-modal,
+:global(.dark) .qz-report-view-modal,
+:global(:root[data-theme="dark"]) .qz-report-view-modal {
+  --background: #120f24 !important;
+  --box-shadow: 0 20px 48px -8px rgba(0, 0, 0, 0.6) !important;
+}
+
+:global(body.dark) .qz-report-view-modal::part(content),
+:global(html.dark) .qz-report-view-modal::part(content),
+:global(.dark) .qz-report-view-modal::part(content),
+:global(:root[data-theme="dark"]) .qz-report-view-modal::part(content) {
+  background: #120f24 !important;
+  box-shadow: 0 20px 48px -8px rgba(0, 0, 0, 0.6) !important;
+}
+
+:global(body.dark) .qz-report-view-header,
+:global(html.dark) .qz-report-view-header,
+:global(.dark) .qz-report-view-header,
+:global(:root[data-theme="dark"]) .qz-report-view-header {
+  background: linear-gradient(180deg, #1d1838 0%, #251e45 100%) !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+:global(body.dark) .qz-report-tag,
+:global(html.dark) .qz-report-tag,
+:global(.dark) .qz-report-tag,
+:global(:root[data-theme="dark"]) .qz-report-tag {
+  color: #a39bf0 !important;
+}
+
+:global(body.dark) .qz-report-header-title,
+:global(html.dark) .qz-report-header-title,
+:global(.dark) .qz-report-header-title,
+:global(:root[data-theme="dark"]) .qz-report-header-title {
+  color: #f7f7fd !important;
+}
+
+:global(body.dark) .qz-report-header-btn,
+:global(html.dark) .qz-report-header-btn,
+:global(.dark) .qz-report-header-btn,
+:global(:root[data-theme="dark"]) .qz-report-header-btn,
+:global(body.dark) .qz-report-close-btn,
+:global(html.dark) .qz-report-close-btn,
+:global(.dark) .qz-report-close-btn,
+:global(:root[data-theme="dark"]) .qz-report-close-btn {
+  background: rgba(255, 255, 255, 0.1) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+  color: #f7f7fd !important;
+}
+
+:global(body.dark) .qz-report-view-content,
+:global(html.dark) .qz-report-view-content,
+:global(.dark) .qz-report-view-content,
+:global(:root[data-theme="dark"]) .qz-report-view-content {
+  --background: #120f24 !important;
+  --ion-background-color: #120f24 !important;
+}
+
+:global(body.dark) .qz-report-summary-card,
+:global(html.dark) .qz-report-summary-card,
+:global(.dark) .qz-report-summary-card,
+:global(:root[data-theme="dark"]) .qz-report-summary-card,
+:global(body.dark) .qz-report-empty-card,
+:global(html.dark) .qz-report-empty-card,
+:global(.dark) .qz-report-empty-card,
+:global(:root[data-theme="dark"]) .qz-report-empty-card,
+:global(body.dark) .qz-report-card,
+:global(html.dark) .qz-report-card,
+:global(.dark) .qz-report-card,
+:global(:root[data-theme="dark"]) .qz-report-card,
+:global(body.dark) .qz-detailed-student-card,
+:global(html.dark) .qz-detailed-student-card,
+:global(.dark) .qz-detailed-student-card,
+:global(:root[data-theme="dark"]) .qz-detailed-student-card {
+  background: #1d1838 !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;
+}
+
+:global(body.dark) .qz-report-summary-icon,
+:global(html.dark) .qz-report-summary-icon,
+:global(.dark) .qz-report-summary-icon,
+:global(:root[data-theme="dark"]) .qz-report-summary-icon {
+  background: linear-gradient(135deg, #2a2254 0%, #1f1842 100%) !important;
+  color: #a39bf0 !important;
+  border: 1px solid rgba(163, 155, 240, 0.2) !important;
+}
+
+:global(body.dark) .qz-report-summary-title,
+:global(html.dark) .qz-report-summary-title,
+:global(.dark) .qz-report-summary-title,
+:global(:root[data-theme="dark"]) .qz-report-summary-title,
+:global(body.dark) .qz-report-empty-title,
+:global(html.dark) .qz-report-empty-title,
+:global(.dark) .qz-report-empty-title,
+:global(:root[data-theme="dark"]) .qz-report-empty-title,
+:global(body.dark) .qz-detailed-student-name,
+:global(html.dark) .qz-detailed-student-name,
+:global(.dark) .qz-detailed-student-name,
+:global(:root[data-theme="dark"]) .qz-detailed-student-name {
+  color: #f7f7fd !important;
+}
+
+:global(body.dark) .qz-report-summary-filter,
+:global(html.dark) .qz-report-summary-filter,
+:global(.dark) .qz-report-summary-filter,
+:global(:root[data-theme="dark"]) .qz-report-summary-filter,
+:global(body.dark) .qz-report-empty-desc,
+:global(html.dark) .qz-report-empty-desc,
+:global(.dark) .qz-report-empty-desc,
+:global(:root[data-theme="dark"]) .qz-report-empty-desc {
+  color: #94a3b8 !important;
+}
+
+:global(body.dark) .qz-report-meta-pill,
+:global(html.dark) .qz-report-meta-pill,
+:global(.dark) .qz-report-meta-pill,
+:global(:root[data-theme="dark"]) .qz-report-meta-pill {
+  background: #28214b !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  color: #a39bf0 !important;
+}
+
+:global(body.dark) .qz-report-meta-pill--count,
+:global(html.dark) .qz-report-meta-pill--count,
+:global(.dark) .qz-report-meta-pill--count,
+:global(:root[data-theme="dark"]) .qz-report-meta-pill--count {
+  background: rgba(16, 185, 129, 0.14) !important;
+  border-color: rgba(16, 185, 129, 0.3) !important;
+  color: #6ee7b7 !important;
+}
+
+:global(body.dark) .qz-report-table thead th,
+:global(html.dark) .qz-report-table thead th,
+:global(.dark) .qz-report-table thead th,
+:global(:root[data-theme="dark"]) .qz-report-table thead th {
+  background: #251e45 !important;
+  color: #a39bf0 !important;
+  border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+:global(body.dark) .qz-report-table tbody td,
+:global(html.dark) .qz-report-table tbody td,
+:global(.dark) .qz-report-table tbody td,
+:global(:root[data-theme="dark"]) .qz-report-table tbody td {
+  color: #e2e8f0 !important;
+  border-bottom-color: rgba(255, 255, 255, 0.06) !important;
+}
+
+:global(body.dark) .qz-grade-badge,
+:global(html.dark) .qz-grade-badge,
+:global(.dark) .qz-grade-badge,
+:global(:root[data-theme="dark"]) .qz-grade-badge,
+:global(body.dark) .qz-nc-pill,
+:global(html.dark) .qz-nc-pill,
+:global(.dark) .qz-nc-pill,
+:global(:root[data-theme="dark"]) .qz-nc-pill {
+  background: #16122c !important;
+  border-color: rgba(163, 155, 240, 0.25) !important;
+}
+
+:global(body.dark) .qz-detailed-student-header,
+:global(html.dark) .qz-detailed-student-header,
+:global(.dark) .qz-detailed-student-header,
+:global(:root[data-theme="dark"]) .qz-detailed-student-header {
+  background: linear-gradient(135deg, #251e45 0%, #1f1842 100%) !important;
+  border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+:global(body.dark) .qz-dimension-row td,
+:global(html.dark) .qz-dimension-row td,
+:global(.dark) .qz-dimension-row td,
+:global(:root[data-theme="dark"]) .qz-dimension-row td {
+  background: #16122c !important;
+  color: #f7f7fd !important;
+  border-top-color: rgba(255, 255, 255, 0.06) !important;
+}
+
+:global(body.dark) .qz-item-row td,
+:global(html.dark) .qz-item-row td,
+:global(.dark) .qz-item-row td,
+:global(:root[data-theme="dark"]) .qz-item-row td {
+  color: #cbd5e1 !important;
+}
+
+:global(body.dark) .qz-new-students-warning,
+:global(html.dark) .qz-new-students-warning,
+:global(.dark) .qz-new-students-warning,
+:global(:root[data-theme="dark"]) .qz-new-students-warning {
+  background: rgba(245, 158, 11, 0.12) !important;
+  border-color: rgba(245, 158, 11, 0.35) !important;
+  color: #fde68a !important;
+}
+
+:global(body.dark) .qz-report-view-modal .light-green-grade,
+:global(html.dark) .qz-report-view-modal .light-green-grade,
+:global(.dark) .qz-report-view-modal .light-green-grade,
+:global(:root[data-theme="dark"]) .qz-report-view-modal .light-green-grade {
+  color: #4ade80 !important;
+}
+
+:global(body.dark) .qz-report-view-modal .dark-green-grade,
+:global(html.dark) .qz-report-view-modal .dark-green-grade,
+:global(.dark) .qz-report-view-modal .dark-green-grade,
+:global(:root[data-theme="dark"]) .qz-report-view-modal .dark-green-grade {
+  color: #34d399 !important;
+}
+
+:global(body.dark) .qz-report-view-modal .orange-grade,
+:global(html.dark) .qz-report-view-modal .orange-grade,
+:global(.dark) .qz-report-view-modal .orange-grade,
+:global(:root[data-theme="dark"]) .qz-report-view-modal .orange-grade {
+  color: #fbbf24 !important;
+}
+
+:global(body.dark) .qz-report-view-modal .red-grade,
+:global(html.dark) .qz-report-view-modal .red-grade,
+:global(.dark) .qz-report-view-modal .red-grade,
+:global(:root[data-theme="dark"]) .qz-report-view-modal .red-grade {
+  color: #f87171 !important;
+}
+
+@media (max-width: 600px) {
+  .qz-report-view-modal {
+    --width: 96%;
+    --height: 92vh;
+  }
+  .qz-report-header-btn span {
+    display: none;
+  }
+  .qz-report-header-btn {
+    padding: 0 10px;
+  }
+}
+
+/* ==========================================================================
+   Modal Configurar Reporte (Estilo Queezy Light & Dark)
+   ========================================================================== */
+.qz-config-modal {
+  --width: 92%;
+  --max-width: 460px;
+  --height: auto;
+  --border-radius: 24px;
+  --background: var(--qz-color-purple-bg, #efeefc);
+  --box-shadow: 0 20px 48px -8px rgba(106, 90, 224, 0.28);
+}
+
+.qz-config-modal::part(content) {
+  border-radius: 24px;
+  overflow: hidden;
+  background: var(--qz-color-purple-bg, #efeefc);
+  box-shadow: 0 20px 48px -8px rgba(106, 90, 224, 0.28);
+}
+
+.qz-config-modal-wrapper {
+  background: var(--qz-color-purple-bg, #efeefc);
+  display: flex;
+  flex-direction: column;
+  max-height: 90vh;
+  box-sizing: border-box;
+  font-family: var(--qz-font-family, "Rubik", sans-serif);
+  border-radius: 24px;
+  overflow: hidden;
+}
+
+.qz-config-modal-header {
+  background: linear-gradient(180deg, #6a5ae0 0%, #7668e3 100%);
+  padding: 18px 20px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  box-shadow: 0 4px 16px rgba(106, 90, 224, 0.18);
+}
+
+.qz-config-header-titles {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.qz-config-tag {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  color: rgba(255, 255, 255, 0.85);
+  text-transform: uppercase;
+}
+
+.qz-config-header-title {
+  margin: 3px 0 0 0;
+  font-family: var(--qz-font-family, "Rubik", sans-serif);
+  font-size: 19px;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -0.3px;
+}
+
+.qz-config-close-btn {
+  background: rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #ffffff;
+  border-radius: 9999px;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  cursor: pointer;
+  outline: none;
+  flex-shrink: 0;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.qz-config-close-btn:hover {
+  background: rgba(255, 255, 255, 0.32);
+}
+
+.qz-config-close-btn:active {
+  transform: scale(0.92);
+}
+
+.qz-config-modal-body {
+  padding: 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.qz-config-card {
+  background: var(--qz-color-card-bg, #ffffff);
+  border-radius: 20px;
+  padding: 18px;
+  box-shadow: 0 6px 20px -4px rgba(106, 90, 224, 0.08);
+  border: 1px solid var(--qz-color-border, #eef0f6);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.qz-config-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.qz-config-meta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 9999px;
+  background: #f4f3ff;
+  border: 1px solid #e2dffb;
+  color: #5b4cc4;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.qz-config-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.qz-config-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.qz-config-field-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+
+.qz-config-field-label ion-icon {
+  color: #6a5ae0;
+  font-size: 16px;
+}
+
+.qz-config-range-hint {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #7c7b92;
+}
+
+.qz-config-select-wrap,
+.qz-config-input-wrap {
+  background: #f8f7ff;
+  border: 1.5px solid #e2dffb;
+  border-radius: 14px;
+  padding: 2px 12px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.qz-config-select-wrap:focus-within,
+.qz-config-input-wrap:focus-within {
+  border-color: #6a5ae0;
+  box-shadow: 0 0 0 3px rgba(106, 90, 224, 0.12);
+}
+
+.qz-config-select,
+.qz-config-num-input {
+  --padding-start: 0;
+  --padding-end: 0;
+  --color: #1a1a2e;
+  --placeholder-color: #9ca3af;
+  font-family: var(--qz-font-family, "Rubik", sans-serif);
+  font-size: 14px;
+  font-weight: 600;
+  width: 100%;
+}
+
+.qz-config-presets-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.qz-config-preset-btn {
+  height: 34px;
+  border-radius: 10px;
+  border: 1.5px solid #e2dffb;
+  background: #f8f7ff;
+  color: #5b4cc4;
+  font-family: var(--qz-font-family, "Rubik", sans-serif);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.qz-config-preset-btn:hover {
+  background: #efeefc;
+  border-color: #c5bff7;
+}
+
+.qz-config-preset-btn.is-active {
+  background: #6a5ae0;
+  border-color: #6a5ae0;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(106, 90, 224, 0.28);
+}
+
+.qz-config-format-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.qz-format-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1.5px solid #e8e7f5;
+  background: #faf9ff;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.qz-format-card:hover {
+  border-color: #c5bff7;
+  background: #f4f3ff;
+}
+
+.qz-format-card.is-selected {
+  border-color: #6a5ae0;
+  background: #f0eeff;
+  box-shadow: 0 4px 14px rgba(106, 90, 224, 0.14);
+}
+
+.qz-format-radio {
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  border: 2px solid #c5bff7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: border-color 0.15s ease;
+}
+
+.qz-format-card.is-selected .qz-format-radio {
+  border-color: #6a5ae0;
+}
+
+.qz-radio-circle {
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: transparent;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.qz-format-card.is-selected .qz-radio-circle {
+  background: #6a5ae0;
+}
+
+.qz-format-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.qz-format-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: #1a1a2e;
+}
+
+.qz-format-desc {
+  font-size: 12px;
+  color: #6b7280;
+  line-height: 1.3;
+}
+
+.qz-format-icon {
+  font-size: 22px;
+  color: #8c82ea;
+  flex-shrink: 0;
+}
+
+.qz-format-card.is-selected .qz-format-icon {
+  color: #6a5ae0;
+}
+
+.qz-config-actions {
+  margin-top: 2px;
+}
+
+.qz-btn-submit-report {
+  width: 100%;
+  height: 48px;
+  border: none;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #6a5ae0 0%, #8375f2 100%);
+  color: #ffffff;
+  font-family: var(--qz-font-family, "Rubik", sans-serif);
+  font-size: 15px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 8px 20px -4px rgba(106, 90, 224, 0.42);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.qz-btn-submit-report:hover {
+  box-shadow: 0 10px 24px -4px rgba(106, 90, 224, 0.5);
+}
+
+.qz-btn-submit-report:active {
+  transform: scale(0.98);
+}
+
+/* Modo Oscuro para Modal Configurar Reporte */
+:global(body.dark) .qz-config-modal,
+:global(html.dark) .qz-config-modal,
+:global(.dark) .qz-config-modal,
+:global(:root[data-theme="dark"]) .qz-config-modal {
+  --background: #120f24 !important;
+  --box-shadow: 0 20px 48px -8px rgba(0, 0, 0, 0.6) !important;
+}
+
+:global(body.dark) .qz-config-modal::part(content),
+:global(html.dark) .qz-config-modal::part(content),
+:global(.dark) .qz-config-modal::part(content),
+:global(:root[data-theme="dark"]) .qz-config-modal::part(content) {
+  background: #120f24 !important;
+  box-shadow: 0 20px 48px -8px rgba(0, 0, 0, 0.6) !important;
+}
+
+:global(body.dark) .qz-config-modal-wrapper,
+:global(html.dark) .qz-config-modal-wrapper,
+:global(.dark) .qz-config-modal-wrapper,
+:global(:root[data-theme="dark"]) .qz-config-modal-wrapper {
+  background: #120f24 !important;
+}
+
+:global(body.dark) .qz-config-modal-header,
+:global(html.dark) .qz-config-modal-header,
+:global(.dark) .qz-config-modal-header,
+:global(:root[data-theme="dark"]) .qz-config-modal-header {
+  background: linear-gradient(180deg, #1d1838 0%, #251e45 100%) !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+:global(body.dark) .qz-config-tag,
+:global(html.dark) .qz-config-tag,
+:global(.dark) .qz-config-tag,
+:global(:root[data-theme="dark"]) .qz-config-tag {
+  color: #a39bf0 !important;
+}
+
+:global(body.dark) .qz-config-header-title,
+:global(html.dark) .qz-config-header-title,
+:global(.dark) .qz-config-header-title,
+:global(:root[data-theme="dark"]) .qz-config-header-title {
+  color: #f7f7fd !important;
+}
+
+:global(body.dark) .qz-config-close-btn,
+:global(html.dark) .qz-config-close-btn,
+:global(.dark) .qz-config-close-btn,
+:global(:root[data-theme="dark"]) .qz-config-close-btn {
+  background: rgba(255, 255, 255, 0.1) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+  color: #f7f7fd !important;
+}
+
+:global(body.dark) .qz-config-card,
+:global(html.dark) .qz-config-card,
+:global(.dark) .qz-config-card,
+:global(:root[data-theme="dark"]) .qz-config-card {
+  background: #1d1838 !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;
+}
+
+:global(body.dark) .qz-config-meta-pill,
+:global(html.dark) .qz-config-meta-pill,
+:global(.dark) .qz-config-meta-pill,
+:global(:root[data-theme="dark"]) .qz-config-meta-pill {
+  background: #28214b !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  color: #a39bf0 !important;
+}
+
+:global(body.dark) .qz-config-field-label,
+:global(html.dark) .qz-config-field-label,
+:global(.dark) .qz-config-field-label,
+:global(:root[data-theme="dark"]) .qz-config-field-label,
+:global(body.dark) .qz-format-title,
+:global(html.dark) .qz-format-title,
+:global(.dark) .qz-format-title,
+:global(:root[data-theme="dark"]) .qz-format-title {
+  color: #f7f7fd !important;
+}
+
+:global(body.dark) .qz-config-field-label ion-icon,
+:global(html.dark) .qz-config-field-label ion-icon,
+:global(.dark) .qz-config-field-label ion-icon,
+:global(:root[data-theme="dark"]) .qz-config-field-label ion-icon {
+  color: #a39bf0 !important;
+}
+
+:global(body.dark) .qz-config-range-hint,
+:global(html.dark) .qz-config-range-hint,
+:global(.dark) .qz-config-range-hint,
+:global(:root[data-theme="dark"]) .qz-config-range-hint,
+:global(body.dark) .qz-format-desc,
+:global(html.dark) .qz-format-desc,
+:global(.dark) .qz-format-desc,
+:global(:root[data-theme="dark"]) .qz-format-desc {
+  color: #94a3b8 !important;
+}
+
+:global(body.dark) .qz-config-select-wrap,
+:global(html.dark) .qz-config-select-wrap,
+:global(.dark) .qz-config-select-wrap,
+:global(:root[data-theme="dark"]) .qz-config-select-wrap,
+:global(body.dark) .qz-config-input-wrap,
+:global(html.dark) .qz-config-input-wrap,
+:global(.dark) .qz-config-input-wrap,
+:global(:root[data-theme="dark"]) .qz-config-input-wrap {
+  background: #16122c !important;
+  border-color: rgba(163, 155, 240, 0.22) !important;
+}
+
+:global(body.dark) .qz-config-select,
+:global(html.dark) .qz-config-select,
+:global(.dark) .qz-config-select,
+:global(:root[data-theme="dark"]) .qz-config-select,
+:global(body.dark) .qz-config-num-input,
+:global(html.dark) .qz-config-num-input,
+:global(.dark) .qz-config-num-input,
+:global(:root[data-theme="dark"]) .qz-config-num-input {
+  --color: #f7f7fd !important;
+  color: #f7f7fd !important;
+}
+
+:global(body.dark) .qz-config-preset-btn,
+:global(html.dark) .qz-config-preset-btn,
+:global(.dark) .qz-config-preset-btn,
+:global(:root[data-theme="dark"]) .qz-config-preset-btn {
+  background: #16122c !important;
+  border-color: rgba(163, 155, 240, 0.22) !important;
+  color: #c4bef8 !important;
+}
+
+:global(body.dark) .qz-config-preset-btn.is-active,
+:global(html.dark) .qz-config-preset-btn.is-active,
+:global(.dark) .qz-config-preset-btn.is-active,
+:global(:root[data-theme="dark"]) .qz-config-preset-btn.is-active {
+  background: #7c6df0 !important;
+  border-color: #7c6df0 !important;
+  color: #ffffff !important;
+}
+
+:global(body.dark) .qz-format-card,
+:global(html.dark) .qz-format-card,
+:global(.dark) .qz-format-card,
+:global(:root[data-theme="dark"]) .qz-format-card {
+  background: #16122c !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+:global(body.dark) .qz-format-card.is-selected,
+:global(html.dark) .qz-format-card.is-selected,
+:global(.dark) .qz-format-card.is-selected,
+:global(:root[data-theme="dark"]) .qz-format-card.is-selected {
+  background: #28214b !important;
+  border-color: #8b7af4 !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35) !important;
+}
+
+:global(body.dark) .qz-format-radio,
+:global(html.dark) .qz-format-radio,
+:global(.dark) .qz-format-radio,
+:global(:root[data-theme="dark"]) .qz-format-radio {
+  border-color: rgba(163, 155, 240, 0.4) !important;
+}
+
+:global(body.dark) .qz-format-card.is-selected .qz-format-radio,
+:global(html.dark) .qz-format-card.is-selected .qz-format-radio,
+:global(.dark) .qz-format-card.is-selected .qz-format-radio,
+:global(:root[data-theme="dark"]) .qz-format-card.is-selected .qz-format-radio {
+  border-color: #a39bf0 !important;
+}
+
+:global(body.dark) .qz-format-card.is-selected .qz-radio-circle,
+:global(html.dark) .qz-format-card.is-selected .qz-radio-circle,
+:global(.dark) .qz-format-card.is-selected .qz-radio-circle,
+:global(:root[data-theme="dark"]) .qz-format-card.is-selected .qz-radio-circle {
+  background: #a39bf0 !important;
+}
+
+:global(body.dark) .qz-format-icon,
+:global(html.dark) .qz-format-icon,
+:global(.dark) .qz-format-icon,
+:global(:root[data-theme="dark"]) .qz-format-icon {
+  color: #a39bf0 !important;
+}
+
+@media (max-width: 600px) {
+  .qz-config-modal {
+    --width: 95%;
+  }
+}
 </style>

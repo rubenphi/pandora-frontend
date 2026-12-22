@@ -147,13 +147,25 @@
               />
             </div>
 
-            <div class="qz-input-wrap">
-              <input
-                type="text"
-                v-model="uploadedFileUrl"
-                placeholder="O pega una URL externa (https://...)"
-                class="qz-text-input"
-              />
+            <!-- Generación de IMAGEN con IA (solo permitido para IMAGE, nunca VIDEO ni PDF) -->
+            <div v-if="materialForm.type === 'IMAGE'" class="qz-ai-inline-box">
+              <label class="qz-ai-inline-label">Generar imagen educativa con IA</label>
+              <div class="qz-ai-inline-row">
+                <input
+                  v-model.trim="aiImagePrompt"
+                  type="text"
+                  class="qz-text-input"
+                  placeholder="Describe la imagen (ej. Ciclo del agua con flechas)"
+                />
+                <ai-action-button
+                  label="Generar imagen"
+                  loading-label="Generando imagen..."
+                  :cost="4"
+                  :loading="isGeneratingAi"
+                  :disabled="!aiImagePrompt && !materialForm.title && !lessonDetails?.topic"
+                  @click="handleGenerateAiImage"
+                />
+              </div>
             </div>
 
             <!-- Vista Previa -->
@@ -228,6 +240,33 @@
               </div>
             </div>
 
+            <!-- Generación de TEXTO con IA (solo TEXT_RICH y TEXT_SHORT) -->
+            <div v-if="isTextType" class="qz-ai-inline-box">
+              <label class="qz-ai-inline-label">
+                {{
+                  materialForm.type === "TEXT_SHORT"
+                    ? "Generar texto corto con IA"
+                    : "Generar lectura educativa con IA"
+                }}
+              </label>
+              <div class="qz-ai-inline-row">
+                <input
+                  v-model.trim="aiTextPrompt"
+                  type="text"
+                  class="qz-text-input"
+                  placeholder="Tema o indicaciones (si se deja vacío usa el título)"
+                />
+                <ai-action-button
+                  :label="materialForm.type === 'TEXT_SHORT' ? 'Generar texto corto' : 'Generar lectura'"
+                  loading-label="Redactando..."
+                  :cost="1"
+                  :loading="isGeneratingAi"
+                  :disabled="!aiTextPrompt && !materialForm.title && !lessonDetails?.topic"
+                  @click="handleGenerateAiText"
+                />
+              </div>
+            </div>
+
             <div v-if="materialForm.type === 'TEXT_SHORT'" class="qz-input-wrap">
               <textarea
                 v-model="materialForm.content"
@@ -298,6 +337,11 @@ import {
   documentOutline,
 } from "ionicons/icons";
 import TiptapEditor from "../components/TiptapEditor.vue";
+import AiActionButton from "../components/AiActionButton.vue";
+import {
+  generateMaterialTextWithAi,
+  generateImageWithAi,
+} from "../services/aiService";
 
 const ALLOWED_EXTENSIONS = {
   PDF: ["pdf"],
@@ -323,6 +367,7 @@ export default {
     IonIcon,
     IonSpinner,
     TiptapEditor,
+    AiActionButton,
   },
   setup() {
     const urlBackend = basedeURL();
@@ -339,6 +384,9 @@ export default {
     const isSaving = ref(false);
     const isUploading = ref(false);
     const hiddenFileInput = ref(null);
+    const isGeneratingAi = ref(false);
+    const aiTextPrompt = ref("");
+    const aiImagePrompt = ref("");
 
     const materialTypeOptions = [
       { value: "TEXT_RICH", label: "Lectura", icon: readerOutline },
@@ -380,10 +428,14 @@ export default {
     const previewSource = computed(() => {
       const raw = uploadedFileUrl.value?.trim();
       if (!raw) return "";
-      if (raw.startsWith("http://") || raw.startsWith("https://")) {
+      if (
+        raw.startsWith("http://") ||
+        raw.startsWith("https://") ||
+        raw.startsWith("data:")
+      ) {
         return raw;
       }
-      const base = (urlBackend || "").replace(/\/$/, "");
+      const base = (basedeURL() || axios.defaults.baseURL || urlBackend || "").replace(/\/$/, "");
       const cleanPath = raw.startsWith("/") ? raw : `/${raw}`;
       return `${base}${cleanPath}`;
     });
@@ -579,8 +631,8 @@ export default {
       const trimmedUrl = uploadedFileUrl.value?.trim() || "";
       if (!isTextType.value && !trimmedUrl) {
         await showAlert(
-          "Archivo o enlace requerido",
-          "Selecciona un archivo o ingresa una URL externa para este tipo de material."
+          "Archivo requerido",
+          "Sube un archivo local (o genera una imagen con IA) para este tipo de material."
         );
         return;
       }
@@ -650,6 +702,98 @@ export default {
       navigateAfterSaveOrDelete();
     };
 
+    const handleGenerateAiText = async () => {
+      if (isGeneratingAi.value || !isTextType.value) return;
+      const topic =
+        aiTextPrompt.value ||
+        materialForm.value.title ||
+        lessonDetails.value?.topic;
+      if (!topic) return;
+      isGeneratingAi.value = true;
+      try {
+        const res = await generateMaterialTextWithAi({
+          type: materialForm.value.type,
+          topic,
+          title: materialForm.value.title,
+          courseName: lessonDetails.value?.course?.name,
+          gradeLevel:
+            lessonDetails.value?.course?.grade?.name ||
+            lessonDetails.value?.course?.name,
+          areaName: lessonDetails.value?.area?.name,
+          extraInstructions: aiTextPrompt.value || undefined,
+        });
+        if (!materialForm.value.title?.trim()) {
+          materialForm.value.title =
+            res?.title?.trim() || topic.replace(/\s+/g, " ").trim().slice(0, 70);
+        }
+        if (res?.content) {
+          materialForm.value.content = res.content;
+        }
+      } catch (err) {
+        await showAlert(
+          "No se pudo generar con IA",
+          err?.response?.data?.message || err?.message || "Intenta nuevamente más tarde."
+        );
+      } finally {
+        isGeneratingAi.value = false;
+      }
+    };
+
+    const handleGenerateAiImage = async () => {
+      if (isGeneratingAi.value || materialForm.value.type !== "IMAGE") return;
+      const prompt =
+        aiImagePrompt.value ||
+        materialForm.value.title ||
+        lessonDetails.value?.topic;
+      if (!prompt) return;
+      isGeneratingAi.value = true;
+      try {
+        const res = await generateImageWithAi({
+          prompt,
+          context: [
+            lessonDetails.value?.course?.name,
+            lessonDetails.value?.area?.name,
+            lessonDetails.value?.topic,
+          ]
+            .filter(Boolean)
+            .join(" · "),
+        });
+        if (!res?.imageBase64) {
+          throw new Error("La IA no devolvió datos de imagen.");
+        }
+        const mimeType = res.mimeType || "image/png";
+        const fileName = res.fileName || "ia-material.png";
+        isUploading.value = true;
+        if (!materialForm.value.title?.trim()) {
+          materialForm.value.title = prompt.replace(/\s+/g, " ").trim().slice(0, 70);
+        }
+        const uploadResp = await axios.post(
+          "/files/upload-base64",
+          {
+            base64: res.imageBase64,
+            mimeType,
+            fileName,
+            module: "materials",
+          },
+          tokenHeader()
+        );
+        const newFileUrl = uploadResp.data?.url || "";
+        if (!newFileUrl) {
+          throw new Error("No se recibió la URL del archivo guardado en el dispositivo.");
+        }
+        uploadedFileUrl.value = newFileUrl;
+        materialForm.value.url = newFileUrl;
+      } catch (err) {
+        await showAlert(
+          "No se pudo generar la imagen",
+          err?.response?.data?.message || err?.message || "Intenta nuevamente más tarde."
+        );
+      } finally {
+        isUploading.value = false;
+        isGeneratingAi.value = false;
+      }
+    };
+
     return {
       materialId,
       lessonId,
@@ -663,6 +807,11 @@ export default {
       hiddenFileInput,
       isSaving,
       isUploading,
+      isGeneratingAi,
+      aiTextPrompt,
+      aiImagePrompt,
+      handleGenerateAiText,
+      handleGenerateAiImage,
       pageTitle,
       handleTypeChange,
       triggerFileInput,
@@ -704,6 +853,28 @@ export default {
 .qz-activity-content {
   --background: var(--qz-color-purple-bg, #efeefc);
   font-family: var(--qz-font-family, "Rubik", sans-serif);
+}
+
+.qz-ai-inline-box {
+  margin-bottom: 12px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(106, 90, 224, 0.06);
+  border: 1px dashed rgba(106, 90, 224, 0.35);
+}
+
+.qz-ai-inline-label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--qz-color-purple-primary, #6a5ae0);
+  margin-bottom: 8px;
+}
+
+.qz-ai-inline-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .qz-page-container {

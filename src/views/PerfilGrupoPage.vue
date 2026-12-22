@@ -900,6 +900,7 @@ import axios from "axios";
 import { ref, watch } from "vue";
 import {
   adminOprofesor,
+  clearSessionPreservingDeviceConfig,
   periodosGet,
   selectedYear,
   tokenHeader,
@@ -1082,7 +1083,7 @@ export default {
             text: "Cerrar Sesión",
             role: "destructive",
             handler: () => {
-              localStorage.clear();
+              clearSessionPreservingDeviceConfig();
               sessionStorage.clear();
               resetDemoLock();
               router.push("/login");

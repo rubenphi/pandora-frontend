@@ -7,12 +7,43 @@
       <div>
         <span class="qz-pw-tag">ASISTENTE DE PLANEADOR</span>
         <p class="qz-pw-sub">
-          Diseña el plan con IA y pega la respuesta en formato JSON
+          {{
+            useDevFlow
+              ? "Diseña el plan con IA y pega la respuesta en formato JSON"
+              : "Genera la planeación directamente con nuestra IA"
+          }}
         </p>
       </div>
     </div>
 
-    <div class="qz-stepper" role="navigation" aria-label="Pasos del asistente">
+    <!-- Selector de modo (solo SuperAdmin) -->
+    <div v-if="isSuperAdmin" class="qz-mode-switcher-wrap">
+      <button
+        type="button"
+        class="qz-mode-pill"
+        :class="{ 'is-active': !developerMode }"
+        @click="developerMode = false; currentStep = 1"
+      >
+        <ion-icon :icon="sparklesOutline"></ion-icon>
+        <span>Nuestra IA</span>
+      </button>
+      <button
+        type="button"
+        class="qz-mode-pill"
+        :class="{ 'is-active': developerMode }"
+        @click="developerMode = true"
+      >
+        <ion-icon :icon="documentTextOutline"></ion-icon>
+        <span>Modo Desarrollador (Prompt / JSON)</span>
+      </button>
+    </div>
+
+    <div
+      v-if="useDevFlow"
+      class="qz-stepper"
+      role="navigation"
+      aria-label="Pasos del asistente"
+    >
       <button
         type="button"
         class="qz-step-item"
@@ -57,8 +88,8 @@
     </div>
 
     <div class="qz-pw-body">
-      <!-- PASO 1 -->
-      <div v-show="currentStep === 1" class="qz-step-panel">
+      <!-- PASO 1 (o vista única de Nuestra IA) -->
+      <div v-show="!useDevFlow || currentStep === 1" class="qz-step-panel">
         <div class="qz-readonly-grid">
           <div class="qz-readonly-item">
             <span class="qz-code-label">Curso / nivel</span>
@@ -130,10 +161,44 @@
             No hay campos definidos en el formato activo.
           </p>
         </div>
+
+        <template v-if="!useDevFlow">
+          <div class="qz-ai-generate-row">
+            <ai-action-button
+              label="Generar planeación con IA"
+              loading-label="Generando planeación..."
+              :loading="aiLoading"
+              :disabled="!canContinue"
+              :cost="1"
+              @click="generateWithAi"
+            />
+          </div>
+
+          <div v-if="errorMessage" class="qz-error-notice">
+            <ion-icon :icon="alertCircleOutline"></ion-icon>
+            <span>{{ errorMessage }}</span>
+          </div>
+
+          <div v-if="processedData" class="qz-preview-section">
+            <div class="qz-preview-head">
+              <h4>Vista previa del planeador</h4>
+              <span>{{ previewRows.length }} campos</span>
+            </div>
+            <div
+              v-for="row in previewRows"
+              :key="row.id"
+              class="qz-preview-field"
+            >
+              <span class="qz-preview-section-name">{{ row.sectionTitle }}</span>
+              <strong>{{ row.label }}</strong>
+              <p>{{ row.value }}</p>
+            </div>
+          </div>
+        </template>
       </div>
 
-      <!-- PASO 2 -->
-      <div v-show="currentStep === 2" class="qz-step-panel">
+      <!-- PASO 2 (solo modo desarrollador) -->
+      <div v-show="useDevFlow && currentStep === 2" class="qz-step-panel">
         <div class="qz-prompt-head">
           <span class="qz-prompt-badge">PROMPT PARA IA</span>
           <button type="button" class="qz-copy-btn" @click="copyGeneratedPrompt">
@@ -154,8 +219,8 @@
         </div>
       </div>
 
-      <!-- PASO 3 -->
-      <div v-show="currentStep === 3" class="qz-step-panel">
+      <!-- PASO 3 (solo modo desarrollador) -->
+      <div v-show="useDevFlow && currentStep === 3" class="qz-step-panel">
         <div class="qz-form-group">
           <label class="qz-code-label">Respuesta JSON de la IA</label>
           <textarea
@@ -201,7 +266,7 @@
 
     <div class="qz-pw-footer">
       <button
-        v-if="currentStep > 1"
+        v-if="useDevFlow && currentStep > 1"
         type="button"
         class="qz-secondary-btn"
         @click="prevStep"
@@ -211,7 +276,7 @@
       <span v-else></span>
 
       <button
-        v-if="currentStep < 3"
+        v-if="useDevFlow && currentStep < 3"
         type="button"
         class="qz-primary-btn"
         :disabled="!canContinue"
@@ -242,10 +307,13 @@ import {
   documentTextOutline,
   sparklesOutline,
 } from "ionicons/icons";
+import AiActionButton from "../AiActionButton.vue";
+import { generateLessonPlanWithAi } from "../../services/aiService";
+import { esPlataformaSuperAdmin } from "../../globalService";
 
 export default {
   name: "PlaneadorWizard",
-  components: { IonIcon },
+  components: { IonIcon, AiActionButton },
   props: {
     schema: { type: Object, default: () => ({ sections: [] }) },
     lessonTopic: { type: String, default: "" },
@@ -255,6 +323,10 @@ export default {
   },
   emits: ["apply"],
   setup(props, { emit }) {
+    const isSuperAdmin = computed(() => esPlataformaSuperAdmin());
+    const developerMode = ref(false);
+    const useDevFlow = computed(() => isSuperAdmin.value && developerMode.value);
+    const aiLoading = ref(false);
     const currentStep = ref(1);
     const isPromptCopied = ref(false);
     const textareaContent = ref("");
@@ -574,7 +646,49 @@ ${JSON.stringify(sampleObject.value, null, 2)}`;
       emit("apply", { ...processedData.value });
     };
 
+    const generateWithAi = async () => {
+      if (aiLoading.value || !canContinue.value) return;
+      aiLoading.value = true;
+      errorMessage.value = "";
+      processedData.value = null;
+      try {
+        const res = await generateLessonPlanWithAi({
+          lessonTopic: props.lessonTopic,
+          courseName: props.courseName,
+          areaName: props.areaName,
+          duration: wizardData.duration,
+          extraInstructions: wizardData.instructions,
+          example: wizardData.example,
+          fields: fieldRows.value.map((f) => ({
+            id: f.id,
+            label: f.label,
+            type: f.type,
+            required: !!f.required,
+            description: f.description || "",
+            sectionTitle: f.sectionTitle || "",
+            isObservation: isObservationField(f),
+          })),
+        });
+        textareaContent.value =
+          res?.jsonText ||
+          (res?.data ? JSON.stringify(res.data, null, 2) : "");
+        procesarRespuesta();
+      } catch (err) {
+        errorMessage.value =
+          err?.response?.data?.message ||
+          err?.message ||
+          "No se pudo generar la planeación con IA.";
+      } finally {
+        aiLoading.value = false;
+      }
+    };
+
     return {
+      isSuperAdmin,
+      developerMode,
+      useDevFlow,
+      aiLoading,
+      generateWithAi,
       currentStep,
       wizardData,
       isPromptCopied,
@@ -965,6 +1079,35 @@ ${JSON.stringify(sampleObject.value, null, 2)}`;
   border-radius: 16px;
   padding: 12px;
   border: 1px solid var(--qz-color-border, rgba(106, 90, 224, 0.08));
+}
+.qz-mode-switcher-wrap {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.qz-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--qz-color-border, rgba(106, 90, 224, 0.16));
+  background: var(--qz-color-card-bg, #ffffff);
+  color: var(--qz-color-text-muted, #6f6d85);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.qz-mode-pill.is-active {
+  background: var(--qz-color-primary, #6a5ae0);
+  color: #ffffff;
+  border-color: var(--qz-color-primary, #6a5ae0);
+}
+.qz-ai-generate-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-top: 4px;
 }
 @media (max-width: 480px) {
   .qz-form-row,

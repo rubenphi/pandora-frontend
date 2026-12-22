@@ -293,6 +293,11 @@
       <import-criteria-modal
         :is-open="isImportModalOpen"
         :activity-title="activityDetails?.title"
+        :activity-instructions="activityDetails?.instructions"
+        :lesson-topic="activityDetails?.lesson?.topic"
+        :course-name="activityDetails?.lesson?.course?.name"
+        :area-name="activityDetails?.lesson?.area?.name"
+        :classifications="activityDetails?.classifications"
         @close="closeImportModal"
         @import="handleImport"
       ></import-criteria-modal>

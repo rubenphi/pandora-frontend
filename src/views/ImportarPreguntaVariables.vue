@@ -28,8 +28,27 @@
           </div>
         </div>
 
-        <!-- 2. BARRA DE PASOS (STEPPER) -->
-        <div class="qz-stepper-container">
+        <!-- 2. SELECTOR DE MODO (SOLO SUPERADMIN) + STEPPER (MODO DESARROLLADOR) -->
+        <div v-if="isSuperAdmin" class="qz-mode-switcher-wrap">
+          <button
+            type="button"
+            class="qz-mode-pill"
+            :class="{ 'is-active': !developerMode }"
+            @click="developerMode = false; currentStep = 1"
+          >
+            Nuestra IA
+          </button>
+          <button
+            type="button"
+            class="qz-mode-pill"
+            :class="{ 'is-active': developerMode }"
+            @click="developerMode = true"
+          >
+            Modo Desarrollador (Prompt / JSON)
+          </button>
+        </div>
+
+        <div v-if="isSuperAdmin && developerMode" class="qz-stepper-container">
           <div class="qz-stepper-bar">
             <button
               type="button"
@@ -47,9 +66,10 @@
               <span class="qz-step-title">1. Configurar</span>
             </button>
 
-            <div class="qz-step-line" :class="{ 'is-active': currentStep > 1 }"></div>
+            <div v-if="isSuperAdmin" class="qz-step-line" :class="{ 'is-active': currentStep > 1 }"></div>
 
             <button
+              v-if="isSuperAdmin"
               type="button"
               class="qz-step-item"
               :class="{
@@ -78,9 +98,9 @@
             >
               <div class="qz-step-num">
                 <ion-icon v-if="objetosValidos.length > 0" :icon="checkmarkOutline"></ion-icon>
-                <span v-else>3</span>
+                <span v-else>{{ isSuperAdmin ? 3 : 2 }}</span>
               </div>
-              <span class="qz-step-title">3. Pegar e Importar</span>
+              <span class="qz-step-title">{{ isSuperAdmin ? '3. Pegar e Importar' : '2. Revisar e Importar' }}</span>
             </button>
           </div>
         </div>
@@ -89,9 +109,9 @@
         <div class="qz-wizard-body">
           <div class="qz-card-box">
             <!-- ========================================== -->
-            <!-- PASO 1: DEFINIR TIPO DE PREGUNTA Y EJEMPLO -->
+            <!-- PASO 1: DEFINIR TIPO DE PREGUNTA (O VISTA ÚNICA NUESTRA IA) -->
             <!-- ========================================== -->
-            <div v-show="currentStep === 1" class="qz-step-panel">
+            <div v-show="!isSuperAdmin || !developerMode || currentStep === 1" class="qz-step-panel">
               <div class="qz-step-panel-header">
                 <h2 class="qz-panel-title">¿Qué tipo de preguntas deseas generar?</h2>
                 <p class="qz-panel-desc">
@@ -137,7 +157,7 @@
 
               <!-- Estilo o Tipo de pregunta -->
               <div class="qz-form-group">
-                <label class="qz-label">Tipo o Estilo de pregunta</label>
+                <label class="qz-label">Tipo o Estilo de pregunta (opcional)</label>
                 <div class="qz-chips-group">
                   <button
                     v-for="tipo in questionTypes"
@@ -145,7 +165,10 @@
                     type="button"
                     class="qz-chip"
                     :class="{ 'is-selected': wizardData.questionType === tipo.id }"
-                    @click="wizardData.questionType = tipo.id"
+                    @click="
+                      wizardData.questionType =
+                        wizardData.questionType === tipo.id ? '' : tipo.id
+                    "
                   >
                     {{ tipo.name }}
                   </button>
@@ -165,8 +188,8 @@
                 ></textarea>
               </div>
 
-              <!-- Ejemplo de pregunta (Opcional) -->
-              <div class="qz-form-group">
+              <!-- Ejemplo de pregunta (Solo Modo Desarrollador) -->
+              <div v-if="isSuperAdmin && developerMode" class="qz-form-group">
                 <label class="qz-label">
                   Ejemplo de pregunta o modelo a imitar (Opcional)
                 </label>
@@ -209,7 +232,16 @@
               </div>
 
               <div class="qz-step-actions">
+                <ai-action-button
+                  label="Generar preguntas con IA ahora"
+                  loading-label="Generando preguntas..."
+                  :cost="1"
+                  :loading="isGeneratingAi"
+                  :disabled="!wizardData.topic.trim()"
+                  @click="handleGenerateQuestionsAi"
+                />
                 <button
+                  v-if="isSuperAdmin && developerMode"
                   type="button"
                   class="qz-btn-primary"
                   :disabled="!wizardData.topic.trim()"
@@ -224,7 +256,7 @@
             <!-- ========================================== -->
             <!-- PASO 2: VISUALIZAR Y COPIAR EL PROMPT IA   -->
             <!-- ========================================== -->
-            <div v-show="currentStep === 2" class="qz-step-panel">
+            <div v-if="isSuperAdmin && developerMode" v-show="currentStep === 2" class="qz-step-panel">
               <div class="qz-step-panel-header">
                 <h2 class="qz-panel-title">Tu Prompt de Inteligencia Artificial</h2>
                 <p class="qz-panel-desc">
@@ -288,8 +320,8 @@
             <!-- ========================================== -->
             <!-- PASO 3: PEGAR JSON, IMÁGENES E IMPORTAR    -->
             <!-- ========================================== -->
-            <div v-show="currentStep === 3" class="qz-step-panel">
-              <div class="qz-step-panel-header">
+            <div v-show="(isSuperAdmin && developerMode && currentStep === 3) || ((!isSuperAdmin || !developerMode) && objetosValidos.length > 0)" class="qz-step-panel qz-user-preview-panel">
+              <div v-if="isSuperAdmin && developerMode" class="qz-step-panel-header">
                 <h2 class="qz-panel-title">Pegar Respuesta JSON e Importar</h2>
                 <p class="qz-panel-desc">
                   Pega aquí el código JSON devuelto por la IA. El sistema lo validará y podrás editar cualquier pregunta antes de guardar.
@@ -308,8 +340,8 @@
                 </label>
               </div>
 
-              <!-- Área de texto JSON -->
-              <div class="qz-form-group">
+              <!-- Área de texto JSON (Solo Modo Desarrollador) -->
+              <div v-if="isSuperAdmin && developerMode" class="qz-form-group">
                 <div class="qz-textarea-header">
                   <label class="qz-label">Array de Objetos JSON</label>
                   <button
@@ -330,8 +362,8 @@
                 ></textarea>
               </div>
 
-              <!-- Sección Imágenes Opcionales -->
-              <div class="qz-images-panel">
+              <!-- Sección Imágenes Opcionales (Solo Modo Desarrollador) -->
+              <div v-if="isSuperAdmin && developerMode" class="qz-images-panel">
                 <div class="qz-images-header">
                   <div>
                     <span class="qz-label">Imágenes de preguntas (opcional)</span>
@@ -378,8 +410,8 @@
                 </div>
               </div>
 
-              <!-- Botón Validar / Procesar -->
-              <div class="qz-form-group">
+              <!-- Botón Validar / Procesar (Solo Modo Desarrollador) -->
+              <div v-if="isSuperAdmin && developerMode" class="qz-form-group">
                 <button
                   type="button"
                   class="qz-btn-process"
@@ -462,7 +494,7 @@
                 </div>
               </div>
 
-              <div class="qz-step-actions qz-actions-between" style="margin-top: 24px;">
+              <div v-if="isSuperAdmin && developerMode" class="qz-step-actions qz-actions-between" style="margin-top: 24px;">
                 <button
                   type="button"
                   class="qz-btn-secondary"
@@ -590,7 +622,9 @@
 <script>
 import { ref, reactive, computed, onUnmounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { usuarioGet, tokenHeader, shuffleArray } from "../globalService";
+import { usuarioGet, tokenHeader, shuffleArray, esPlataformaSuperAdmin } from "../globalService";
+import AiActionButton from "../components/AiActionButton.vue";
+import { generateQuestionsWithAi } from "../services/aiService";
 import {
   findMissingImages,
   buildImagePreviews,
@@ -631,6 +665,7 @@ import axios from "axios";
 export default {
   name: "ImportarPreguntaVariables",
   components: {
+    AiActionButton,
     IonPage,
     IonContent,
     IonIcon,
@@ -659,7 +694,36 @@ export default {
     const toastSuccessMessage = ref("Importación exitosa");
 
     const usuario = ref();
+    const isSuperAdmin = computed(() => esPlataformaSuperAdmin());
+    const developerMode = ref(false);
     const textareaContent = ref("");
+    const isGeneratingAi = ref(false);
+
+    const handleGenerateQuestionsAi = async () => {
+      if (isGeneratingAi.value || !wizardData.topic.trim()) return;
+      isGeneratingAi.value = true;
+      try {
+        const res = await generateQuestionsWithAi({
+          topic: wizardData.topic,
+          count: wizardData.questionCount,
+          questionType: wizardData.questionType || undefined,
+          gradeLevel: wizardData.gradeLevel || undefined,
+          example: wizardData.example || undefined,
+          extraInstructions: wizardData.description || undefined,
+        });
+        if (res?.jsonText) {
+          textareaContent.value = res.jsonText;
+          procesarObjetos();
+          currentStep.value = 3;
+        }
+      } catch (err) {
+        toastErrorMessage.value =
+          err?.response?.data?.message || "No se pudo generar preguntas con IA.";
+        isErrorToastOpen.value = true;
+      } finally {
+        isGeneratingAi.value = false;
+      }
+    };
     const objetosValidos = ref([]);
 
     const questionTypes = ref([
@@ -674,7 +738,7 @@ export default {
       topic: "",
       gradeLevel: "",
       questionCount: 5,
-      questionType: "conceptual",
+      questionType: "",
       description: "",
       example: "",
       optionsPerQuestion: 4,
@@ -697,14 +761,16 @@ export default {
       const typeObj = questionTypes.value.find(
         (t) => t.id === wizardData.questionType
       );
-      const typeLabel = typeObj ? typeObj.name : "Opción múltiple";
+      const typeLabel = typeObj ? typeObj.name : "";
 
       let prompt = `Actúa como un experto pedagogo y docente evaluador. Genera un cuestionario de ${wizardData.questionCount} preguntas de selección múltiple sobre el tema: "${wizardData.topic || 'Tema general'}".\n\n`;
 
       if (wizardData.gradeLevel) {
         prompt += `- Nivel educativo del público objetivo: ${wizardData.gradeLevel}.\n`;
       }
-      prompt += `- Estilo / Tipo de preguntas: ${typeLabel}.\n`;
+      if (typeLabel) {
+        prompt += `- Estilo / Tipo de preguntas: ${typeLabel}.\n`;
+      }
       prompt += `- Número de opciones por pregunta: ${wizardData.optionsPerQuestion} opciones (con exactamente 1 sola respuesta correcta y ${wizardData.optionsPerQuestion - 1} distractores plausibles y educativos).\n`;
 
       if (wizardData.description) {
@@ -1076,12 +1142,33 @@ export default {
     onIonViewWillEnter(async () => {
       usuario.value = usuarioGet();
       tokenHeader();
+      if (id > 0) {
+        try {
+          const res = await axios.get(`/quizzes/${id}`, tokenHeader());
+          const quiz = res?.data;
+          const courseName = quiz?.lesson?.course?.name || "";
+          const areaName = quiz?.lesson?.area?.name || "";
+          const autoGrade = [courseName, areaName].filter(Boolean).join(" · ");
+          if (!wizardData.gradeLevel.trim() && autoGrade) {
+            wizardData.gradeLevel = autoGrade;
+          }
+          if (!wizardData.topic.trim() && (quiz?.lesson?.topic || quiz?.title)) {
+            wizardData.topic = quiz?.lesson?.topic || quiz?.title || "";
+          }
+        } catch (err) {
+          console.debug("No se pudo precargar el contexto del cuestionario:", err);
+        }
+      }
     });
 
     return {
       id,
       currentStep,
+      isSuperAdmin,
+      developerMode,
       wizardData,
+      isGeneratingAi,
+      handleGenerateQuestionsAi,
       questionTypes,
       generatedPrompt,
       isPromptCopied,
@@ -1159,6 +1246,37 @@ export default {
   flex-direction: column;
   min-height: 100%;
   box-sizing: border-box;
+}
+
+.qz-mode-switcher-wrap {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px 2px;
+}
+
+.qz-mode-pill {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(106, 90, 224, 0.25);
+  background: var(--qz-color-card-bg, #ffffff);
+  color: var(--qz-color-text-muted, #6b6880);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.qz-mode-pill.is-active {
+  background: var(--qz-color-purple-primary, #6a5ae0);
+  border-color: var(--qz-color-purple-primary, #6a5ae0);
+  color: #ffffff;
+}
+
+.qz-user-preview-panel {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(106, 90, 224, 0.14);
 }
 
 /* 1. HERO HEADER */
@@ -1448,10 +1566,10 @@ export default {
 }
 
 .qz-chip.is-selected {
-  background: #6a5ae0;
-  color: #ffffff;
-  border-color: #6a5ae0;
-  box-shadow: 0 2px 6px rgba(106, 90, 224, 0.3);
+  background: #6a5ae0 !important;
+  color: #ffffff !important;
+  border-color: #6a5ae0 !important;
+  box-shadow: 0 3px 10px rgba(106, 90, 224, 0.35);
 }
 
 /* PROMPT CONTAINER */
@@ -2083,8 +2201,15 @@ export default {
   body:not(.light) .qz-chip,
   .qz-chip {
     background: #241e46 !important;
-    border-color: rgba(255, 255, 255, 0.08) !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
     color: #b7aefa !important;
+  }
+  body:not(.light) .qz-chip.is-selected,
+  .qz-chip.is-selected {
+    background: #6a5ae0 !important;
+    border-color: #8375f2 !important;
+    color: #ffffff !important;
+    box-shadow: 0 3px 10px rgba(106, 90, 224, 0.45) !important;
   }
   body:not(.light) .qz-instructions-alert,
   .qz-instructions-alert {
@@ -2329,7 +2454,9 @@ export default {
 :global(.dark) .qz-chip.is-selected,
 :global(:root[data-theme="dark"]) .qz-chip.is-selected {
   background: #6a5ae0 !important;
+  border-color: #8375f2 !important;
   color: #ffffff !important;
+  box-shadow: 0 3px 10px rgba(106, 90, 224, 0.45) !important;
 }
 
 :global(body.dark) .qz-instructions-alert,

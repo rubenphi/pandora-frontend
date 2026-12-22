@@ -14,7 +14,7 @@
               >
                 <ion-icon :icon="arrowBackOutline"></ion-icon>
                 <span>{{
-                  step > 1 && !shareMode ? "Paso anterior" : "Volver"
+                  step > 0 && !shareMode ? "Paso anterior" : "Volver"
                 }}</span>
               </button>
               <span class="qz-panel-tag">ASISTENTE DE SINCRONIZACIÓN</span>
@@ -22,7 +22,13 @@
             </div>
 
             <div class="qz-admin-badge">
-              <span>{{ shareMode ? "Modo QR" : `Paso ${step} de 4` }}</span>
+              <span>{{
+                shareMode
+                  ? "Modo QR"
+                  : step === 0
+                    ? "Elegir modo"
+                    : `Paso ${step} de 4`
+              }}</span>
             </div>
           </div>
         </div>
@@ -36,7 +42,7 @@
           />
           <div class="qz-wizard-container">
             <!-- INDICADOR DE PASOS -->
-            <div v-if="!shareMode" class="qz-stepper">
+            <div v-if="!shareMode && step >= 1" class="qz-stepper">
               <button
                 v-for="n in 4"
                 :key="n"
@@ -116,6 +122,75 @@
               >
                 Dejar de compartir y volver al asistente
               </button>
+            </section>
+
+            <!-- PASO 0: ELECCIÓN INICIAL (LOCAL O NUBE) -->
+            <section v-else-if="step === 0" class="qz-wizard-card">
+              <h2 class="qz-wizard-title">¿Cómo quieres sincronizar?</h2>
+              <p class="qz-wizard-sub">
+                Elige si deseas sincronizar en red local (Wi-Fi) o en la nube.
+              </p>
+
+              <div class="qz-choice-list">
+                <button
+                  type="button"
+                  class="qz-choice-card"
+                  :class="{ 'is-selected': wizard.targetType === 'lan' }"
+                  @click="chooseInitialMode('lan')"
+                >
+                  <div class="qz-card-icon-squircle qz-icon--cyan">
+                    <ion-icon :icon="wifiOutline"></ion-icon>
+                  </div>
+                  <div class="qz-choice-text">
+                    <strong>Sincronización local</strong>
+                    <span>
+                      Conecta por Wi-Fi con otro dispositivo cercano o recibe
+                      mediante código QR.
+                    </span>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  class="qz-choice-card"
+                  :disabled="!isCheckingCloud && !cloudReachable"
+                  :class="{
+                    'is-disabled': !isCheckingCloud && !cloudReachable,
+                    'is-selected':
+                      wizard.targetType === 'cloud' && cloudReachable,
+                  }"
+                  @click="chooseInitialMode('cloud')"
+                >
+                  <div class="qz-card-icon-squircle qz-icon--purple">
+                    <ion-icon :icon="cloudOutline"></ion-icon>
+                  </div>
+                  <div class="qz-choice-text">
+                    <strong>Sincronización en la nube</strong>
+                    <span v-if="isCheckingCloud">Verificando conexión...</span>
+                    <span v-else-if="!cloudReachable"
+                      >No se puede usar sin internet</span
+                    >
+                    <span v-else>
+                      Respalda y actualiza tus datos con el servidor en
+                      internet.
+                    </span>
+                  </div>
+                </button>
+              </div>
+
+              <div class="qz-maintenance-bar">
+                <span class="qz-wizard-sub">
+                  Última actualización: {{ formattedLastSync }}
+                </span>
+                <button
+                  type="button"
+                  class="qz-btn qz-btn--ghost qz-btn--sm qz-btn--pill qz-storage-trigger"
+                  @click="openStorageModal"
+                >
+                  <ion-icon :icon="folderOpenOutline"></ion-icon>
+                  <span>Administrar almacenamiento</span>
+                </button>
+              </div>
             </section>
 
             <!-- PASO 1: ¿QUÉ QUIERES HACER? -->
@@ -249,7 +324,7 @@
                       <small
                         v-else-if="!cloudReachable"
                         class="qz-target-status"
-                        >Sin conexión</small
+                        >No se puede usar sin internet</small
                       >
                     </span>
                   </span>
@@ -650,7 +725,7 @@
                       <small
                         v-else-if="!cloudReachable"
                         class="qz-target-status"
-                        >Sin conexión</small
+                        >No se puede usar sin internet</small
                       >
                       <small v-else class="qz-target-status"
                         >Archivos de la institución.</small
@@ -874,6 +949,7 @@
         :visible="showPlansModal"
         :currentPlanCode="subscriptionEntitlements?.planCode || ''"
         @close="showPlansModal = false"
+        @updated="onSubscriptionUpdated"
       />
     </ion-content>
   </ion-page>
@@ -937,7 +1013,10 @@ import {
 
 import StorageQuotaBar from "../components/StorageQuotaBar.vue";
 import SubscriptionPlansModal from "../components/SubscriptionPlansModal.vue";
-import { getSubscriptionEntitlements } from "../services/subscriptionService";
+import {
+  getSubscriptionEntitlements,
+  verifyWompiReference,
+} from "../services/subscriptionService";
 
 export default {
   name: "SyncSettingsPage",
@@ -954,7 +1033,7 @@ export default {
   },
   setup() {
     const router = useRouter();
-    const step = ref(1);
+    const step = ref(0);
     const shareMode = ref(false);
     const qrDataUrl = ref("");
     const cloudReachable = ref(true);
@@ -964,11 +1043,43 @@ export default {
     const toast = reactive({ open: false, message: "", color: "primary" });
     const subscriptionEntitlements = ref(null);
     const showPlansModal = ref(false);
-    getSubscriptionEntitlements()
-      .then((data) => {
-        subscriptionEntitlements.value = data;
-      })
-      .catch(() => {});
+    const refreshSubscriptionEntitlements = () =>
+      getSubscriptionEntitlements()
+        .then((data) => {
+          subscriptionEntitlements.value = data;
+        })
+        .catch(() => {});
+    refreshSubscriptionEntitlements();
+
+    const onSubscriptionUpdated = (entitlements) => {
+      if (entitlements) {
+        subscriptionEntitlements.value = entitlements;
+      } else {
+        refreshSubscriptionEntitlements();
+      }
+      showToast("Suscripción actualizada correctamente", "success");
+    };
+
+    try {
+      const urlParams = new URLSearchParams(window.location.search);
+      const wompiRef = urlParams.get("wompi_ref");
+      if (wompiRef) {
+        verifyWompiReference(wompiRef)
+          .then((res) => {
+            if (res?.entitlements) {
+              subscriptionEntitlements.value = res.entitlements;
+            }
+            if (res?.status === "APPROVED") {
+              showToast("Pago aprobado. Plan activado.", "success");
+            }
+          })
+          .catch((err) => {
+            console.debug("Error verificando referencia Wompi:", err);
+          });
+      }
+    } catch (err) {
+      console.debug("Error leyendo parámetros Wompi:", err);
+    }
 
     const currentUserRole = computed(() =>
       String(usuarioGet()?.rol || "").toLowerCase(),
@@ -1279,12 +1390,22 @@ export default {
         stopShareMode();
         return;
       }
-      if (step.value > 1) {
+      if (step.value > 0) {
         clearPreviousSyncResult();
         step.value -= 1;
         return;
       }
       router.back();
+    }
+
+    function chooseInitialMode(type) {
+      if (type === "cloud" && !isCheckingCloud.value && !cloudReachable.value) {
+        return;
+      }
+      clearPreviousSyncResult();
+      wizard.targetType = type;
+      persistUrls();
+      step.value = 1;
     }
 
     function goToStep(targetStep) {
@@ -1319,6 +1440,11 @@ export default {
     }
 
     async function checkCloudConnectivity() {
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        cloudReachable.value = false;
+        isCheckingCloud.value = false;
+        return;
+      }
       const url = (wizard.cloudUrl || "").trim();
       if (!url) {
         cloudReachable.value = false;
@@ -1511,7 +1637,11 @@ export default {
     }
 
     onIonViewWillEnter(async () => {
+      if (!syncState.isSyncing && !shareMode.value) {
+        step.value = 0;
+      }
       clearPreviousSyncResult();
+      refreshSubscriptionEntitlements();
       const [, , years] = await Promise.all([
         refreshSyncStatus(),
         fetchNetworkInfo(),
@@ -1542,6 +1672,7 @@ export default {
       toast,
       subscriptionEntitlements,
       showPlansModal,
+      onSubscriptionUpdated,
       canManageCloudStorage,
       storageModal,
       storagePreview,
@@ -1555,6 +1686,7 @@ export default {
       handlePreviewCleanupAction,
       handleBack,
       goToStep,
+      chooseInitialMode,
       persistUrls,
       pickDirection,
       pickTargetType,
@@ -1869,6 +2001,20 @@ export default {
   border-color: #6a5ae0;
   background: #efeefc;
   box-shadow: 0 4px 12px rgba(106, 90, 224, 0.12);
+}
+
+.qz-choice-card.is-disabled,
+.qz-choice-card:disabled {
+  opacity: 0.56;
+  cursor: not-allowed;
+  background: #f1f5f9;
+  border-color: rgba(148, 163, 184, 0.35);
+}
+
+.qz-choice-card.is-disabled:hover,
+.qz-choice-card:disabled:hover {
+  transform: none;
+  border-color: rgba(148, 163, 184, 0.35);
 }
 
 .qz-choice-text {

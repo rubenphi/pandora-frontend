@@ -650,7 +650,9 @@ axios.interceptors.response.use(
       const reqUrl = error.config?.url || "";
       const errMsg = error.response?.data?.message || "";
       const isRemoteSyncAuth =
-        reqUrl.includes("/api/sync/client/") || errMsg === "REMOTE_AUTH_REQUIRED";
+        Boolean(error.config?.skipAuthLogout) ||
+        reqUrl.includes("/api/sync/client/") ||
+        errMsg === "REMOTE_AUTH_REQUIRED";
       if (!isRemoteSyncAuth) {
         const publicPages = ["/login", "/register", "/onboarding-qr"];
         const currentPath = router.currentRoute?.value?.path || "";

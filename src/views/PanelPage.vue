@@ -395,7 +395,15 @@
               class="qz-panel-card"
               @click="navigateTo('/admin/sincronizacion')"
             >
-              <div class="qz-card-icon-squircle qz-icon--purple">
+              <div
+                class="qz-card-icon-squircle"
+                :class="
+                  syncStatusSummary.code === 'offline' ||
+                  syncStatusSummary.code === 'local'
+                    ? 'qz-icon--gray'
+                    : 'qz-icon--purple'
+                "
+              >
                 <ion-icon :icon="syncOutline"></ion-icon>
               </div>
               <div class="qz-card-text">
@@ -741,6 +749,11 @@ export default {
   color: var(--qz-color-purple-primary, #6a5ae0);
 }
 
+.qz-icon--gray {
+  background-color: #eef0f4;
+  color: #64748b;
+}
+
 .qz-icon--cyan {
   background-color: var(--qz-color-cyan-bg, #e8f9fe);
   color: var(--qz-color-cyan, #70d6f5);
@@ -841,6 +854,11 @@ export default {
     color: #a39bf0;
   }
 
+  body:not(.light) .qz-icon--gray {
+    background-color: rgba(148, 163, 184, 0.16);
+    color: #94a3b8;
+  }
+
   body:not(.light) .qz-icon--cyan {
     background-color: rgba(112, 214, 245, 0.2);
     color: #70d6f5;
@@ -920,6 +938,13 @@ export default {
 :global(.dark) .qz-icon--purple {
   background-color: rgba(124, 110, 242, 0.2);
   color: #a39bf0;
+}
+
+:global(body.dark) .qz-icon--gray,
+:global(html.dark) .qz-icon--gray,
+:global(.dark) .qz-icon--gray {
+  background-color: rgba(148, 163, 184, 0.16);
+  color: #94a3b8;
 }
 
 :global(body.dark) .qz-icon--cyan,

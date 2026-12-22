@@ -14,7 +14,11 @@
           <div>
             <h2 class="qz-modal-title">Asistente de Criterios con IA</h2>
             <p class="qz-modal-sub">
-              Genera una rúbrica con IA y pégala en formato JSON
+              {{
+                isSuperAdmin && developerMode
+                  ? 'Modo desarrollador: genera o pega criterios en JSON'
+                  : 'Genera automáticamente los criterios de evaluación para tu actividad'
+              }}
             </p>
           </div>
         </div>
@@ -29,8 +33,28 @@
         </button>
       </div>
 
-      <!-- Stepper -->
-      <div class="qz-stepper">
+      <!-- Selector de modo (Solo SuperAdmin) -->
+      <div v-if="isSuperAdmin" class="qz-mode-switcher-bar">
+        <button
+          type="button"
+          class="qz-mode-pill"
+          :class="{ 'is-active': !developerMode }"
+          @click="developerMode = false; currentStep = 1"
+        >
+          Nuestra IA
+        </button>
+        <button
+          type="button"
+          class="qz-mode-pill"
+          :class="{ 'is-active': developerMode }"
+          @click="developerMode = true"
+        >
+          Modo Desarrollador (Prompt / JSON)
+        </button>
+      </div>
+
+      <!-- Stepper (Solo en Modo Desarrollador para SuperAdmin) -->
+      <div v-if="isSuperAdmin && developerMode" class="qz-stepper">
         <button
           type="button"
           class="qz-step-item"
@@ -40,8 +64,9 @@
           <span class="qz-step-num">1</span>
           <span class="qz-step-label">Configurar</span>
         </button>
-        <div class="qz-step-line" :class="{ 'is-active': currentStep > 1 }"></div>
+        <div v-if="isSuperAdmin" class="qz-step-line" :class="{ 'is-active': currentStep > 1 }"></div>
         <button
+          v-if="isSuperAdmin"
           type="button"
           class="qz-step-item"
           :class="{ 'is-active': currentStep === 2, 'is-done': currentStep > 2 }"
@@ -57,15 +82,15 @@
           :class="{ 'is-active': currentStep === 3, 'is-done': criteriosValidos.length > 0 }"
           @click="currentStep = 3"
         >
-          <span class="qz-step-num">3</span>
+          <span class="qz-step-num">{{ isSuperAdmin ? 3 : 2 }}</span>
           <span class="qz-step-label">Pegar e Importar</span>
         </button>
       </div>
 
       <!-- Contenido -->
       <div class="qz-modal-body qz-ai-body">
-        <!-- PASO 1 -->
-        <div v-show="currentStep === 1" class="qz-step-panel">
+        <!-- PASO 1 (o Vista única en modo Nuestra IA) -->
+        <div v-show="!isSuperAdmin || !developerMode || currentStep === 1" class="qz-step-panel">
           <div class="qz-form-group">
             <label class="qz-code-label">Tema o actividad <span class="qz-required">*</span></label>
             <input
@@ -108,7 +133,7 @@
             ></textarea>
           </div>
 
-          <div class="qz-form-group">
+          <div v-if="isSuperAdmin && developerMode" class="qz-form-group">
             <label class="qz-code-label">Ejemplo de criterio (opcional)</label>
             <textarea
               v-model="wizardData.example"
@@ -118,21 +143,30 @@
             ></textarea>
           </div>
 
-          <div class="qz-step-actions">
+          <div class="qz-step-actions qz-actions-between">
+            <ai-action-button
+              label="Generar con IA ahora"
+              loading-label="Generando criterios..."
+              :cost="1"
+              :loading="isGeneratingAi"
+              :disabled="!wizardData.topic.trim()"
+              @click="handleGenerateCriteriaAi"
+            />
             <button
+              v-if="isSuperAdmin && developerMode"
               type="button"
               class="qz-action-pill-btn qz-btn--primary"
               :disabled="!wizardData.topic.trim()"
               @click="currentStep = 2"
             >
-              <span>Continuar</span>
+              <span>Continuar (Prompt)</span>
               <ion-icon :icon="arrowForwardOutline"></ion-icon>
             </button>
           </div>
         </div>
 
-        <!-- PASO 2 -->
-        <div v-show="currentStep === 2" class="qz-step-panel">
+        <!-- PASO 2 (Solo SuperAdmin Modo Desarrollador) -->
+        <div v-if="isSuperAdmin && developerMode" v-show="currentStep === 2" class="qz-step-panel">
           <div class="qz-prompt-box-wrap">
             <div class="qz-prompt-header">
               <span class="qz-prompt-badge">PROMPT OPTIMIZADO</span>
@@ -184,9 +218,9 @@
           </div>
         </div>
 
-        <!-- PASO 3 -->
-        <div v-show="currentStep === 3" class="qz-step-panel">
-          <div class="qz-form-group">
+        <!-- PASO 3 (En modo Nuestra IA se muestra directamente la previsualización al generar) -->
+        <div v-show="(isSuperAdmin && developerMode && currentStep === 3) || ((!isSuperAdmin || !developerMode) && (criteriosValidos.length > 0 || errorMessage))" class="qz-step-panel">
+          <div v-if="isSuperAdmin && developerMode" class="qz-form-group">
             <div class="qz-textarea-header">
               <label class="qz-code-label">Array de Objetos JSON</label>
               <button
@@ -212,7 +246,7 @@
             <span>{{ errorMessage }}</span>
           </div>
 
-          <div class="qz-form-group">
+          <div v-if="isSuperAdmin && developerMode" class="qz-form-group">
             <button
               type="button"
               class="qz-action-pill-btn qz-btn--primary"
@@ -263,7 +297,7 @@
             </div>
           </div>
 
-          <div class="qz-step-actions qz-actions-between" style="margin-top: 16px;">
+          <div v-if="isSuperAdmin && developerMode" class="qz-step-actions qz-actions-between" style="margin-top: 16px;">
             <button
               type="button"
               class="qz-action-pill-btn qz-btn--secondary"
@@ -282,6 +316,9 @@
 <script>
 import { ref, reactive, computed, watch } from "vue";
 import { IonModal, IonIcon, IonSpinner } from "@ionic/vue";
+import { esPlataformaSuperAdmin } from "../globalService";
+import AiActionButton from "./AiActionButton.vue";
+import { generateCriteriaWithAi } from "../services/aiService";
 import {
   closeOutline,
   copyOutline,
@@ -300,6 +337,7 @@ export default {
     IonModal,
     IonIcon,
     IonSpinner,
+    AiActionButton,
   },
   props: {
     isOpen: {
@@ -309,6 +347,26 @@ export default {
     activityTitle: {
       type: String,
       default: "",
+    },
+    activityInstructions: {
+      type: String,
+      default: "",
+    },
+    lessonTopic: {
+      type: String,
+      default: "",
+    },
+    courseName: {
+      type: String,
+      default: "",
+    },
+    areaName: {
+      type: String,
+      default: "",
+    },
+    classifications: {
+      type: Array,
+      default: () => [],
     },
   },
   emits: ["close", "import"],
@@ -411,9 +469,43 @@ export default {
       }
     };
 
+    const isSuperAdmin = computed(() => esPlataformaSuperAdmin());
+    const developerMode = ref(false);
     const textareaContent = ref("");
     const criteriosValidos = ref([]);
     const errorMessage = ref("");
+    const isGeneratingAi = ref(false);
+
+    const handleGenerateCriteriaAi = async () => {
+      if (isGeneratingAi.value || !wizardData.topic.trim()) return;
+      isGeneratingAi.value = true;
+      errorMessage.value = "";
+      try {
+        const res = await generateCriteriaWithAi({
+          topic: wizardData.topic,
+          criteriaCount: wizardData.criteriaCount,
+          totalScore: wizardData.totalScore,
+          classifications: props.classifications,
+          activityInstructions: props.activityInstructions || undefined,
+          lessonTopic: props.lessonTopic || undefined,
+          courseName: props.courseName || undefined,
+          gradeLevel: props.courseName || undefined,
+          areaName: props.areaName || undefined,
+          extraInstructions: wizardData.description || undefined,
+        });
+        if (res?.jsonText) {
+          textareaContent.value = res.jsonText;
+          procesarObjetos();
+          currentStep.value = 3;
+        }
+      } catch (err) {
+        errorMessage.value =
+          err?.response?.data?.message || "No se pudo generar criterios con IA.";
+        currentStep.value = 3;
+      } finally {
+        isGeneratingAi.value = false;
+      }
+    };
 
     const limpiarTextoJson = (raw) => {
       if (!raw) return "";
@@ -562,7 +654,11 @@ export default {
 
     return {
       currentStep,
+      isSuperAdmin,
+      developerMode,
       wizardData,
+      isGeneratingAi,
+      handleGenerateCriteriaAi,
       generatedPrompt,
       isPromptCopied,
       isImporting,
@@ -594,6 +690,34 @@ export default {
   --border-radius: 28px;
   --max-width: 680px;
   --height: auto;
+  --max-height: 90vh;
+}
+
+.qz-mode-switcher-bar {
+  display: flex;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 14px;
+  background: rgba(106, 90, 224, 0.06);
+  flex-shrink: 0;
+}
+
+.qz-mode-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(106, 90, 224, 0.2);
+  background: transparent;
+  color: var(--qz-color-text-muted, #6b6880);
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.qz-mode-pill.is-active {
+  background: var(--qz-color-purple-primary, #6a5ae0);
+  border-color: var(--qz-color-purple-primary, #6a5ae0);
+  color: #ffffff;
 }
 
 .qz-modal-sheet {
@@ -615,6 +739,7 @@ export default {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  flex-shrink: 0;
 }
 
 .qz-modal-title-wrap {
@@ -746,6 +871,10 @@ export default {
 
 .qz-ai-body {
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-right: 4px;
 }
 
 .qz-step-panel {

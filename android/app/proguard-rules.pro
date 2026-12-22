@@ -14,8 +14,33 @@
 
 # Uncomment this to preserve the line number information for
 # debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+-keepattributes SourceFile,LineNumberTable,*Annotation*,Signature,InnerClasses,EnclosingMethod
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Capacitor & plugins
+-keep class com.getcapacitor.** { *; }
+-keep @com.getcapacitor.annotation.CapacitorPlugin class * { *; }
+-keepclassmembers class * {
+    @com.getcapacitor.PluginMethod <methods>;
+}
+
+# Cordova & nodejs-mobile / capawesome nodejs
+-keep class org.apache.cordova.** { *; }
+-keep class com.janeasystems.cdvnodejsmobile.** { *; }
+-keep class io.capawesome.capacitorjs.plugins.nodejs.** { *; }
+-keepclassmembers class * {
+    native <methods>;
+}
+
+# Barcode scanner / Gson
+-keep class com.outsystems.plugins.barcode.** { *; }
+-dontwarn com.google.gson.annotations.SerializedName
+
+# WebView JS interfaces
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+
+# App & Play Billing
+-keep class com.teke.educacion.** { *; }
+-keep class com.android.billingclient.** { *; }
+-dontwarn com.google.android.gms.**

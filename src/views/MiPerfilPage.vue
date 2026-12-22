@@ -1,9 +1,12 @@
 <template>
-  <ion-page class="ion-page qz-register-page">
+  <ion-page class="ion-page qz-register-page qz-mi-perfil-page">
     <ion-header class="qz-register-header">
       <ion-toolbar class="qz-register-toolbar">
         <ion-buttons slot="start">
-          <ion-button @click="$router.push('/panel')" aria-label="Volver al panel">
+          <ion-button
+            @click="$router.push('/panel')"
+            aria-label="Volver al panel"
+          >
             <ion-icon :icon="arrowBackOutline"></ion-icon>
           </ion-button>
         </ion-buttons>
@@ -32,19 +35,33 @@
           <div class="qz-readonly-banner">
             <ion-icon :icon="shieldCheckmarkOutline"></ion-icon>
             <div>
-              <strong>Documento y rol:</strong>
+              <strong>Documento y rol: </strong>
               <span>
-                {{ documentLabel }} · Rol: {{ roleLabel }}. Solo el administrador de la institución puede modificar el documento de identidad, código o rol.
+                {{ documentLabel }} · Rol: {{ roleLabel }}. Solo el
+                administrador de la institución puede modificar el documento de
+                identidad, código o rol.
               </span>
             </div>
           </div>
 
-          <form v-if="!isStudentOnly" class="qz-form" @submit.prevent="guardarPerfil">
+          <form
+            v-if="!isStudentOnly"
+            class="qz-form"
+            @submit.prevent="guardarPerfil"
+          >
             <div class="qz-form-grid">
               <div class="qz-field-group">
-                <label class="qz-field-label">Nombre <span class="qz-required">*</span></label>
-                <div class="qz-input-box" :class="{ 'qz-input-box--focused': focusedField === 'name' }">
-                  <ion-icon :icon="personOutline" class="qz-input-icon"></ion-icon>
+                <label class="qz-field-label"
+                  >Nombre <span class="qz-required">*</span></label
+                >
+                <div
+                  class="qz-input-box"
+                  :class="{ 'qz-input-box--focused': focusedField === 'name' }"
+                >
+                  <ion-icon
+                    :icon="personOutline"
+                    class="qz-input-icon"
+                  ></ion-icon>
                   <input
                     v-model="formData.name"
                     type="text"
@@ -58,9 +75,19 @@
               </div>
 
               <div class="qz-field-group">
-                <label class="qz-field-label">Apellido <span class="qz-required">*</span></label>
-                <div class="qz-input-box" :class="{ 'qz-input-box--focused': focusedField === 'lastName' }">
-                  <ion-icon :icon="personOutline" class="qz-input-icon"></ion-icon>
+                <label class="qz-field-label"
+                  >Apellido <span class="qz-required">*</span></label
+                >
+                <div
+                  class="qz-input-box"
+                  :class="{
+                    'qz-input-box--focused': focusedField === 'lastName',
+                  }"
+                >
+                  <ion-icon
+                    :icon="personOutline"
+                    class="qz-input-icon"
+                  ></ion-icon>
                   <input
                     v-model="formData.lastName"
                     type="text"
@@ -77,8 +104,14 @@
             <div class="qz-form-grid">
               <div class="qz-field-group">
                 <label class="qz-field-label">Correo electrónico</label>
-                <div class="qz-input-box" :class="{ 'qz-input-box--focused': focusedField === 'email' }">
-                  <ion-icon :icon="mailOutline" class="qz-input-icon"></ion-icon>
+                <div
+                  class="qz-input-box"
+                  :class="{ 'qz-input-box--focused': focusedField === 'email' }"
+                >
+                  <ion-icon
+                    :icon="mailOutline"
+                    class="qz-input-icon"
+                  ></ion-icon>
                   <input
                     v-model="formData.email"
                     type="email"
@@ -92,8 +125,16 @@
 
               <div class="qz-field-group">
                 <label class="qz-field-label">Teléfono</label>
-                <div class="qz-input-box" :class="{ 'qz-input-box--focused': focusedField === 'telephone' }">
-                  <ion-icon :icon="callOutline" class="qz-input-icon"></ion-icon>
+                <div
+                  class="qz-input-box"
+                  :class="{
+                    'qz-input-box--focused': focusedField === 'telephone',
+                  }"
+                >
+                  <ion-icon
+                    :icon="callOutline"
+                    class="qz-input-icon"
+                  ></ion-icon>
                   <input
                     v-model="formData.telephone"
                     type="tel"
@@ -109,9 +150,15 @@
             </div>
 
             <div class="qz-actions-group">
-              <button type="submit" class="qz-btn qz-btn--primary" :disabled="savingProfile">
+              <button
+                type="submit"
+                class="qz-btn qz-btn--primary"
+                :disabled="savingProfile"
+              >
                 <ion-icon :icon="checkmarkOutline"></ion-icon>
-                <span>{{ savingProfile ? "Guardando..." : "Guardar datos" }}</span>
+                <span>{{
+                  savingProfile ? "Guardando..." : "Guardar datos"
+                }}</span>
               </button>
             </div>
           </form>
@@ -122,8 +169,16 @@
             <h3 class="qz-section-title">Cambiar contraseña</h3>
             <div class="qz-field-group">
               <label class="qz-field-label">Contraseña actual</label>
-              <div class="qz-input-box" :class="{ 'qz-input-box--focused': focusedField === 'currentPassword' }">
-                <ion-icon :icon="lockClosedOutline" class="qz-input-icon"></ion-icon>
+              <div
+                class="qz-input-box"
+                :class="{
+                  'qz-input-box--focused': focusedField === 'currentPassword',
+                }"
+              >
+                <ion-icon
+                  :icon="lockClosedOutline"
+                  class="qz-input-icon"
+                ></ion-icon>
                 <input
                   v-model="passwordForm.currentPassword"
                   :type="showCurrentPassword ? 'text' : 'password'"
@@ -138,7 +193,9 @@
                   @click="showCurrentPassword = !showCurrentPassword"
                   aria-label="Mostrar u ocultar contraseña actual"
                 >
-                  <ion-icon :icon="showCurrentPassword ? eyeOffOutline : eyeOutline"></ion-icon>
+                  <ion-icon
+                    :icon="showCurrentPassword ? eyeOffOutline : eyeOutline"
+                  ></ion-icon>
                 </button>
               </div>
             </div>
@@ -146,8 +203,16 @@
             <div class="qz-form-grid">
               <div class="qz-field-group">
                 <label class="qz-field-label">Nueva contraseña</label>
-                <div class="qz-input-box" :class="{ 'qz-input-box--focused': focusedField === 'newPassword' }">
-                  <ion-icon :icon="lockClosedOutline" class="qz-input-icon"></ion-icon>
+                <div
+                  class="qz-input-box"
+                  :class="{
+                    'qz-input-box--focused': focusedField === 'newPassword',
+                  }"
+                >
+                  <ion-icon
+                    :icon="lockClosedOutline"
+                    class="qz-input-icon"
+                  ></ion-icon>
                   <input
                     v-model="passwordForm.newPassword"
                     :type="showNewPassword ? 'text' : 'password'"
@@ -162,15 +227,25 @@
                     @click="showNewPassword = !showNewPassword"
                     aria-label="Mostrar u ocultar nueva contraseña"
                   >
-                    <ion-icon :icon="showNewPassword ? eyeOffOutline : eyeOutline"></ion-icon>
+                    <ion-icon
+                      :icon="showNewPassword ? eyeOffOutline : eyeOutline"
+                    ></ion-icon>
                   </button>
                 </div>
               </div>
 
               <div class="qz-field-group">
                 <label class="qz-field-label">Confirmar nueva contraseña</label>
-                <div class="qz-input-box" :class="{ 'qz-input-box--focused': focusedField === 'confirmPassword' }">
-                  <ion-icon :icon="lockClosedOutline" class="qz-input-icon"></ion-icon>
+                <div
+                  class="qz-input-box"
+                  :class="{
+                    'qz-input-box--focused': focusedField === 'confirmPassword',
+                  }"
+                >
+                  <ion-icon
+                    :icon="lockClosedOutline"
+                    class="qz-input-icon"
+                  ></ion-icon>
                   <input
                     v-model="passwordForm.confirmPassword"
                     :type="showNewPassword ? 'text' : 'password'"
@@ -184,11 +259,21 @@
             </div>
 
             <div class="qz-actions-group">
-              <button type="submit" class="qz-btn qz-btn--secondary" :disabled="savingPassword">
+              <button
+                type="submit"
+                class="qz-btn qz-btn--secondary"
+                :disabled="savingPassword"
+              >
                 <ion-icon :icon="keyOutline"></ion-icon>
-                <span>{{ savingPassword ? "Actualizando..." : "Actualizar contraseña" }}</span>
+                <span>{{
+                  savingPassword ? "Actualizando..." : "Actualizar contraseña"
+                }}</span>
               </button>
-              <button type="button" class="qz-btn qz-btn--ghost" @click="$router.push('/panel')">
+              <button
+                type="button"
+                class="qz-btn qz-btn--ghost"
+                @click="$router.push('/panel')"
+              >
                 Volver al panel
               </button>
             </div>
@@ -311,7 +396,9 @@ export default {
     });
 
     const documentLabel = computed(() => {
-      return profileMeta.value.document || profileMeta.value.code || "Sin documento";
+      return (
+        profileMeta.value.document || profileMeta.value.code || "Sin documento"
+      );
     });
 
     const filterNumericTelephone = (event) => {
@@ -380,7 +467,7 @@ export default {
               lastName: updated.lastName ?? payload.lastName,
               email: updated.email ?? payload.email,
               telephone: updated.telephone ?? payload.telephone,
-            })
+            }),
           );
         } catch (err) {
           console.warn("No se pudo sincronizar usuario en localStorage", err);
@@ -398,18 +485,26 @@ export default {
     };
 
     const cambiarContrasena = async () => {
-      if (!passwordForm.value.currentPassword || !passwordForm.value.newPassword) {
-        errorMessage.value = "Ingresa tu contraseña actual y la nueva contraseña.";
+      if (
+        !passwordForm.value.currentPassword ||
+        !passwordForm.value.newPassword
+      ) {
+        errorMessage.value =
+          "Ingresa tu contraseña actual y la nueva contraseña.";
         isErrorToastOpen.value = true;
         return;
       }
       if (passwordForm.value.newPassword.length < 4) {
-        errorMessage.value = "La nueva contraseña debe tener al menos 4 caracteres.";
+        errorMessage.value =
+          "La nueva contraseña debe tener al menos 4 caracteres.";
         isErrorToastOpen.value = true;
         return;
       }
-      if (passwordForm.value.newPassword !== passwordForm.value.confirmPassword) {
-        errorMessage.value = "La confirmación de la nueva contraseña no coincide.";
+      if (
+        passwordForm.value.newPassword !== passwordForm.value.confirmPassword
+      ) {
+        errorMessage.value =
+          "La confirmación de la nueva contraseña no coincide.";
         isErrorToastOpen.value = true;
         return;
       }
@@ -422,7 +517,7 @@ export default {
             currentPassword: passwordForm.value.currentPassword,
             newPassword: passwordForm.value.newPassword,
           },
-          tokenHeader()
+          tokenHeader(),
         );
         passwordForm.value = {
           currentPassword: "",
@@ -480,19 +575,19 @@ export default {
 
 <style scoped>
 .qz-register-page {
-  --background: var(--qz-color-purple-bg, #EFEEFC);
-  background-color: var(--qz-color-purple-bg, #EFEEFC);
+  --background: var(--qz-color-purple-bg, #efeefc);
+  background-color: var(--qz-color-purple-bg, #efeefc);
 }
 
 .qz-register-toolbar {
-  --background: #FFFFFF;
-  --color: #0C092A;
+  --background: #ffffff;
+  --color: #0c092a;
   --border-color: rgba(106, 90, 224, 0.12);
 }
 
 .qz-register-content {
-  --background: var(--qz-color-purple-bg, #EFEEFC);
-  font-family: var(--qz-font-family, 'Rubik', sans-serif);
+  --background: var(--qz-color-purple-bg, #efeefc);
+  font-family: var(--qz-font-family, "Rubik", sans-serif);
 }
 
 .qz-auth-wrapper {
@@ -505,7 +600,7 @@ export default {
 
 .qz-auth-card {
   width: 100%;
-  background: #FFFFFF;
+  background: #ffffff;
   border-radius: 24px;
   padding: 28px 24px;
   box-shadow: 0 10px 30px rgba(106, 90, 224, 0.08);
@@ -524,7 +619,7 @@ export default {
   padding: 6px 14px;
   border-radius: 999px;
   background: rgba(106, 90, 224, 0.1);
-  color: #6A5AE0;
+  color: #6a5ae0;
   font-size: 13px;
   font-weight: 600;
   margin-bottom: 10px;
@@ -534,13 +629,13 @@ export default {
   margin: 0 0 6px;
   font-size: 22px;
   font-weight: 700;
-  color: #0C092A;
+  color: #0c092a;
 }
 
 .qz-welcome-subtitle {
   margin: 0;
   font-size: 14px;
-  color: #64637B;
+  color: #64637b;
 }
 
 .qz-readonly-banner {
@@ -550,16 +645,16 @@ export default {
   padding: 12px 14px;
   margin-bottom: 18px;
   border-radius: 14px;
-  background: #F6F5FF;
+  background: #f6f5ff;
   border: 1px solid rgba(106, 90, 224, 0.18);
-  color: #3D3960;
+  color: #3d3960;
   font-size: 13px;
   line-height: 1.4;
 }
 
 .qz-readonly-banner ion-icon {
   font-size: 20px;
-  color: #6A5AE0;
+  color: #6a5ae0;
   flex-shrink: 0;
   margin-top: 2px;
 }
@@ -585,11 +680,11 @@ export default {
 .qz-field-label {
   font-size: 13px;
   font-weight: 600;
-  color: #2C294B;
+  color: #2c294b;
 }
 
 .qz-required {
-  color: #E53935;
+  color: #e53935;
 }
 
 .qz-input-box {
@@ -599,19 +694,19 @@ export default {
   padding: 0 14px;
   height: 46px;
   border-radius: 14px;
-  background: #F7F7FC;
+  background: #f7f7fc;
   border: 1.5px solid rgba(106, 90, 224, 0.15);
   transition: border-color 0.2s ease, background 0.2s ease;
 }
 
 .qz-input-box--focused {
-  border-color: #6A5AE0;
-  background: #FFFFFF;
+  border-color: #6a5ae0;
+  background: #ffffff;
 }
 
 .qz-input-icon {
   font-size: 18px;
-  color: #6A5AE0;
+  color: #6a5ae0;
   flex-shrink: 0;
 }
 
@@ -621,14 +716,14 @@ export default {
   outline: none;
   background: transparent;
   font-size: 14px;
-  color: #0C092A;
+  color: #0c092a;
 }
 
 .qz-eye-btn {
   background: transparent;
   border: none;
   cursor: pointer;
-  color: #64637B;
+  color: #64637b;
   display: flex;
   align-items: center;
   padding: 4px;
@@ -644,7 +739,7 @@ export default {
   margin: 0;
   font-size: 16px;
   font-weight: 700;
-  color: #0C092A;
+  color: #0c092a;
 }
 
 .qz-actions-group {
@@ -669,23 +764,409 @@ export default {
 }
 
 .qz-btn--primary {
-  background: #6A5AE0;
-  color: #FFFFFF;
+  background: #6a5ae0;
+  color: #ffffff;
 }
 
 .qz-btn--secondary {
-  background: #2C294B;
-  color: #FFFFFF;
+  background: #2c294b;
+  color: #ffffff;
 }
 
 .qz-btn--ghost {
   background: transparent;
-  color: #64637B;
+  color: #64637b;
   border: 1px solid rgba(100, 99, 123, 0.25);
 }
 
 .qz-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+</style>
+
+<style>
+/* ==========================================================================
+   MODO OSCURO ENCAPSULADO POR .qz-mi-perfil-page
+   (Sin scoped para evitar que Vue CLI trunque :global(...) y
+   para alcanzar los nodos Shadow DOM de ion-header / ion-toolbar)
+   ========================================================================== */
+.qz-mi-perfil-page ion-header.qz-register-header,
+.qz-mi-perfil-page ion-toolbar.qz-register-toolbar {
+  background: #ffffff !important;
+  --background: #ffffff !important;
+  --color: #0c092a !important;
+  color: #0c092a !important;
+}
+
+.qz-mi-perfil-page ion-toolbar.qz-register-toolbar::part(background) {
+  background: #ffffff !important;
+}
+
+body.dark .qz-mi-perfil-page,
+html.dark .qz-mi-perfil-page,
+.dark .qz-mi-perfil-page,
+:root[data-theme="dark"] .qz-mi-perfil-page,
+body.dark .qz-mi-perfil-page .qz-register-content,
+html.dark .qz-mi-perfil-page .qz-register-content,
+.dark .qz-mi-perfil-page .qz-register-content,
+:root[data-theme="dark"] .qz-mi-perfil-page .qz-register-content {
+  --background: #110d26;
+  background-color: #110d26;
+}
+
+body.dark .qz-mi-perfil-page ion-header.qz-register-header,
+html.dark .qz-mi-perfil-page ion-header.qz-register-header,
+.dark .qz-mi-perfil-page ion-header.qz-register-header,
+:root[data-theme="dark"] .qz-mi-perfil-page ion-header.qz-register-header,
+body.dark .qz-mi-perfil-page ion-toolbar.qz-register-toolbar,
+html.dark .qz-mi-perfil-page ion-toolbar.qz-register-toolbar,
+.dark .qz-mi-perfil-page ion-toolbar.qz-register-toolbar,
+:root[data-theme="dark"] .qz-mi-perfil-page ion-toolbar.qz-register-toolbar {
+  background: #1d1838 !important;
+  --background: #1d1838 !important;
+  --color: #f7f7fd !important;
+  color: #f7f7fd !important;
+  --border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+body.dark .qz-mi-perfil-page ion-toolbar.qz-register-toolbar::part(background),
+html.dark .qz-mi-perfil-page ion-toolbar.qz-register-toolbar::part(background),
+.dark .qz-mi-perfil-page ion-toolbar.qz-register-toolbar::part(background),
+:root[data-theme="dark"]
+  .qz-mi-perfil-page
+  ion-toolbar.qz-register-toolbar::part(background) {
+  background: #1d1838 !important;
+}
+
+body.dark .qz-mi-perfil-page ion-toolbar.qz-register-toolbar ion-title,
+html.dark .qz-mi-perfil-page ion-toolbar.qz-register-toolbar ion-title,
+.dark .qz-mi-perfil-page ion-toolbar.qz-register-toolbar ion-title,
+:root[data-theme="dark"]
+  .qz-mi-perfil-page
+  ion-toolbar.qz-register-toolbar
+  ion-title,
+body.dark .qz-mi-perfil-page ion-toolbar.qz-register-toolbar .toolbar-title,
+html.dark .qz-mi-perfil-page ion-toolbar.qz-register-toolbar .toolbar-title,
+.dark .qz-mi-perfil-page ion-toolbar.qz-register-toolbar .toolbar-title,
+:root[data-theme="dark"]
+  .qz-mi-perfil-page
+  ion-toolbar.qz-register-toolbar
+  .toolbar-title,
+body.dark .qz-mi-perfil-page ion-toolbar.qz-register-toolbar ion-button,
+html.dark .qz-mi-perfil-page ion-toolbar.qz-register-toolbar ion-button,
+.dark .qz-mi-perfil-page ion-toolbar.qz-register-toolbar ion-button,
+:root[data-theme="dark"]
+  .qz-mi-perfil-page
+  ion-toolbar.qz-register-toolbar
+  ion-button {
+  color: #f7f7fd !important;
+  --color: #f7f7fd !important;
+}
+
+body.dark .qz-mi-perfil-page .qz-auth-card,
+html.dark .qz-mi-perfil-page .qz-auth-card,
+.dark .qz-mi-perfil-page .qz-auth-card,
+:root[data-theme="dark"] .qz-mi-perfil-page .qz-auth-card {
+  background: #1d1838;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 16px 40px -8px rgba(0, 0, 0, 0.55),
+    0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+body.dark .qz-mi-perfil-page .qz-badge-pill,
+html.dark .qz-mi-perfil-page .qz-badge-pill,
+.dark .qz-mi-perfil-page .qz-badge-pill,
+:root[data-theme="dark"] .qz-mi-perfil-page .qz-badge-pill {
+  background: rgba(124, 110, 242, 0.18);
+  color: #a39bf0;
+}
+
+body.dark .qz-mi-perfil-page .qz-welcome-title,
+html.dark .qz-mi-perfil-page .qz-welcome-title,
+.dark .qz-mi-perfil-page .qz-welcome-title,
+:root[data-theme="dark"] .qz-mi-perfil-page .qz-welcome-title,
+body.dark .qz-mi-perfil-page .qz-section-title,
+html.dark .qz-mi-perfil-page .qz-section-title,
+.dark .qz-mi-perfil-page .qz-section-title,
+:root[data-theme="dark"] .qz-mi-perfil-page .qz-section-title,
+body.dark .qz-mi-perfil-page .qz-field-label,
+html.dark .qz-mi-perfil-page .qz-field-label,
+.dark .qz-mi-perfil-page .qz-field-label,
+:root[data-theme="dark"] .qz-mi-perfil-page .qz-field-label {
+  color: #f7f7fd;
+}
+
+body.dark .qz-mi-perfil-page .qz-welcome-subtitle,
+html.dark .qz-mi-perfil-page .qz-welcome-subtitle,
+.dark .qz-mi-perfil-page .qz-welcome-subtitle,
+:root[data-theme="dark"] .qz-mi-perfil-page .qz-welcome-subtitle {
+  color: #9e9bb8;
+}
+
+body.dark .qz-mi-perfil-page .qz-readonly-banner,
+html.dark .qz-mi-perfil-page .qz-readonly-banner,
+.dark .qz-mi-perfil-page .qz-readonly-banner,
+:root[data-theme="dark"] .qz-mi-perfil-page .qz-readonly-banner {
+  background: #17132e;
+  border-color: rgba(124, 110, 242, 0.28);
+  color: #d7d4ee;
+}
+
+body.dark .qz-mi-perfil-page .qz-readonly-banner strong,
+html.dark .qz-mi-perfil-page .qz-readonly-banner strong,
+.dark .qz-mi-perfil-page .qz-readonly-banner strong,
+:root[data-theme="dark"] .qz-mi-perfil-page .qz-readonly-banner strong {
+  color: #f7f7fd;
+}
+
+body.dark .qz-mi-perfil-page .qz-readonly-banner ion-icon,
+html.dark .qz-mi-perfil-page .qz-readonly-banner ion-icon,
+.dark .qz-mi-perfil-page .qz-readonly-banner ion-icon,
+:root[data-theme="dark"] .qz-mi-perfil-page .qz-readonly-banner ion-icon {
+  color: #a39bf0;
+}
+
+body.dark .qz-mi-perfil-page .qz-input-box,
+html.dark .qz-mi-perfil-page .qz-input-box,
+.dark .qz-mi-perfil-page .qz-input-box,
+:root[data-theme="dark"] .qz-mi-perfil-page .qz-input-box {
+  background: #17132e;
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+body.dark .qz-mi-perfil-page .qz-input-box--focused,
+html.dark .qz-mi-perfil-page .qz-input-box--focused,
+.dark .qz-mi-perfil-page .qz-input-box--focused,
+:root[data-theme="dark"] .qz-mi-perfil-page .qz-input-box--focused {
+  background: #1e193c;
+  border-color: #7c6ef2;
+  box-shadow: 0 0 0 4px rgba(124, 110, 242, 0.22);
+}
+
+body.dark .qz-mi-perfil-page .qz-input-icon,
+html.dark .qz-mi-perfil-page .qz-input-icon,
+.dark .qz-mi-perfil-page .qz-input-icon,
+:root[data-theme="dark"] .qz-mi-perfil-page .qz-input-icon,
+body.dark .qz-mi-perfil-page .qz-eye-btn,
+html.dark .qz-mi-perfil-page .qz-eye-btn,
+.dark .qz-mi-perfil-page .qz-eye-btn,
+:root[data-theme="dark"] .qz-mi-perfil-page .qz-eye-btn {
+  color: #9e9bb8;
+}
+
+body.dark .qz-mi-perfil-page .qz-input-box--focused .qz-input-icon,
+html.dark .qz-mi-perfil-page .qz-input-box--focused .qz-input-icon,
+.dark .qz-mi-perfil-page .qz-input-box--focused .qz-input-icon,
+:root[data-theme="dark"]
+  .qz-mi-perfil-page
+  .qz-input-box--focused
+  .qz-input-icon,
+body.dark .qz-mi-perfil-page .qz-eye-btn:hover,
+html.dark .qz-mi-perfil-page .qz-eye-btn:hover,
+.dark .qz-mi-perfil-page .qz-eye-btn:hover,
+:root[data-theme="dark"] .qz-mi-perfil-page .qz-eye-btn:hover {
+  color: #7c6ef2;
+}
+
+body.dark .qz-mi-perfil-page .qz-native-input,
+html.dark .qz-mi-perfil-page .qz-native-input,
+.dark .qz-mi-perfil-page .qz-native-input,
+:root[data-theme="dark"] .qz-mi-perfil-page .qz-native-input {
+  color: #f7f7fd;
+  color-scheme: dark;
+}
+
+body.dark .qz-mi-perfil-page .qz-native-input::placeholder,
+html.dark .qz-mi-perfil-page .qz-native-input::placeholder,
+.dark .qz-mi-perfil-page .qz-native-input::placeholder,
+:root[data-theme="dark"] .qz-mi-perfil-page .qz-native-input::placeholder {
+  color: #6e6b8b;
+}
+
+body.dark .qz-mi-perfil-page .qz-native-input:-webkit-autofill,
+html.dark .qz-mi-perfil-page .qz-native-input:-webkit-autofill,
+.dark .qz-mi-perfil-page .qz-native-input:-webkit-autofill,
+:root[data-theme="dark"] .qz-mi-perfil-page .qz-native-input:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px #17132e inset !important;
+  -webkit-text-fill-color: #f7f7fd !important;
+  caret-color: #f7f7fd;
+}
+
+body.dark .qz-mi-perfil-page .qz-divider,
+html.dark .qz-mi-perfil-page .qz-divider,
+.dark .qz-mi-perfil-page .qz-divider,
+:root[data-theme="dark"] .qz-mi-perfil-page .qz-divider {
+  border-top-color: rgba(255, 255, 255, 0.1);
+}
+
+body.dark .qz-mi-perfil-page .qz-btn--primary,
+html.dark .qz-mi-perfil-page .qz-btn--primary,
+.dark .qz-mi-perfil-page .qz-btn--primary,
+:root[data-theme="dark"] .qz-mi-perfil-page .qz-btn--primary {
+  background: #7c6ef2;
+}
+
+body.dark .qz-mi-perfil-page .qz-btn--secondary,
+html.dark .qz-mi-perfil-page .qz-btn--secondary,
+.dark .qz-mi-perfil-page .qz-btn--secondary,
+:root[data-theme="dark"] .qz-mi-perfil-page .qz-btn--secondary {
+  background: rgba(124, 110, 242, 0.22);
+  color: #f7f7fd;
+  border: 1px solid rgba(124, 110, 242, 0.35);
+}
+
+body.dark .qz-mi-perfil-page .qz-btn--ghost,
+html.dark .qz-mi-perfil-page .qz-btn--ghost,
+.dark .qz-mi-perfil-page .qz-btn--ghost,
+:root[data-theme="dark"] .qz-mi-perfil-page .qz-btn--ghost {
+  background: #252048;
+  color: #f7f7fd;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+body.dark .qz-mi-perfil-page .qz-btn--ghost:hover,
+html.dark .qz-mi-perfil-page .qz-btn--ghost:hover,
+.dark .qz-mi-perfil-page .qz-btn--ghost:hover,
+:root[data-theme="dark"] .qz-mi-perfil-page .qz-btn--ghost:hover {
+  background: #2c2654;
+  border-color: #7c6ef2;
+  color: #a39bf0;
+}
+
+@media (prefers-color-scheme: dark) {
+  body:not(.light) .qz-mi-perfil-page,
+  body:not(.light) .qz-mi-perfil-page .qz-register-content {
+    --background: #110d26;
+    background-color: #110d26;
+  }
+
+  body:not(.light) .qz-mi-perfil-page ion-header.qz-register-header,
+  body:not(.light) .qz-mi-perfil-page ion-toolbar.qz-register-toolbar {
+    background: #1d1838 !important;
+    --background: #1d1838 !important;
+    --color: #f7f7fd !important;
+    color: #f7f7fd !important;
+    --border-color: rgba(255, 255, 255, 0.08) !important;
+  }
+
+  body:not(.light)
+    .qz-mi-perfil-page
+    ion-toolbar.qz-register-toolbar::part(background) {
+    background: #1d1838 !important;
+  }
+
+  body:not(.light) .qz-mi-perfil-page ion-toolbar.qz-register-toolbar ion-title,
+  body:not(.light)
+    .qz-mi-perfil-page
+    ion-toolbar.qz-register-toolbar
+    .toolbar-title,
+  body:not(.light)
+    .qz-mi-perfil-page
+    ion-toolbar.qz-register-toolbar
+    ion-button {
+    color: #f7f7fd !important;
+    --color: #f7f7fd !important;
+  }
+
+  body:not(.light) .qz-mi-perfil-page .qz-auth-card {
+    background: #1d1838;
+    border-color: rgba(255, 255, 255, 0.08);
+    box-shadow: 0 16px 40px -8px rgba(0, 0, 0, 0.55),
+      0 2px 8px rgba(0, 0, 0, 0.25);
+  }
+
+  body:not(.light) .qz-mi-perfil-page .qz-badge-pill {
+    background: rgba(124, 110, 242, 0.18);
+    color: #a39bf0;
+  }
+
+  body:not(.light) .qz-mi-perfil-page .qz-welcome-title,
+  body:not(.light) .qz-mi-perfil-page .qz-section-title,
+  body:not(.light) .qz-mi-perfil-page .qz-field-label {
+    color: #f7f7fd;
+  }
+
+  body:not(.light) .qz-mi-perfil-page .qz-welcome-subtitle {
+    color: #9e9bb8;
+  }
+
+  body:not(.light) .qz-mi-perfil-page .qz-readonly-banner {
+    background: #17132e;
+    border-color: rgba(124, 110, 242, 0.28);
+    color: #d7d4ee;
+  }
+
+  body:not(.light) .qz-mi-perfil-page .qz-readonly-banner strong {
+    color: #f7f7fd;
+  }
+
+  body:not(.light) .qz-mi-perfil-page .qz-readonly-banner ion-icon {
+    color: #a39bf0;
+  }
+
+  body:not(.light) .qz-mi-perfil-page .qz-input-box {
+    background: #17132e;
+    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  }
+
+  body:not(.light) .qz-mi-perfil-page .qz-input-box--focused {
+    background: #1e193c;
+    border-color: #7c6ef2;
+    box-shadow: 0 0 0 4px rgba(124, 110, 242, 0.22);
+  }
+
+  body:not(.light) .qz-mi-perfil-page .qz-input-icon,
+  body:not(.light) .qz-mi-perfil-page .qz-eye-btn {
+    color: #9e9bb8;
+  }
+
+  body:not(.light) .qz-mi-perfil-page .qz-input-box--focused .qz-input-icon,
+  body:not(.light) .qz-mi-perfil-page .qz-eye-btn:hover {
+    color: #7c6ef2;
+  }
+
+  body:not(.light) .qz-mi-perfil-page .qz-native-input {
+    color: #f7f7fd;
+    color-scheme: dark;
+  }
+
+  body:not(.light) .qz-mi-perfil-page .qz-native-input::placeholder {
+    color: #6e6b8b;
+  }
+
+  body:not(.light) .qz-mi-perfil-page .qz-native-input:-webkit-autofill {
+    -webkit-box-shadow: 0 0 0 1000px #17132e inset !important;
+    -webkit-text-fill-color: #f7f7fd !important;
+    caret-color: #f7f7fd;
+  }
+
+  body:not(.light) .qz-mi-perfil-page .qz-divider {
+    border-top-color: rgba(255, 255, 255, 0.1);
+  }
+
+  body:not(.light) .qz-mi-perfil-page .qz-btn--primary {
+    background: #7c6ef2;
+  }
+
+  body:not(.light) .qz-mi-perfil-page .qz-btn--secondary {
+    background: rgba(124, 110, 242, 0.22);
+    color: #f7f7fd;
+    border: 1px solid rgba(124, 110, 242, 0.35);
+  }
+
+  body:not(.light) .qz-mi-perfil-page .qz-btn--ghost {
+    background: #252048;
+    color: #f7f7fd;
+    border-color: rgba(255, 255, 255, 0.14);
+  }
+
+  body:not(.light) .qz-mi-perfil-page .qz-btn--ghost:hover {
+    background: #2c2654;
+    border-color: #7c6ef2;
+    color: #a39bf0;
+  }
 }
 </style>

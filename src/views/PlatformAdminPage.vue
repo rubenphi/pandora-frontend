@@ -967,21 +967,26 @@ export default {
 
 :global(body.dark) .qz-panel-page,
 :global(html.dark) .qz-panel-page,
+:global(.dark) .qz-panel-page,
 :global(body.dark) .qz-panel-content,
-:global(html.dark) .qz-panel-content {
+:global(html.dark) .qz-panel-content,
+:global(.dark) .qz-panel-content {
   background-color: #17132c;
   --background: #17132c;
 }
 
 :global(body.dark) .qz-panel-hero,
-:global(html.dark) .qz-panel-hero {
+:global(html.dark) .qz-panel-hero,
+:global(.dark) .qz-panel-hero {
   background: linear-gradient(180deg, #3c328a 0%, #241d42 85%, #17132c 100%);
 }
 
 :global(body.dark) .qz-sync-card,
 :global(html.dark) .qz-sync-card,
+:global(.dark) .qz-sync-card,
 :global(body.dark) .qz-btn-ghost,
-:global(html.dark) .qz-btn-ghost {
+:global(html.dark) .qz-btn-ghost,
+:global(.dark) .qz-btn-ghost {
   background: #241d42;
   border-color: rgba(255, 255, 255, 0.12);
   color: #f7f7fd;
@@ -989,19 +994,123 @@ export default {
 
 :global(body.dark) .qz-inst-card,
 :global(html.dark) .qz-inst-card,
+:global(.dark) .qz-inst-card,
 :global(body.dark) .qz-input,
-:global(html.dark) .qz-input {
+:global(html.dark) .qz-input,
+:global(.dark) .qz-input {
   background: #1d1738;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #f7f7fd;
+}
+
+:global(body.dark) .qz-inst-card.is-active,
+:global(html.dark) .qz-inst-card.is-active,
+:global(.dark) .qz-inst-card.is-active {
+  background: #2b2354;
+  border-color: #8375f2;
+  color: #ffffff;
+}
+
+:global(body.dark) .qz-inline-panel,
+:global(html.dark) .qz-inline-panel,
+:global(.dark) .qz-inline-panel {
+  background: #17122e;
   border-color: rgba(255, 255, 255, 0.12);
   color: #f7f7fd;
 }
 
+:global(body.dark) .qz-admin-row,
+:global(html.dark) .qz-admin-row,
+:global(.dark) .qz-admin-row {
+  background: rgba(131, 117, 242, 0.16);
+  color: #f7f7fd;
+}
+
+:global(body.dark) .qz-btn-secondary,
+:global(html.dark) .qz-btn-secondary,
+:global(.dark) .qz-btn-secondary {
+  background: rgba(131, 117, 242, 0.22);
+  border-color: rgba(131, 117, 242, 0.45);
+  color: #e2defe;
+}
+
 :global(body.dark) .qz-sync-card-title,
 :global(html.dark) .qz-sync-card-title,
+:global(.dark) .qz-sync-card-title,
 :global(body.dark) .qz-inst-meta,
 :global(html.dark) .qz-inst-meta,
+:global(.dark) .qz-inst-meta,
 :global(body.dark) .qz-inline-title,
-:global(html.dark) .qz-inline-title {
+:global(html.dark) .qz-inline-title,
+:global(.dark) .qz-inline-title {
   color: #ffffff;
+}
+
+:global(body.dark) .qz-inst-stats,
+:global(html.dark) .qz-inst-stats,
+:global(.dark) .qz-inst-stats,
+:global(body.dark) .qz-inst-owner,
+:global(html.dark) .qz-inst-owner,
+:global(.dark) .qz-inst-owner,
+:global(body.dark) .qz-field-label,
+:global(html.dark) .qz-field-label,
+:global(.dark) .qz-field-label,
+:global(body.dark) .qz-sync-card-sub,
+:global(html.dark) .qz-sync-card-sub,
+:global(.dark) .qz-sync-card-sub {
+  color: #b7b4d4;
+}
+
+@media (prefers-color-scheme: dark) {
+  .qz-panel-page,
+  .qz-panel-content {
+    background-color: #17132c;
+    --background: #17132c;
+  }
+  .qz-panel-hero {
+    background: linear-gradient(180deg, #3c328a 0%, #241d42 85%, #17132c 100%);
+  }
+  .qz-sync-card,
+  .qz-btn-ghost {
+    background: #241d42;
+    border-color: rgba(255, 255, 255, 0.12);
+    color: #f7f7fd;
+  }
+  .qz-inst-card,
+  .qz-input {
+    background: #1d1738;
+    border-color: rgba(255, 255, 255, 0.14);
+    color: #f7f7fd;
+  }
+  .qz-inst-card.is-active {
+    background: #2b2354;
+    border-color: #8375f2;
+    color: #ffffff;
+  }
+  .qz-inline-panel {
+    background: #17122e;
+    border-color: rgba(255, 255, 255, 0.12);
+    color: #f7f7fd;
+  }
+  .qz-admin-row {
+    background: rgba(131, 117, 242, 0.16);
+    color: #f7f7fd;
+  }
+  .qz-btn-secondary {
+    background: rgba(131, 117, 242, 0.22);
+    border-color: rgba(131, 117, 242, 0.45);
+    color: #e2defe;
+  }
+  .qz-sync-card-title,
+  .qz-inst-meta,
+  .qz-inline-title {
+    color: #ffffff;
+  }
+  .qz-inst-stats,
+  .qz-inst-owner,
+  .qz-field-label,
+  .qz-sync-card-sub {
+    color: #b7b4d4;
+  }
 }
 </style>

@@ -109,7 +109,7 @@ import {
   onIonViewWillEnter,
 } from "@ionic/vue";
 import { ref, computed, onMounted, watch } from "vue";
-import { tokenHeader, usuarioGet } from "../globalService";
+import { clearSessionPreservingDeviceConfig, tokenHeader, usuarioGet } from "../globalService";
 import router from "../router";
 import {
   exitOutline,
@@ -283,14 +283,8 @@ export default {
 
     const salir = () => {
       blurActiveElement();
-      const periodoSelected = JSON.parse(
-        localStorage.getItem("periodoSelected"),
-      );
-      localStorage.clear();
+      clearSessionPreservingDeviceConfig({ preservePeriodoSelected: true });
       resetDemoLock();
-      localStorage.setItem("periodoSelected", JSON.stringify(periodoSelected));
-      localStorage.removeItem("miembros");
-      localStorage.removeItem("notas");
       router.push("/login");
     };
 

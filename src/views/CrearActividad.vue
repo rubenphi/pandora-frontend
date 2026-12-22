@@ -197,6 +197,27 @@
                 </p>
               </div>
             </div>
+            <div class="qz-ai-inline-box">
+              <label class="qz-ai-inline-label">Asistente IA para instrucciones</label>
+              <div class="qz-ai-inline-row">
+                <input
+                  v-model.trim="aiInstructionPrompt"
+                  type="text"
+                  class="qz-text-input"
+                  placeholder="Indicación opcional (si se deja vacío usa el título de la actividad)"
+                />
+                <div class="qz-ai-buttons-pair">
+                  <ai-action-button
+                    :label="activityForm.instructions ? 'Mejorar instrucciones' : 'Generar instrucciones'"
+                    loading-label="Redactando..."
+                    :cost="1"
+                    :loading="isGeneratingAi"
+                    :disabled="!aiInstructionPrompt && !activityForm.title && !lessonDetails?.topic"
+                    @click="handleGenerateAiInstructions"
+                  />
+                </div>
+              </div>
+            </div>
             <div class="qz-editor-container">
               <tiptap-editor v-model="activityForm.instructions" />
             </div>
@@ -253,6 +274,8 @@ import {
   schoolOutline,
 } from "ionicons/icons";
 import TiptapEditor from "../components/TiptapEditor.vue";
+import AiActionButton from "../components/AiActionButton.vue";
+import { generateActivityInstructionsWithAi } from "../services/aiService";
 
 export default {
   name: "CrearActividad",
@@ -265,6 +288,7 @@ export default {
     IonToggle,
     IonSpinner,
     TiptapEditor,
+    AiActionButton,
   },
   setup() {
     const router = useRouter();
@@ -363,6 +387,42 @@ export default {
       }
     };
 
+    const isGeneratingAi = ref(false);
+    const aiInstructionPrompt = ref("");
+
+    const handleGenerateAiInstructions = async () => {
+      if (isGeneratingAi.value) return;
+      const topic =
+        aiInstructionPrompt.value ||
+        activityForm.value.title ||
+        lessonDetails.value?.topic;
+      if (!topic) return;
+      isGeneratingAi.value = true;
+      try {
+        const res = await generateActivityInstructionsWithAi({
+          title: activityForm.value.title,
+          topic,
+          courseName: lessonDetails.value?.course?.name,
+          gradeLevel:
+            lessonDetails.value?.course?.grade?.name ||
+            lessonDetails.value?.course?.name,
+          areaName: lessonDetails.value?.area?.name,
+          existingInstructions: activityForm.value.instructions || undefined,
+          mode: activityForm.value.instructions ? "improve" : "generate",
+        });
+        if (res?.html) {
+          activityForm.value.instructions = res.html;
+        }
+      } catch (err) {
+        alert(
+          err?.response?.data?.message ||
+            "No se pudieron generar instrucciones con IA."
+        );
+      } finally {
+        isGeneratingAi.value = false;
+      }
+    };
+
     const goBack = () => {
       if (lessonId) {
         sessionStorage.setItem("lastActiveLessonId", String(lessonId));
@@ -425,6 +485,9 @@ export default {
       goBack,
       eliminarActividad,
       isSaving,
+      isGeneratingAi,
+      aiInstructionPrompt,
+      handleGenerateAiInstructions,
       arrowBackOutline,
       trashOutline,
       createOutline,
@@ -462,6 +525,34 @@ export default {
 .qz-activity-content {
   --background: var(--qz-color-purple-bg, #efeefc);
   font-family: var(--qz-font-family, "Rubik", sans-serif);
+}
+
+.qz-ai-inline-box {
+  margin-bottom: 12px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(106, 90, 224, 0.06);
+  border: 1px dashed rgba(106, 90, 224, 0.35);
+}
+
+.qz-ai-inline-label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--qz-color-purple-primary, #6a5ae0);
+  margin-bottom: 8px;
+}
+
+.qz-ai-inline-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.qz-ai-buttons-pair {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .qz-page-container {

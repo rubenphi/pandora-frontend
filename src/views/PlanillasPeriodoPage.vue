@@ -292,6 +292,28 @@
                       {{ year }}
                     </p>
                   </div>
+                  <div
+                    v-if="
+                      canManage &&
+                      (courseSheets.length || missingSheets.length)
+                    "
+                    class="qz-actions"
+                  >
+                    <ion-button
+                      class="qz-btn"
+                      size="small"
+                      @click="generarPlanillasFaltantes"
+                      :disabled="generatingPlanillas"
+                    >
+                      {{
+                        generatingPlanillas
+                          ? "Generando..."
+                          : missingSheets.length
+                            ? "Generar planillas faltantes"
+                            : "Regenerar planillas"
+                      }}
+                    </ion-button>
+                  </div>
                 </div>
                 <div
                   v-if="status.enrolledStudentsCount === 0"
@@ -425,7 +447,7 @@
                   </div>
                   <div class="qz-actions">
                     <ion-button
-                      v-if="selectedMissing && !selectedSheet"
+                      v-if="canManage && selectedMissing && !selectedSheet"
                       class="qz-btn"
                       @click="generarPlanillasFaltantes"
                       :disabled="generatingPlanillas"
@@ -2883,6 +2905,7 @@ export default {
             periodId: selectedPeriodId.value,
             year: Number(year.value),
             allowMissingSnapshots: true,
+            regenerate: missingSheets.value.length === 0,
           },
           tokenHeader(),
         );

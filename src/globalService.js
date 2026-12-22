@@ -26,6 +26,10 @@ export function initializeBaseUrl(ip) {
     url = "http://127.0.0.1:3000/";
     localStorage.setItem("backend_ip", "127.0.0.1:3000");
     localStorage.setItem("appLinked", "true");
+  } else if (process.env.VUE_APP_API_URL) {
+    // Despliegue web en la nube (ej. Cloudflare Pages -> Google Cloud Run)
+    const configuredUrl = String(process.env.VUE_APP_API_URL).trim().replace(/\/+$/, "");
+    url = `${configuredUrl}/`;
   } else {
     // Cuando otros dispositivos (estudiantes, PCs) ingresan a través del navegador web
     const host = window.location.hostname || "127.0.0.1";
@@ -104,6 +108,33 @@ export function tokenHeader() {
         : {}),
     },
   };
+}
+
+export function clearSessionPreservingDeviceConfig({ preservePeriodoSelected = false } = {}) {
+  const preservedKeys = [
+    "backend_ip",
+    "appLinked",
+    "pandora_sync_mode",
+    "pandora_lan_role",
+    "pandora_lan_server_url",
+    "pandora_cloud_server_url",
+    "pandora_sync_media_scope",
+    "pandora_last_sync_at",
+    ...(preservePeriodoSelected ? ["periodoSelected"] : []),
+  ];
+  const preserved = {};
+  for (const key of preservedKeys) {
+    const val = localStorage.getItem(key);
+    if (val !== null) {
+      preserved[key] = val;
+    }
+  }
+  localStorage.clear();
+  for (const [key, val] of Object.entries(preserved)) {
+    localStorage.setItem(key, val);
+  }
+  delete axios.defaults.headers.common["Authorization"];
+  delete axios.defaults.headers.common["X-Institute-Id"];
 }
 
 export function usuarioGet() {

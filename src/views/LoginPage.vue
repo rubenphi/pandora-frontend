@@ -105,6 +105,7 @@
 <script>
 import { ref } from "vue";
 import axios from "axios";
+import { Capacitor } from "@capacitor/core";
 import {
   basedeURL,
   tokenHeader,
@@ -215,13 +216,14 @@ export default {
             "pandora_cloud_token",
             response.data.userLoged.cloudAccessToken
           );
+          syncState.hasCloudToken = true;
         }
 
         if (response.data.userLoged.restoredFromCloud) {
           saveSyncConfig({ mode: "cloud" });
           void startCloudAccountRestore();
         } else if (
-          !localStorage.getItem("pandora_cloud_token") &&
+          (Capacitor.isNativePlatform() || syncState.mode === "cloud") &&
           typeof navigator !== "undefined" &&
           navigator.onLine !== false &&
           syncState.cloudServerUrl
@@ -230,12 +232,13 @@ export default {
             .post(
               `${syncState.cloudServerUrl}/auth/login`,
               { code: login.value.code, password: login.value.password },
-              { timeout: 4500 },
+              { timeout: 4500, skipAuthLogout: true },
             )
             .then((cloudRes) => {
               const token = cloudRes?.data?.userLoged?.accessToken;
               if (token) {
                 localStorage.setItem("pandora_cloud_token", token);
+                syncState.hasCloudToken = true;
               }
             })
             .catch(() => null);

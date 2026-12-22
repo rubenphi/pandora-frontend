@@ -46,7 +46,18 @@ export const syncState = reactive({
   networkInfo: null,
   discoveredServers: [],
   isDiscovering: false,
+  isOnline: typeof navigator === "undefined" ? true : navigator.onLine !== false,
+  hasCloudToken: Boolean(localStorage.getItem(STORAGE_KEYS.CLOUD_TOKEN)),
 });
+
+if (typeof window !== "undefined") {
+  window.addEventListener("online", () => {
+    syncState.isOnline = true;
+  });
+  window.addEventListener("offline", () => {
+    syncState.isOnline = false;
+  });
+}
 
 export const restoreBanner = reactive({
   active: false,
@@ -216,13 +227,38 @@ export const syncStatusSummary = computed(() => {
       color: "primary",
     };
   }
-  if (
-    syncState.mode === "local" ||
-    (syncState.mode === "lan" && syncState.lanRole === "server")
-  ) {
+  if (syncState.mode === "local") {
     return {
       code: "local",
-      label: syncState.mode === "lan" ? "Servidor LAN activo" : "Solo local",
+      label: "Solo local",
+      color: "medium",
+    };
+  }
+  if (syncState.mode === "lan" && syncState.lanRole === "server") {
+    return {
+      code: "lan_server",
+      label: "Servidor LAN activo",
+      color: "primary",
+    };
+  }
+  if (
+    syncState.mode === "lan" &&
+    syncState.lanRole === "client" &&
+    !(syncState.lanServerUrl || "").trim()
+  ) {
+    return {
+      code: "offline",
+      label: "Sin conexión",
+      color: "medium",
+    };
+  }
+  if (
+    syncState.mode === "cloud" &&
+    (!syncState.isOnline || !syncState.hasCloudToken)
+  ) {
+    return {
+      code: "offline",
+      label: "Sin conexión",
       color: "medium",
     };
   }
@@ -294,6 +330,11 @@ export function saveSyncConfig({
 }
 
 export async function refreshSyncStatus() {
+  syncState.isOnline =
+    typeof navigator === "undefined" ? true : navigator.onLine !== false;
+  syncState.hasCloudToken = Boolean(
+    localStorage.getItem(STORAGE_KEYS.CLOUD_TOKEN),
+  );
   try {
     if (!localStorage.getItem("token")) return null;
     const { data } = await axios.get("/api/sync/status", tokenHeader());

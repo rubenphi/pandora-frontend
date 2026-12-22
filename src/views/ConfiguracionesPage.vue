@@ -77,7 +77,7 @@
             </div>
 
             <!-- Vista Administrador -->
-            <div class="qz-card qz-setting-card">
+            <div v-if="puedeVerAdminView" class="qz-card qz-setting-card">
               <div class="qz-setting-left">
                 <div class="qz-card-icon-squircle qz-icon--indigo">
                   <ion-icon :icon="shieldCheckmarkOutline"></ion-icon>
@@ -96,8 +96,28 @@
               ></ion-toggle>
             </div>
 
+            <!-- Vista Desarrollador (Solo SuperAdmin) -->
+            <div v-if="isSuperAdmin" class="qz-card qz-setting-card">
+              <div class="qz-setting-left">
+                <div class="qz-card-icon-squircle qz-icon--indigo">
+                  <ion-icon :icon="codeSlashOutline"></ion-icon>
+                </div>
+                <div class="qz-setting-text">
+                  <h2 class="qz-setting-title">Vista Desarrollador</h2>
+                  <p class="qz-setting-desc">
+                    Activar herramientas de desarrollo, API, tokens y plantillas OMR
+                  </p>
+                </div>
+              </div>
+              <ion-toggle
+                class="qz-toggle"
+                v-model="developerView"
+                @ionChange="toggleDeveloperView"
+              ></ion-toggle>
+            </div>
+
             <!-- Token de Acceso -->
-            <div v-if="adminView" class="qz-card qz-setting-card">
+            <div v-if="isSuperAdmin && developerView" class="qz-card qz-setting-card">
               <div class="qz-setting-left">
                 <div class="qz-card-icon-squircle qz-icon--gold-soft">
                   <ion-icon :icon="keyOutline"></ion-icon>
@@ -120,7 +140,7 @@
             </div>
 
             <!-- Documentación de la API -->
-            <div v-if="adminView" class="qz-card qz-setting-card">
+            <div v-if="isSuperAdmin && developerView" class="qz-card qz-setting-card">
               <div class="qz-setting-left">
                 <div class="qz-card-icon-squircle qz-icon--cyan">
                   <ion-icon :icon="documentTextOutline"></ion-icon>
@@ -143,7 +163,7 @@
             </div>
 
             <!-- Plantillas de Encuestas OMR -->
-            <div v-if="adminView" class="qz-card qz-setting-card">
+            <div v-if="isSuperAdmin && developerView" class="qz-card qz-setting-card">
               <div class="qz-setting-left">
                 <div class="qz-card-icon-squircle qz-icon--green">
                   <ion-icon :icon="fileTrayStackOutline"></ion-icon>
@@ -193,11 +213,18 @@ import {
   fileTrayStackOutline,
   lockOpenOutline,
   shieldCheckmarkOutline,
+  codeSlashOutline,
   optionsOutline,
   personOutline,
 } from "ionicons/icons";
 import axios from "axios";
-import { basedeURL, esAdmin, tokenHeader, usuarioGet } from "../globalService";
+import {
+  basedeURL,
+  esAdmin,
+  esPlataformaSuperAdmin,
+  tokenHeader,
+  usuarioGet,
+} from "../globalService";
 import {
   NAME_ORDER,
   nameOrder,
@@ -218,12 +245,22 @@ export default {
   setup() {
     const router = useRouter();
     const adminView = ref(false);
+    const developerView = ref(false);
+    const isSuperAdmin = ref(esPlataformaSuperAdmin());
+    const puedeVerAdminView = ref(esAdmin());
     const selectedNameOrder = ref(syncNameOrder());
     const puedeEditarNombre = ref(esAdmin());
 
     onIonViewWillEnter(() => {
+      isSuperAdmin.value = esPlataformaSuperAdmin();
+      puedeVerAdminView.value = esAdmin();
       const stored = localStorage.getItem("adminView");
-      adminView.value = stored === "true";
+      adminView.value = puedeVerAdminView.value && stored === "true";
+      const storedDev = localStorage.getItem("developerView");
+      developerView.value = isSuperAdmin.value && storedDev === "true";
+      if (!isSuperAdmin.value && storedDev) {
+        localStorage.removeItem("developerView");
+      }
       selectedNameOrder.value = syncNameOrder();
       puedeEditarNombre.value = esAdmin();
     });
@@ -281,6 +318,11 @@ export default {
 
     const toggleAdminView = (event) => {
       localStorage.setItem("adminView", event.detail.checked);
+    };
+
+    const toggleDeveloperView = (event) => {
+      if (!isSuperAdmin.value) return;
+      localStorage.setItem("developerView", event.detail.checked);
     };
 
     const solicitarContrasenaToken = async () => {
@@ -435,6 +477,9 @@ export default {
 
     return {
       adminView,
+      developerView,
+      isSuperAdmin,
+      puedeVerAdminView,
       selectedNameOrder,
       puedeEditarNombre,
       guardarNombreOrden,
@@ -442,12 +487,14 @@ export default {
       goBack,
       navigateTo,
       toggleAdminView,
+      toggleDeveloperView,
       solicitarContrasenaToken,
       openApiDocs,
       arrowBackOutline,
       keyOutline,
       documentTextOutline,
       fileTrayStackOutline,
+      codeSlashOutline,
       lockOpenOutline,
       shieldCheckmarkOutline,
       optionsOutline,
