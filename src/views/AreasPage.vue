@@ -107,8 +107,14 @@
               </span>
             </div>
 
+            <!-- Estado de Carga -->
+            <div v-if="isLoadingAreas" class="qz-loading-box">
+              <ion-spinner name="crescent" color="primary"></ion-spinner>
+              <span>Cargando asignaturas...</span>
+            </div>
+
             <!-- Lista de Áreas -->
-            <div v-if="areas && areas.length > 0" class="qz-areas-list">
+            <div v-else-if="areas && areas.length > 0" class="qz-areas-list">
               <div
                 v-for="(area, index) in areas"
                 :key="area.id"
@@ -298,6 +304,7 @@ import {
   IonSelect,
   IonSelectOption,
   IonToast,
+  IonSpinner,
 } from "@ionic/vue";
 
 export default {
@@ -309,6 +316,7 @@ export default {
     IonSelect,
     IonSelectOption,
     IonToast,
+    IonSpinner,
   },
   setup() {
     const mroute = useRoute();
@@ -317,6 +325,7 @@ export default {
 
     const usuario = ref();
     const areas = ref([]);
+    const isLoadingAreas = ref(true);
     const courseName = ref("");
     const isOpen = ref(false);
     const shouldHighlightPeriod = ref(false);
@@ -425,6 +434,7 @@ export default {
     };
 
     onIonViewWillEnter(async () => {
+      isLoadingAreas.value = true;
       adminOProfesor.value = adminOprofesor();
       periodos.value = periodosGet();
       const storedPeriod = JSON.parse(
@@ -560,6 +570,7 @@ export default {
     };
 
     const loadAreasForCourse = async () => {
+      isLoadingAreas.value = true;
       try {
         const [areasRes, assignmentsRes] = await Promise.all([
           axios.get(
@@ -613,12 +624,15 @@ export default {
       } catch (err) {
         console.error("Error loading areas:", err);
         areas.value = [];
+      } finally {
+        isLoadingAreas.value = false;
       }
     };
 
     return {
       usuario,
       areas,
+      isLoadingAreas,
       courseName,
       periodos,
       periodoSelected,
@@ -1137,6 +1151,18 @@ export default {
 .qz-option-row:active .qz-option-arrow {
   transform: translateX(2px);
   color: #6a5ae0;
+}
+
+/* Estado de Carga y Vacío */
+.qz-loading-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 36px 24px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #858494;
 }
 
 /* Estado Vacío */

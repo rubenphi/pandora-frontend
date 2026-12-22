@@ -76,9 +76,15 @@
               </button>
             </div>
 
+            <!-- Estado de Carga -->
+            <div v-if="isLoadingLessons" class="qz-loading-box">
+              <ion-spinner name="crescent" color="primary"></ion-spinner>
+              <span>Cargando lecciones...</span>
+            </div>
+
             <!-- Lista de Lecciones -->
             <div
-              v-if="lecciones && lecciones.length > 0"
+              v-else-if="lecciones && lecciones.length > 0"
               class="qz-lessons-list"
             >
               <div
@@ -812,6 +818,7 @@ export default {
     const isLoadingMaterials = ref(false);
     const isLoadingCuestionarios = ref(false);
     const isLoadingActivities = ref(false);
+    const isLoadingLessons = ref(true);
 
     const isAttendanceModalOpen = ref(false);
     const selectedAttendanceLesson = ref(null);
@@ -1510,6 +1517,7 @@ export default {
         scrollToLesson(earlyTarget);
       }
 
+      isLoadingLessons.value = true;
       await axios
         .get(
           `/lessons?courseId=${curso}&areaId=${area}&periodId=${
@@ -1565,6 +1573,12 @@ export default {
           ) {
             expandedLessonIds.value = [lecciones.value[0].id];
           }
+        })
+        .catch((error) => {
+          console.error("Error fetching lessons:", error);
+        })
+        .finally(() => {
+          isLoadingLessons.value = false;
         });
 
       if (
@@ -1597,6 +1611,7 @@ export default {
       isLoadingMaterials,
       isLoadingCuestionarios,
       isLoadingActivities,
+      isLoadingLessons,
       leccionesConCuestionariosPendientes,
       leccionesConActividadesPendientes,
       cuestionariosPendientes,

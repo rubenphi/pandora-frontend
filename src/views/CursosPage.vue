@@ -276,7 +276,7 @@ export default {
     const selectedPeriod = ref();
 
     const cursosUsuario = ref([]);
-    const cargandoCursos = ref(false);
+    const cargandoCursos = ref(true);
     const searchQuery = ref("");
     const expandedCourseIds = ref(new Set());
 
@@ -349,6 +349,7 @@ export default {
     };
 
     onIonViewWillEnter(async () => {
+      cargandoCursos.value = true;
       tokenHeader();
       usuario.value = usuarioGet();
 
