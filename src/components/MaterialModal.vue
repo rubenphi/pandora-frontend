@@ -45,10 +45,10 @@
   <ion-content class="ion-padding qz-material-modal-content">
     <div v-if="material.content" class="qz-material-rich-body" v-html="material.content"></div>
     <div v-if="material.type === MaterialType.VIDEO" class="qz-media-wrap">
-      <video controls :src="material.url" style="width: 100%"></video>
+      <SafeMedia :src="material.url" type="video" :title="material.title" />
     </div>
     <div v-else-if="material.type === MaterialType.IMAGE" class="qz-media-wrap">
-      <img :src="material.url" style="width: 100%" />
+      <SafeMedia :src="material.url" type="image" :title="material.title" />
       <button
         type="button"
         class="qz-btn qz-btn--primary qz-btn--block"
@@ -67,14 +67,10 @@
       >
         Abrir en nueva pestaña
       </button>
-      <iframe
-        :src="material.url"
-        style="width: 100%; height: 80vh"
-        frameborder="0"
-      ></iframe>
+      <SafeMedia :src="material.url" type="pdf" :title="material.title" />
     </div>
     <div v-else-if="material.type === MaterialType.AUDIO" class="qz-media-wrap">
-      <audio controls :src="material.url" style="width: 100%"></audio>
+      <SafeMedia :src="material.url" type="audio" :title="material.title" variant="compact" />
     </div>
     <div
       v-else-if="
@@ -114,6 +110,7 @@ import { adminOprofesor } from "../globalService";
 import { downloadOutline } from "ionicons/icons";
 import { FileSharer } from "@byteowls/capacitor-filesharer";
 import { Capacitor } from "@capacitor/core";
+import SafeMedia from "./common/SafeMedia.vue";
 
 const MaterialType = {
   VIDEO: "VIDEO",
@@ -368,6 +365,7 @@ export default defineComponent({
     IonButtons,
     IonContent,
     IonIcon,
+    SafeMedia,
   },
   setup(props) {
     const router = useRouter();

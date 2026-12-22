@@ -207,16 +207,24 @@
                   @mouseleave="stopPan"
                   @dblclick="toggleSpaceFit"
                 >
-                  <div class="qz-image-stage" :style="stageStyle">
-                    <img
-                      :src="fullUrl"
-                      :alt="material.title"
-                      class="qz-zoom-image"
-                      :style="imageStyle"
-                      draggable="false"
-                      @load="onImageLoad"
-                    />
-                  </div>
+                  <SafeMedia
+                    :src="fullUrl"
+                    type="image"
+                    :title="material.title"
+                    v-slot="{ src, onLoad, onError }"
+                  >
+                    <div class="qz-image-stage" :style="stageStyle">
+                      <img
+                        :src="src"
+                        :alt="material.title"
+                        class="qz-zoom-image"
+                        :style="imageStyle"
+                        draggable="false"
+                        @load="(e) => { onImageLoad(e); onLoad(e); }"
+                        @error="onError"
+                      />
+                    </div>
+                  </SafeMedia>
                 </div>
 
                 <!-- Indicador flotante en pantalla completa -->
@@ -252,11 +260,11 @@
                   </button>
                 </div>
                 <div class="qz-pdf-frame-wrapper">
-                  <iframe
+                  <SafeMedia
                     :src="fullUrl"
-                    class="qz-pdf-frame"
-                    title="Visor PDF"
-                  ></iframe>
+                    type="pdf"
+                    :title="material.title || 'Visor PDF'"
+                  />
                 </div>
               </div>
 
@@ -266,11 +274,11 @@
                 class="qz-video-section"
               >
                 <div class="qz-video-wrapper">
-                  <video
-                    controls
+                  <SafeMedia
                     :src="fullUrl"
-                    class="qz-video-player"
-                  ></video>
+                    type="video"
+                    :title="material.title"
+                  />
                 </div>
               </div>
 
@@ -287,11 +295,12 @@
                     <h3 class="qz-audio-title">{{ material.title }}</h3>
                     <p class="qz-audio-sub">Reproductor de audio</p>
                   </div>
-                  <audio
-                    controls
+                  <SafeMedia
                     :src="fullUrl"
-                    class="qz-audio-player"
-                  ></audio>
+                    type="audio"
+                    :title="material.title"
+                    variant="compact"
+                  />
                 </div>
               </div>
 
@@ -351,6 +360,7 @@ import {
   alertController,
   onIonViewWillEnter,
 } from "@ionic/vue";
+import SafeMedia from "../components/common/SafeMedia.vue";
 import {
   arrowBackOutline,
   createOutline,
@@ -646,6 +656,7 @@ export default defineComponent({
     IonContent,
     IonIcon,
     IonSpinner,
+    SafeMedia,
   },
   setup() {
     const route = useRoute();

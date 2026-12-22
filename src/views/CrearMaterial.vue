@@ -176,29 +176,28 @@
             >
               <span class="qz-preview-label">Vista Previa</span>
               <div class="qz-preview-container">
-                <img
+                <SafeMedia
                   v-if="materialForm.type === 'IMAGE'"
                   :src="previewSource"
+                  type="image"
                   alt="Vista previa del material"
-                  class="qz-preview-image"
                 />
-                <video
+                <SafeMedia
                   v-else-if="materialForm.type === 'VIDEO'"
                   :src="previewSource"
-                  controls
-                  class="qz-preview-video"
-                ></video>
-                <audio
+                  type="video"
+                />
+                <SafeMedia
                   v-else-if="materialForm.type === 'AUDIO'"
                   :src="previewSource"
-                  controls
-                  class="qz-preview-audio"
-                ></audio>
-                <iframe
+                  type="audio"
+                  variant="compact"
+                />
+                <SafeMedia
                   v-else-if="materialForm.type === 'PDF'"
                   :src="previewSource"
-                  class="qz-preview-iframe"
-                ></iframe>
+                  type="pdf"
+                />
                 <a
                   v-else-if="materialForm.type === 'DOC'"
                   :href="previewSource"
@@ -338,6 +337,7 @@ import {
 } from "ionicons/icons";
 import TiptapEditor from "../components/TiptapEditor.vue";
 import AiActionButton from "../components/AiActionButton.vue";
+import SafeMedia from "../components/common/SafeMedia.vue";
 import {
   generateMaterialTextWithAi,
   generateImageWithAi,
@@ -368,6 +368,7 @@ export default {
     IonSpinner,
     TiptapEditor,
     AiActionButton,
+    SafeMedia,
   },
   setup() {
     const urlBackend = basedeURL();
